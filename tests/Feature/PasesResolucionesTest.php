@@ -158,6 +158,7 @@ test('número: sugiere el siguiente del año aunque haya formatos viejos, exige 
     expect(Numeracion::siguiente())->toBe('2109/2026')
         ->and(Numeracion::error('12-2026', $this->enDespacho))->toContain('nnnnnnn/aaaa')
         ->and(Numeracion::error('600/2026', $this->enDespacho))->toContain('Ya hay')
+        ->and(Numeracion::error('2108/2026', $this->enDespacho))->toContain('Ya hay')
         ->and(Numeracion::error('2110/2026', $this->enDespacho))->toBeNull();
 
     // Una resolución vieja con formato viejo se sigue pudiendo editar sin cambiar el número.
@@ -191,4 +192,16 @@ test('la bandeja se apaga con la bandera y el badge del menú cuenta las entrant
 
     config(['sirex.pases_resoluciones' => false]);
     $this->actingAs($this->enDestino)->get(route('resoluciones.bandeja'))->assertNotFound();
+});
+
+test('no se puede eliminar una resolución mientras otra oficina la tiene', function () {
+    $res = resolucionCircuito($this->despacho);
+    $pase = $this->circuito->enviar($res, $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+
+    Livewire::actingAs($this->enDespacho)->test(Resoluciones::class)->call('confirmarBorrado', $res->id)->call('borrar');
+    expect($res->fresh()->trashed())->toBeFalse();
+
+    $this->circuito->cancelar($pase, $this->enDespacho);
+    Livewire::actingAs($this->enDespacho)->test(Resoluciones::class)->call('confirmarBorrado', $res->id)->call('borrar');
+    expect(Resolucion::withTrashed()->find($res->id)->trashed())->toBeTrue();
 });

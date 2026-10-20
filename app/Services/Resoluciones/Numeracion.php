@@ -59,9 +59,11 @@ final class Numeracion
         }
 
         [$n, $anio] = self::partes($numero);
+        $corto = substr((string) $anio, -2);
         $repetida = Resolucion::query()
             ->when($exceptoId, fn ($q) => $q->whereKeyNot($exceptoId))
-            ->where('numero_resolucion', 'like', "%/{$anio}")
+            // También los viejos con año corto: "2108/26" es el mismo número que "2108/2026".
+            ->where(fn ($q) => $q->where('numero_resolucion', 'like', "%/{$anio}")->orWhere('numero_resolucion', 'like', "%/{$corto}"))
             ->pluck('numero_resolucion')
             ->contains(fn ($otro) => self::partes($otro) === [$n, $anio]);
 

@@ -101,6 +101,14 @@ class Resoluciones extends Component
             $resolucion = Resolucion::findOrFail($this->resolucionIdParaBorrar);
             $this->autorizarResolucion($resolucion, 'resolucion_editar');
 
+            // Si otra oficina la tiene (en camino o en sus pendientes), borrarla le dejaría un pase sin resolución.
+            if ($resolucion->paseActivo()) {
+                $this->cerrarModal('delete-profile');
+                $this->toast('error', 'Está enviada a otra oficina: cancelá el pase (o esperá a que la rechacen) antes de eliminarla.', 4500);
+
+                return;
+            }
+
             $resolucion->delete();
             $this->resolucionIdParaBorrar = null;
 
