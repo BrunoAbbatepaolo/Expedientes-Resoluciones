@@ -51,3 +51,16 @@ php artisan tinker               # interactive REPL
 
 - Feature tests auto-use `RefreshDatabase` (configured in `tests/Pest.php`)
 - All tests run against ephemeral SQLite — external DB connections not available in tests
+
+## Vault de Obsidian (segundo cerebro)
+
+Conocimiento de largo plazo del proyecto (no el estado táctico, que va en `HANDOFF.md`). Al cerrar una sesión con
+decisiones de diseño, bugs complejos resueltos o reglas de negocio nuevas, se agrega una sección `## YYYY-MM-DD`
+en la nota que corresponda, con tags del `Indice.md`:
+
+- Vault: `C:\Users\Bruno\Documents\Proyectos\`
+- Índice y tags: `C:\Users\Bruno\Documents\Proyectos\Indice.md`
+- Resumen: `C:\Users\Bruno\Documents\Proyectos\Exp-Res\Exp-Res - Resumen.md`
+- Decisiones: `C:\Users\Bruno\Documents\Proyectos\Exp-Res\Exp-Res - Decisiones.md`
+- Bugs resueltos: `C:\Users\Bruno\Documents\Proyectos\Exp-Res\Exp-Res - Bugs resueltos.md`
+- Arquitectura: `C:\Users\Bruno\Documents\Proyectos\Exp-Res\Exp-Res - Arquitectura.md`
