@@ -158,8 +158,8 @@
         <span>las presentes actuaciones mediante las cuales se solicita la Cancelación Definitiva y Levantamiento de Hipoteca en 1º Grado, correspondiente a la vivienda identificada como </span>
         <span class="font-bold">
             MANZANA <x-resolucion.campo campo="manzana" placeholder="[MANZANA]" /> -
-            LOTE <x-resolucion.campo campo="lote" placeholder="[LOTE]" />
-            DEL BARRIO <x-resolucion.campo campo="nombre_barrio" placeholder="[NOMBRE DEL BARRIO]" mayusculas />
+            <x-resolucion.opcion campo="tipo_unidad" :opciones="['LOTE', 'CASA']" /> <x-resolucion.campo campo="lote" placeholder="[N°]" />
+            <x-resolucion.conjunto />
         </span>
     </div>
 
@@ -194,10 +194,9 @@
                 <span class="font-bold underline">Art. 1º.- </span>APROBAR la Cancelación Definitiva de la vivienda identificada como
                 <span class="font-bold">
                     MANZANA <x-resolucion.campo campo="manzana" placeholder="[MANZANA]" /> -
-                    LOTE <x-resolucion.campo campo="lote" placeholder="[LOTE]" />
-                    DEL BARRIO <x-resolucion.campo campo="nombre_barrio" placeholder="[NOMBRE DEL BARRIO]" mayusculas />
-                </span>, que fuera otorgada a
-                <x-resolucion.segun si="nombre_cotitular" con="los Señores" sin="el/la Señor/a" /> <span class="font-bold"><x-resolucion.campo campo="nombre_titular" placeholder="[NOMBRE TITULAR]" mayusculas /></span> DNI N° <x-resolucion.campo campo="dni_titular" placeholder="[DNI TITULAR]" /><x-resolucion.opcional si="nombre_cotitular" espacio> y <span class="font-bold"><x-resolucion.campo campo="nombre_cotitular" placeholder="[NOMBRE COTITULAR]" mayusculas /></span> DNI N° <x-resolucion.campo campo="dni_cotitular" placeholder="[DNI COTITULAR]" /></x-resolucion.opcional>
+                    <x-resolucion.opcion campo="tipo_unidad" :opciones="['LOTE', 'CASA']" /> <x-resolucion.campo campo="lote" placeholder="[N°]" />
+                    <x-resolucion.conjunto />
+                </span>, <x-resolucion.opcional si="num_res_transferencia" vacio>que fuera otorgada a</x-resolucion.opcional><x-resolucion.opcional si="num_res_transferencia">la cual fuera transferida mediante Resolución N° <x-resolucion.campo campo="num_res_transferencia" placeholder="[N° RESOLUCIÓN DE TRANSFERENCIA]" /><x-resolucion.opcional si="num_res_rectificatoria" espacio> y su Rectificatoria Resolución N° <x-resolucion.campo campo="num_res_rectificatoria" placeholder="[N° RECTIFICATORIA]" /></x-resolucion.opcional> a favor <x-resolucion.segun si="nombre_cotitular" con="de los Señores" sin="del/de la Señor/a" /></x-resolucion.opcional><x-resolucion.opcional si="num_res_transferencia" vacio espacio><x-resolucion.segun si="nombre_cotitular" con="los Señores" sin="el/la Señor/a" /></x-resolucion.opcional> <span class="font-bold"><x-resolucion.campo campo="nombre_titular" placeholder="[NOMBRE TITULAR]" mayusculas /></span> DNI N° <x-resolucion.campo campo="dni_titular" placeholder="[DNI TITULAR]" /><x-resolucion.opcional si="nombre_cotitular" espacio> y <span class="font-bold"><x-resolucion.campo campo="nombre_cotitular" placeholder="[NOMBRE COTITULAR]" mayusculas /></span> DNI N° <x-resolucion.campo campo="dni_cotitular" placeholder="[DNI COTITULAR]" /></x-resolucion.opcional>
                 , en un todo de acuerdo a lo informado por el Departamento Recursos Financieros.
             </p>
         </div>

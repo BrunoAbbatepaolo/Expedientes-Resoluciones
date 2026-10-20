@@ -100,6 +100,11 @@ final class Tipos
             'fecha_dictamen' => '',
             // Campos específicos de Transferencia
             'nombre_plan' => '',
+            // Cancelaciones: "DEL BARRIO" o "DEL PLAN", "LOTE" o "CASA", y la resolución de transferencia (opcional).
+            'conjunto' => '',
+            'tipo_unidad' => '',
+            'num_res_transferencia' => '',
+            'num_res_rectificatoria' => '',
             'nombre_titular_nuevo' => '',
             'dni_titular_nuevo' => '',
             'fecha_nacimiento_titular' => '',
@@ -271,6 +276,10 @@ final class Tipos
             'datos.num_res_adjudicacion' => 'nullable|string|max:50',
             // Campos específicos de Transferencia
             'datos.nombre_plan' => 'nullable|string|max:255',
+            'datos.conjunto' => 'nullable|in:BARRIO,PLAN',
+            'datos.tipo_unidad' => 'nullable|in:LOTE,CASA',
+            'datos.num_res_transferencia' => 'nullable|string|max:50',
+            'datos.num_res_rectificatoria' => 'nullable|string|max:50',
             'datos.nombre_titular_nuevo' => [self::conTitularNuevo($tipo) ? 'required' : 'nullable', 'string', 'max:255'],
             'datos.dni_titular_nuevo' => [self::conTitularNuevo($tipo) ? 'required' : 'nullable', 'string', 'max:20'],
             'datos.fecha_nacimiento_titular' => 'nullable|date',

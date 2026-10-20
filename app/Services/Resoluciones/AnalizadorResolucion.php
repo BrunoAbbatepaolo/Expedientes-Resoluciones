@@ -114,6 +114,17 @@ class AnalizadorResolucion
         $poner('nombre_barrio', $this->nombreDe('BARRIO', $t));
         $poner('nombre_plan', $this->nombreDe('(?:PLAN|EMPRENDIMIENTO)', $t));
 
+        // En las cancelaciones el nombre va siempre en nombre_barrio y "conjunto" dice si es un barrio o un plan.
+        if (isset($datos['nombre_barrio'])) {
+            $poner('conjunto', 'BARRIO');
+        } elseif (isset($datos['nombre_plan'])) {
+            $poner('nombre_barrio', $datos['nombre_plan']);
+            $poner('conjunto', 'PLAN');
+        }
+        $poner('tipo_unidad', strtoupper($this->buscar('/\b(LOTE|CASA)\s+\d+/iu', $t) ?? ''));
+        $poner('num_res_transferencia', $this->buscar('/transferid[ao]\s+mediante\s+Resoluci[óo]n\s*N[°º]?\s*(\d[\w\/\-]*)/iu', $t));
+        $poner('num_res_rectificatoria', $this->buscar('/Rectificatoria\s+Resoluci[óo]n\s*N[°º]?\s*(\d[\w\/\-]*)/iu', $t));
+
         // Fojas y datos que se repiten en varios tipos.
         $poner('num_foja_solicitud', $this->buscar('/fs\.\s*([\w\/]+)\s+obra solicitud/iu', $t));
         $poner('num_foja_informe', $this->buscar('/fs\.\s*([\w\/]+)\s+(?:obra\s+)?informe/iu', $t));

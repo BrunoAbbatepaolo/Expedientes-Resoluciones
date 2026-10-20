@@ -108,3 +108,16 @@ test('reconoce los tipos nuevos aunque también hablen de cancelación o de toma
         ->and(analizar('Que, mediante oficio librado por la Oficina de Gestión Asociada se solicita. R E S U E L V E Art.1°.-TOMAR RAZON de la Resolución. Art.3°.-APROBAR la Cancelación Definitiva')['tipo'])->toBe('OficioJudicial')
         ->and(analizar('Art.1°.-ADJUDICAR: la unidad habitacional. Art.2°.-APROBAR el Precio Definitivo de la vivienda. Art.3°.-APROBAR el Plan de Pagos que consta de 360 cuotas')['tipo'])->toBe('Adjudicacion');
 });
+
+test('Cancelaciones: reconoce si es un Plan o un Barrio, Casa o Lote, y la resolución de transferencia', function () {
+    $plan = analizar('VISTO, la Cancelación Definitiva, correspondiente a la vivienda identificada como MANZANA M - CASA 10 DEL PLAN "76 VIVIENDAS E INFRAESTRUCTURA EN SAN MIGUEL", en el marco de la Reglamentación. R E S U E L V E Art.1°.-APROBAR la Cancelación Definitiva, la cual fuera transferida mediante Resolución N° 6560/440/2011 y su Rectificatoria Resolución N° 3936/12 a favor de la Señora JORGELINA RIQUELME DNI N° 16.176.397, en un todo de acuerdo');
+    $barrio = analizar('VISTO, la Cancelación Definitiva y Levantamiento de Hipoteca, MANZANA B - LOTE 6A DEL BARRIO "16 DE JUNIO", R E S U E L V E Art.1°.-APROBAR la Cancelación Definitiva y Levantamiento de Hipoteca');
+
+    expect($plan['tipo'])->toBe('Cancelaciones')
+        ->and($plan['datos'])->toMatchArray([
+            'conjunto' => 'PLAN', 'nombre_barrio' => '76 VIVIENDAS E INFRAESTRUCTURA EN SAN MIGUEL', 'tipo_unidad' => 'CASA',
+            'num_res_transferencia' => '6560/440/2011', 'num_res_rectificatoria' => '3936/12',
+        ])
+        ->and($barrio['datos'])->toMatchArray(['conjunto' => 'BARRIO', 'nombre_barrio' => '16 DE JUNIO', 'tipo_unidad' => 'LOTE'])
+        ->and($barrio['datos'])->not->toHaveKey('num_res_transferencia');
+});

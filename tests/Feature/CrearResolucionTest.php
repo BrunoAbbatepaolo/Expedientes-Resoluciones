@@ -765,6 +765,37 @@ test('Cancelación Ley 8042: acepta manzana y lote con letra y arma el documento
         ->and($html)->toContain('los Señores MARIA ELENA BRIZUELA DNI N° 16.784.569 y JUAN CARLOS GUAITIMA');
 });
 
+test('Cancelaciones: se elige Plan/Barrio y Casa/Lote, y la resolución de transferencia es opcional', function () {
+    $user = editorDeResoluciones();
+    $completar = fn ($c) => $c->call('usarPlantilla')
+        ->set('datos.num_exp', '1234/440-2026')
+        ->set('datos.manzana', 'M')->set('datos.lote', '10')->set('datos.nombre_barrio', '76 viviendas en San Miguel')
+        ->set('datos.nombre_titular', 'Jorgelina Riquelme')->set('datos.dni_titular', '16.176.397')
+        ->set('datos.num_dictamen', '2255/26')
+        ->set('datos.num_escritura', '1')->set('datos.fecha_escritura', '2020-01-01')->set('datos.nombre_escribano', 'Perez');
+
+    // Sin elegir nada: como siempre (barrio, lote, "otorgada a").
+    $completar(Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Cancelaciones']))
+        ->call('guardarPlantilla')->assertHasNoErrors();
+    $html = textoPlano(Resolucion::sole()->documento_html);
+    expect($html)->toContain('MANZANA M - LOTE 10 DEL BARRIO 76 VIVIENDAS EN SAN MIGUEL')
+        ->and($html)->toContain('que fuera otorgada a el/la Señor/a JORGELINA RIQUELME')
+        ->and($html)->not->toContain('transferida');
+    Resolucion::query()->forceDelete();
+
+    $completar(Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Cancelaciones']))
+        ->set('datos.conjunto', 'PLAN')->set('datos.tipo_unidad', 'CASA')
+        ->set('datos.num_res_transferencia', '6560/440/2011')->set('datos.num_res_rectificatoria', '3936/12')
+        ->call('guardarPlantilla')->assertHasNoErrors();
+    $html = textoPlano(Resolucion::sole()->documento_html);
+    expect($html)->toContain('MANZANA M - CASA 10 DEL PLAN “76 VIVIENDAS EN SAN MIGUEL”')
+        ->and($html)->toContain('la cual fuera transferida mediante Resolución N° 6560/440/2011 y su Rectificatoria Resolución N° 3936/12 a favor del/de la Señor/a JORGELINA RIQUELME')
+        ->and($html)->not->toContain('otorgada');
+
+    Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Cancelaciones'])
+        ->call('usarPlantilla')->set('datos.conjunto', 'ISLA')->call('guardarPlantilla')->assertHasErrors('datos.conjunto');
+});
+
 test('Adjudicación y Oficio judicial: los importes y porcentajes salen en el documento', function () {
     $user = editorDeResoluciones();
 
