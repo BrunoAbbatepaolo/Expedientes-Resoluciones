@@ -45,6 +45,7 @@ class ListaUsuario extends Component
         'lista_usuario_ver' => false,
         'lista_usuario_editar' => false,
         'admin_ver' => false,
+        'exportar_listados' => false,
     ];
 
     // Permisos que tenía el usuario al abrir la ventana: sirve para mostrar qué se va a cambiar.

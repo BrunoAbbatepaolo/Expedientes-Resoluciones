@@ -1,5 +1,5 @@
 <div class="space-y-5">
-    <x-rrhh.encabezado titulo="Reportes" subtitulo="Se abren en otra pestaña, listos para imprimir o guardar como PDF. También se pueden bajar en Excel (CSV)." />
+    <x-rrhh.encabezado titulo="Reportes" :subtitulo="'Se abren en otra pestaña, listos para imprimir o guardar como PDF.'.(auth()->user()?->permiso('exportar_listados') ? ' También se pueden bajar en Excel (CSV).' : '')" />
 
     <x-rrhh.aviso-error :mostrar="$error" />
 
@@ -7,6 +7,7 @@
         $entrada = 'w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark';
         $boton = 'sirex-btn inline-flex rounded-lg bg-ipv-blue px-4 py-1.5 text-sm font-medium text-white';
         $botonCsv = 'inline-flex rounded-lg border border-ipv-blue/20 px-4 py-1.5 text-sm font-medium text-ipv-blue dark:border-white/15 dark:text-sky-300';
+        $puedeCsv = (bool) auth()->user()?->permiso('exportar_listados');
         $url = fn ($reporte, $params, $csv = false) => route('rrhh.reportes.ver', ['reporte' => $reporte] + array_filter($params) + ($csv ? ['formato' => 'csv'] : []));
     @endphp
 
@@ -28,7 +29,7 @@
             @if ($oficinaPresentismo)
                 <div class="flex flex-wrap gap-2">
                     <a href="{{ $url('presentismo', ['oficina' => $oficinaPresentismo, 'mes' => $mes]) }}" target="_blank" class="{{ $boton }}">Ver / imprimir</a>
-                    <a href="{{ $url('presentismo', ['oficina' => $oficinaPresentismo, 'mes' => $mes], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>
+                    @if ($puedeCsv)<a href="{{ $url('presentismo', ['oficina' => $oficinaPresentismo, 'mes' => $mes], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>@endif
                 </div>
             @endif
         </section>
@@ -38,7 +39,7 @@
             <x-rrhh.select etiqueta="Oficina" wire:model.live="oficinaAdeudadas" vacio="Todas las oficinas" :opciones="$oficinas" />
             <div class="flex flex-wrap gap-2">
                 <a href="{{ $url('adeudadas', ['oficina' => $oficinaAdeudadas]) }}" target="_blank" class="{{ $boton }}">Ver / imprimir</a>
-                <a href="{{ $url('adeudadas', ['oficina' => $oficinaAdeudadas], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>
+                @if ($puedeCsv)<a href="{{ $url('adeudadas', ['oficina' => $oficinaAdeudadas], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>@endif
             </div>
         </section>
 
@@ -51,7 +52,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="{{ $url('licencias', ['oficina' => $oficinaLicencias, 'desde' => $desde, 'hasta' => $hasta]) }}" target="_blank" class="{{ $boton }}">Ver / imprimir</a>
-                <a href="{{ $url('licencias', ['oficina' => $oficinaLicencias, 'desde' => $desde, 'hasta' => $hasta], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>
+                @if ($puedeCsv)<a href="{{ $url('licencias', ['oficina' => $oficinaLicencias, 'desde' => $desde, 'hasta' => $hasta], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>@endif
             </div>
         </section>
         <section class="sirex-glass-card space-y-3 rounded-[14px] p-4">
@@ -63,7 +64,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="{{ $url('inasistencias', ['oficina' => $oficinaInasistencias, 'desde' => $desde, 'hasta' => $hasta]) }}" target="_blank" class="{{ $boton }}">Ver / imprimir</a>
-                <a href="{{ $url('inasistencias', ['oficina' => $oficinaInasistencias, 'desde' => $desde, 'hasta' => $hasta], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>
+                @if ($puedeCsv)<a href="{{ $url('inasistencias', ['oficina' => $oficinaInasistencias, 'desde' => $desde, 'hasta' => $hasta], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>@endif
             </div>
         </section>
 
@@ -76,7 +77,7 @@
             </select>
             <div class="flex flex-wrap gap-2">
                 <a href="{{ $url('cumpleanios', ['mes' => $mesCumple]) }}" target="_blank" class="{{ $boton }}">Ver / imprimir</a>
-                <a href="{{ $url('cumpleanios', ['mes' => $mesCumple], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>
+                @if ($puedeCsv)<a href="{{ $url('cumpleanios', ['mes' => $mesCumple], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>@endif
             </div>
         </section>
 
@@ -88,7 +89,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="{{ $url('antiguedad', ['situacion' => $situacionAntiguedad, 'al' => $al]) }}" target="_blank" class="{{ $boton }}">Ver / imprimir</a>
-                <a href="{{ $url('antiguedad', ['situacion' => $situacionAntiguedad, 'al' => $al], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>
+                @if ($puedeCsv)<a href="{{ $url('antiguedad', ['situacion' => $situacionAntiguedad, 'al' => $al], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>@endif
             </div>
         </section>
 
@@ -104,7 +105,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="{{ $url('personal', ['oficina' => $oficinaPersonal, 'estado' => $estadoPersonal]) }}" target="_blank" class="{{ $boton }}">Ver / imprimir</a>
-                <a href="{{ $url('personal', ['oficina' => $oficinaPersonal, 'estado' => $estadoPersonal], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>
+                @if ($puedeCsv)<a href="{{ $url('personal', ['oficina' => $oficinaPersonal, 'estado' => $estadoPersonal], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>@endif
             </div>
         </section>
     </div>

@@ -17,6 +17,7 @@ beforeEach(function () {
 
     $this->user = User::factory()->create();
     Permiso::create(['user_id' => $this->user->id, 'nombre' => 'expediente_ver']);
+    Permiso::create(['user_id' => $this->user->id, 'nombre' => 'exportar_listados']);
 });
 
 test('lista los pases que salieron de la oficina, con destino, y no cuenta el alta', function () {
@@ -75,4 +76,15 @@ test('Ingresos a oficina también se imprime', function () {
         ->assertOk()->assertSee('Ingresos a oficina')->assertSee('1/440-2026')->assertSee('DIRECCION AREA LEGAL');
 
     $this->actingAs(User::factory()->create())->get(route('expedientes.ipv.ingresos.imprimir', ['oficina' => $this->legal, 'desde' => '2026-09-01', 'hasta' => '2026-09-30']))->assertForbidden();
+});
+
+test('sin exportar_listados no aparece el botón de CSV y el CSV se rechaza', function () {
+    $dia = now()->startOfMonth()->addDay()->format('Y-m-d');
+    MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->mesa, $dia.' 09:00'], [$this->legal, $dia.' 10:00']]);
+    $soloVer = User::factory()->create();
+    Permiso::create(['user_id' => $soloVer->id, 'nombre' => 'expediente_ver']);
+
+    Livewire::actingAs($soloVer)->test(PasesEmitidos::class)
+        ->assertSee('1/440-2026')->assertDontSee(route('expedientes.ipv.pases.csv'));
+    $this->actingAs($soloVer)->get(route('expedientes.ipv.pases.csv', ['desde' => $dia, 'hasta' => $dia]))->assertForbidden();
 });

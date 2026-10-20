@@ -16,6 +16,7 @@ beforeEach(function () {
 
     $this->user = User::factory()->create();
     Permiso::create(['user_id' => $this->user->id, 'nombre' => 'expediente_ver']);
+    Permiso::create(['user_id' => $this->user->id, 'nombre' => 'exportar_listados']);
 });
 
 test('lista lo que entró a la oficina en el período aunque hoy esté en otra', function () {
@@ -92,4 +93,15 @@ test('el CSV rechaza oficina o fechas inválidas', function () {
     $this->actingAs($this->user)->get(route('expedientes.ipv.ingresos.csv', ['oficina' => 'x', 'desde' => '2026-09-01', 'hasta' => '2026-09-30']))->assertNotFound();
     $this->actingAs($this->user)->get(route('expedientes.ipv.ingresos.csv', ['oficina' => $this->legal, 'desde' => 'mal', 'hasta' => '2026-09-30']))->assertStatus(422);
     $this->actingAs($this->user)->get(route('expedientes.ipv.ingresos.csv', ['oficina' => 9999, 'desde' => '2026-09-01', 'hasta' => '2026-09-30']))->assertNotFound();
+});
+
+test('sin exportar_listados no aparece el botón de CSV y el CSV se rechaza', function () {
+    MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->legal, '2026-09-10 10:00']]);
+    $soloVer = User::factory()->create();
+    Permiso::create(['user_id' => $soloVer->id, 'nombre' => 'expediente_ver']);
+
+    Livewire::actingAs($soloVer)->test(IngresosOficina::class)
+        ->set('oficinaId', $this->legal)->set('desde', '2026-09-01')->set('hasta', '2026-09-30')
+        ->assertSee('1/440-2026')->assertDontSee('Exportar CSV');
+    $this->actingAs($soloVer)->get(route('expedientes.ipv.ingresos.csv', ['oficina' => $this->legal, 'desde' => '2026-09-01', 'hasta' => '2026-09-30']))->assertForbidden();
 });

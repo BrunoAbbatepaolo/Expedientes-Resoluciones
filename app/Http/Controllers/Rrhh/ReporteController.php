@@ -64,6 +64,8 @@ class ReporteController extends Controller
         };
 
         if ($request->query('formato') === 'csv') {
+            abort_unless($request->user()->permiso('exportar_listados'), 403);
+
             return $this->csv($reporte, $columnas, $filas);
         }
 

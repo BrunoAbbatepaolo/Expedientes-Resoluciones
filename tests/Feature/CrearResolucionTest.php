@@ -687,9 +687,22 @@ test('lista: pagina de a 20 y conserva la búsqueda al cambiar de página', func
     expect($c->viewData('resolucionesConExpediente')->currentPage())->toBe(1);
 });
 
+test('exportar: sin el permiso exportar_listados no hay botón y el CSV se rechaza', function () {
+    $user = editorDeResoluciones();
+    Permiso::create(['user_id' => $user->id, 'nombre' => 'resolucion_ver']);
+
+    Livewire::actingAs($user)->test(Resoluciones::class)->assertDontSee(route('resoluciones.exportar'));
+    $this->actingAs($user)->get(route('resoluciones.exportar'))->assertForbidden();
+
+    Permiso::create(['user_id' => $user->id, 'nombre' => 'exportar_listados']);
+    $user->olvidarPermisos();
+    Livewire::actingAs($user)->test(Resoluciones::class)->assertSee(route('resoluciones.exportar'), false);
+});
+
 test('exportar: baja un CSV con lo que filtra la lista y solo de la oficina de la persona', function () {
     $user = editorDeResoluciones();
     Permiso::create(['user_id' => $user->id, 'nombre' => 'resolucion_ver']);
+    Permiso::create(['user_id' => $user->id, 'nombre' => 'exportar_listados']);
     $oficina = $user->oficinaAsignadaId();
     Resolucion::create(['oficina_id' => $oficina, 'numero_exp' => '111/440-2026', 'numero_resolucion' => '5/2026', 'fecha' => '2026-03-07', 'tipo' => 'Cancelaciones']);
     Resolucion::create(['oficina_id' => $oficina, 'numero_exp' => '222/440-2026', 'numero_resolucion' => '=CMD()', 'fecha' => '2026-03-08']);

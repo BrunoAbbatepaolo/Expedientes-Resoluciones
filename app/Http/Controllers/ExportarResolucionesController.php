@@ -15,7 +15,7 @@ class ExportarResolucionesController extends Controller
     public function __invoke(Request $request): Response
     {
         $usuario = $request->user();
-        abort_unless($usuario?->permiso('resolucion_ver'), 403);
+        abort_unless($usuario?->permiso('resolucion_ver') && $usuario->permiso('exportar_listados'), 403);
 
         $buscar = (string) $request->query('q', '');
         $tipo = (string) $request->query('tipo', '');

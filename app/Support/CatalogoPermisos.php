@@ -64,6 +64,16 @@ final class CatalogoPermisos
                 ],
             ],
             [
+                'clave' => 'listados',
+                'titulo' => 'Exportar listados',
+                'icono' => 'M12 4v11m0 0-4-4m4 4 4-4M5 20h14',
+                'niveles' => [['clave' => 'exportar_listados', 'titulo' => 'Sí']],
+                'extras' => [],
+                'permisos' => [
+                    ['clave' => 'exportar_listados', 'titulo' => 'Exportar listados', 'descripcion' => 'Bajar listados en CSV/Excel (resoluciones, ingresos y pases de expedientes, reportes de RRHH). Sin este permiso el botón no aparece.', 'requiere' => null],
+                ],
+            ],
+            [
                 'clave' => 'rrhh',
                 'titulo' => 'Recursos Humanos',
                 'icono' => 'M17 20h5v-2a3 3 0 0 0-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 0 1 5.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 0 1 9.288 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',

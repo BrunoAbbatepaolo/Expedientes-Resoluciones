@@ -8,12 +8,12 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** CSV (Excel: BOM + punto y coma) del informe "Ingresos a oficina". Mismo permiso que la pantalla. */
+/** CSV (Excel: BOM + punto y coma) del informe "Ingresos a oficina". Pide además exportar_listados. */
 class IngresosOficinaCsvController extends Controller
 {
     public function __invoke(Request $request, ExpedientesIpv $ipv): Response
     {
-        abort_unless((bool) $request->user()?->permiso('expediente_ver'), 403);
+        abort_unless($request->user()?->permiso('expediente_ver') && $request->user()->permiso('exportar_listados'), 403);
 
         $oficinaId = $request->query('oficina');
         abort_unless(is_string($oficinaId) && ctype_digit($oficinaId), 404);

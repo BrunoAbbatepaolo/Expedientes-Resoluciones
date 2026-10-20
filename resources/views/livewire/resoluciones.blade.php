@@ -29,11 +29,13 @@
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+            @if (auth()->user()->permiso('exportar_listados'))
             <a href="{{ route('resoluciones.exportar', array_filter(['q' => $buscar, 'tipo' => $tipo])) }}" title="Descargar la lista (con la búsqueda y el filtro actuales) para Excel"
                 class="inline-flex items-center gap-2 rounded-xl border border-ipv-blue/20 bg-white/70 px-3.5 py-2.5 text-sm font-semibold text-ipv-blue transition hover:bg-ipv-blue/[0.06] dark:border-white/15 dark:bg-white/[0.05] dark:text-ipv-blue-light">
                 <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
                 Exportar
             </a>
+            @endif
             @if ($puedeEditar)
                 <a wire:navigate href="{{ route('resoluciones.elegir') }}"
                     class="sirex-res-nueva group inline-flex items-center gap-2 rounded-xl bg-ipv-blue px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-ipv-blue-dark hover:shadow-md">
