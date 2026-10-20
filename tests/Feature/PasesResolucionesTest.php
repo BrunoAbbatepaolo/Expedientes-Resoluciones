@@ -149,14 +149,18 @@ test('la copia que queda en el expediente se marca y se desmarca desde la lista'
     expect($res->fresh()->copia_expediente_at)->toBeNull();
 });
 
-test('número: sugiere el siguiente del año aunque haya formatos viejos, exige nnnnnnn/aaaa y no lo repite', function () {
+test('número: sugiere el siguiente del año aunque haya formatos viejos, exige número/año sin ceros y no lo repite', function () {
     resolucionCircuito($this->despacho, ['numero_resolucion' => '0000600/2026']);
     resolucionCircuito($this->despacho, ['numero_resolucion' => '2108/26']);
     resolucionCircuito($this->despacho, ['numero_resolucion' => '9999/2025']);
     $this->travelTo('2026-10-20');
 
     expect(Numeracion::siguiente())->toBe('2109/2026')
-        ->and(Numeracion::error('12-2026', $this->enDespacho))->toContain('nnnnnnn/aaaa')
+        ->and(Numeracion::siguiente(2025))->toBe('10000/2025')
+        ->and(Numeracion::error('12-2026', $this->enDespacho))->toContain('sin ceros adelante')
+        ->and(Numeracion::error('0000123/2026', $this->enDespacho))->toContain('sin ceros adelante')
+        ->and(Numeracion::error('2110/2025', $this->enDespacho, null, '2026-10-20'))->toContain('fecha de la resolución (2026)')
+        ->and(Numeracion::error('2110/2026', $this->enDespacho, null, '2026-10-20'))->toBeNull()
         ->and(Numeracion::error('600/2026', $this->enDespacho))->toContain('Ya hay')
         ->and(Numeracion::error('2108/2026', $this->enDespacho))->toContain('Ya hay')
         ->and(Numeracion::error('2110/2026', $this->enDespacho))->toBeNull();
@@ -165,7 +169,9 @@ test('número: sugiere el siguiente del año aunque haya formatos viejos, exige 
     $vieja = Resolucion::where('numero_resolucion', '2108/26')->sole();
     Livewire::actingAs($this->enDespacho)->test(Resoluciones::class)
         ->call('cargarResolucion', $vieja->id)->set('resolucionForm.fecha', '2026-10-01')->call('guardarEdicion')->assertHasNoErrors()
-        ->call('cargarResolucion', $vieja->id)->set('resolucionForm.numero_resolucion', '12-2026')->call('guardarEdicion')->assertHasErrors('resolucionForm.numero_resolucion');
+        ->call('cargarResolucion', $vieja->id)->set('resolucionForm.numero_resolucion', '12-2026')->call('guardarEdicion')->assertHasErrors('resolucionForm.numero_resolucion')
+        // Cambiar la fecha a otro año sin cambiar el número: el año tiene que seguir coincidiendo.
+        ->call('cargarResolucion', $vieja->id)->set('resolucionForm.fecha', '2025-12-30')->call('guardarEdicion')->assertHasErrors('resolucionForm.numero_resolucion');
 });
 
 test('con una oficina numeradora marcada, solo ella asigna números; se marca desde Oficinas y numera una sola', function () {

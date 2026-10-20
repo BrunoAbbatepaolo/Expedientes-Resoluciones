@@ -63,7 +63,7 @@ class ResolucionForm extends Form
     {
         $this->validate();
         // Formato, oficina que numera y repetidos: solo si el número es nuevo o cambió.
-        $this->validate(['numero_resolucion' => [Numeracion::regla($this->resolucion->id, $this->resolucion->numero_resolucion)]]);
+        $this->validate(['numero_resolucion' => [Numeracion::regla($this->resolucion->id, $this->resolucion->numero_resolucion, (string) $this->fecha, (string) $this->resolucion->fecha)]]);
 
         // Una resolución siempre va vinculada a un expediente real. Si no se cambió el número no se vuelve a
         // exigir (hay resoluciones viejas cargadas antes de esta regla que igual se tienen que poder editar).

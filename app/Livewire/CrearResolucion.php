@@ -441,7 +441,7 @@ class CrearResolucion extends Component
 
         $this->validarConAviso([
             'datos.num_exp' => ['required', 'string', 'max:50', $this->reglaExpedienteExiste()],
-            'datos.num_res' => ['nullable', 'string', 'max:50', Numeracion::regla()],
+            'datos.num_res' => ['nullable', 'string', 'max:50', Numeracion::regla(fecha: ($this->datos['fecha_res'] ?? '') ?: now()->toDateString())],
             'plantilla' => [
                 'required',
                 function (string $atributo, mixed $valor, \Closure $fallar) {
@@ -655,16 +655,16 @@ class CrearResolucion extends Component
     {
         $reglas = Tipos::reglas($this->tipo, $this->reglaExpedienteExiste());
         // Número nuevo: formato nnnnnnn/aaaa, lo pone la oficina que numera y no se repite.
-        $reglas['datos.num_res'] = ['nullable', 'string', 'max:50', Numeracion::regla()];
+        $reglas['datos.num_res'] = ['nullable', 'string', 'max:50', Numeracion::regla(fecha: $this->datos['fecha_res'] ?? null)];
 
         return $reglas;
     }
 
-    /** El siguiente número de resolución del año, para sugerirlo en el editor. */
+    /** El siguiente número de resolución del año de la fecha de la resolución, para sugerirlo en el editor. */
     #[Computed]
     public function numeroSugerido(): string
     {
-        return Numeracion::siguiente();
+        return Numeracion::siguiente(Numeracion::anioDe($this->datos['fecha_res'] ?? null));
     }
 
     /** ¿Esta oficina numera? (si ninguna está marcada como numeradora, numeran todas, como antes). */

@@ -59,7 +59,7 @@ test('una resolución vieja con expediente inexistente se puede seguir editando 
 
     Livewire::actingAs($this->user)->test(Resoluciones::class)
         ->call('cargarResolucion', $res->id)
-        ->set('resolucionForm.numero_resolucion', '11/1999')
+        ->set('resolucionForm.numero_resolucion', '11/1999')->set('resolucionForm.fecha', '1999-05-03')
         ->call('guardarEdicion')
         ->assertHasNoErrors();
 

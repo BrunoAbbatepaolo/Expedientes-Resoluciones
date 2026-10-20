@@ -171,7 +171,7 @@ Por qué un permiso propio para numerar: el número es oficial y correlativo. No
 
 1. **Solo Resoluciones.** Los expedientes quedan para después: siguen moviéndose en el sistema viejo. El número de expediente lo pone Mesa de Entradas en mitiv, fuera de alcance.
 2. **Una sola oficina numera** (DESPACHO o SECRETARÍA GENERAL). No se fija el nombre en el código: `oficinas.numera_resoluciones` se marca desde Oficinas. Si no hay ninguna marcada, se numera como hasta ahora.
-3. **Formato del número:** `nnnnnnn/aaaa` (hasta 7 dígitos / año de 4 dígitos). SiRex sugiere el siguiente correlativo del año y se puede editar. El formato y la unicidad se exigen solo en números nuevos o cambiados: los viejos (`2108/26`) se siguen pudiendo editar.
+3. **Formato del número:** `nnnnnnn/aaaa`: el número sin ceros adelante (hasta 7 dígitos) y el **año de la fecha de la resolución**. SiRex sugiere el siguiente correlativo del año y se puede editar. El formato y la unicidad se exigen solo en números nuevos o cambiados: los viejos (`2108/26`) se siguen pudiendo editar.
 4. **Un solo destino por resolución.** La oficina que envía guarda la constancia: el pase queda en su pestaña "Enviados" con quién lo recibió y cuándo.
 5. **La misma oficina crea y numera.** No hay "pase a numeración". El circuito es: DESPACHO crea → numera → envía una copia a la oficina destino → el destino acepta o rechaza → si acepta, queda en Pendientes del destino. Un rechazo vuelve a DESPACHO, que puede reenviar.
 6. **Copia en el expediente:** alcanza con marcarla (`copia_expediente_at` y usuario).
