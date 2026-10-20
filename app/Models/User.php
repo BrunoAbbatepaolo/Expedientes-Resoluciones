@@ -106,6 +106,14 @@ class User extends Authenticatable
         return $id !== null ? (int) $id : null;
     }
 
+    /** Resoluciones enviadas a mi oficina, todavía sin aceptar ni rechazar (bandeja de resoluciones). */
+    public function resolucionesEntrantesCount(): int
+    {
+        $oficinaId = $this->permiso('resolucion_ver') ? $this->oficinaIdPara('resolucion_ver') : null;
+
+        return $oficinaId ? ResolucionPase::query()->entrantesDe($oficinaId)->count() : 0;
+    }
+
     /**
      * Pases pendientes de aceptar en la bandeja de "Entrantes" de mi oficina.
      */

@@ -92,6 +92,7 @@
                         </span>
                     </div>
                 </div>
+                @include('livewire.partials.numero-sugerido')
                 @include('livewire.partials.campo-expediente-barra')
                 {{-- La pestaña del PDF se abre al volver la respuesta; si el navegador la bloquea, se abre en esta. --}}
                 <button type="button" x-data="{ guardando: false }" x-bind:disabled="guardando"
@@ -195,9 +196,10 @@
                 <div class="flex flex-wrap items-start gap-3">
                     <label class="flex items-center gap-2 text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">
                         N° resolución
-                        <input type="text" wire:model="datos.num_res" placeholder="Ej. 2108/26"
+                        <input type="text" wire:model="datos.num_res" placeholder="Ej. {{ $this->numeroSugerido }}"
                             class="w-28 rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-1.5 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark">
                     </label>
+                    @include('livewire.partials.numero-sugerido')
                     @include('livewire.partials.campo-expediente-barra')
                 </div>
                 <button type="button" x-on:click="guardar()" x-bind:disabled="guardando"

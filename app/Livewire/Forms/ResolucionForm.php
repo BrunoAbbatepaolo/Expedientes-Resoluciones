@@ -4,6 +4,7 @@ namespace App\Livewire\Forms;
 
 use App\Models\Resolucion;
 use App\Services\ExpedientesIpv;
+use App\Services\Resoluciones\Numeracion;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Validate;
 use Livewire\Form;
@@ -61,6 +62,8 @@ class ResolucionForm extends Form
     public function update()
     {
         $this->validate();
+        // Formato, oficina que numera y repetidos: solo si el número es nuevo o cambió.
+        $this->validate(['numero_resolucion' => [Numeracion::regla($this->resolucion->id, $this->resolucion->numero_resolucion)]]);
 
         // Una resolución siempre va vinculada a un expediente real. Si no se cambió el número no se vuelve a
         // exigir (hay resoluciones viejas cargadas antes de esta regla que igual se tienen que poder editar).

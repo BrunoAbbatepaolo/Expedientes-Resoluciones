@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Services\Resoluciones;
+
+use App\Models\Oficina;
+use App\Models\Resolucion;
+use App\Models\ResolucionPase;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Circuito de una resolución entre oficinas (docs/plan-pases-resoluciones-expedientes.md): la oficina que la creó
+ * (y la numeró) la envía a una sola oficina destino; el destino la acepta (pasa a sus Pendientes) o la rechaza con
+ * motivo (vuelve a la oficina de origen, que puede reenviarla). Todas las reglas están acá; las pantallas solo
+ * muestran los botones. Los errores para la persona salen como \DomainException.
+ */
+final class CircuitoPases
+{
+    public function enviar(Resolucion $resolucion, int $oficinaDestinoId, string $motivo, ?string $observacion, User $usuario): ResolucionPase
+    {
+        $oficinaId = $this->oficinaDe($usuario);
+        if ((int) $resolucion->oficina_id !== $oficinaId) {
+            throw new \DomainException('Solo la oficina que creó la resolución la puede enviar.');
+        }
+        if (! $resolucion->numero_resolucion && ! Tipos::esNota($resolucion->tipo)) {
+            throw new \DomainException('Asignale el número de resolución antes de enviarla.');
+        }
+        if ($oficinaDestinoId === $oficinaId) {
+            throw new \DomainException('Elegí una oficina distinta de la tuya.');
+        }
+        if (! Oficina::query()->whereKey($oficinaDestinoId)->exists()) {
+            throw new \DomainException('La oficina de destino no existe.');
+        }
+        if (! array_key_exists($motivo, ResolucionPase::MOTIVOS)) {
+            throw new \DomainException('Elegí el motivo del pase.');
+        }
+
+        return DB::transaction(function () use ($resolucion, $oficinaId, $oficinaDestinoId, $motivo, $observacion, $usuario) {
+            // Se bloquea la resolución para que dos envíos simultáneos no generen dos pases activos.
+            Resolucion::query()->whereKey($resolucion->id)->lockForUpdate()->first();
+            if ($resolucion->paseActivo()) {
+                throw new \DomainException('Esta resolución ya fue enviada a otra oficina.');
+            }
+
+            return ResolucionPase::create([
+                'resolucion_id' => $resolucion->id,
+                'oficina_origen_id' => $oficinaId,
+                'oficina_destino_id' => $oficinaDestinoId,
+                'usuario_envia_id' => $usuario->id,
+                'motivo' => $motivo,
+                'observacion' => $this->texto($observacion),
+                'estado' => ResolucionPase::ENVIADO,
+                'fecha_envio' => now(),
+            ]);
+        });
+    }
+
+    public function aceptar(ResolucionPase $pase, ?string $nota, User $usuario): void
+    {
+        $this->recibir($pase, $usuario, ResolucionPase::ACEPTADO, $this->texto($nota));
+    }
+
+    public function rechazar(ResolucionPase $pase, ?string $motivo, User $usuario): void
+    {
+        $motivo = $this->texto($motivo);
+        if ($motivo === null || mb_strlen($motivo) < 5) {
+            throw new \DomainException('Escribí el motivo del rechazo (al menos 5 letras).');
+        }
+
+        $this->recibir($pase, $usuario, ResolucionPase::RECHAZADO, $motivo);
+    }
+
+    /** Quien envió puede arrepentirse mientras el destino no lo haya aceptado ni rechazado. */
+    public function cancelar(ResolucionPase $pase, User $usuario): void
+    {
+        $this->bloqueado($pase, function (ResolucionPase $pase) use ($usuario) {
+            if ((int) $pase->oficina_origen_id !== $this->oficinaDe($usuario)) {
+                throw new \DomainException('Solo la oficina que lo envió puede cancelar el pase.');
+            }
+            if ($pase->estado !== ResolucionPase::ENVIADO) {
+                throw new \DomainException('El pase ya fue recibido: no se puede cancelar.');
+            }
+
+            $pase->update(['estado' => ResolucionPase::CANCELADO]);
+        });
+    }
+
+    /** La oficina destino terminó lo que pedía la resolución: sale de sus Pendientes. */
+    public function finalizar(ResolucionPase $pase, User $usuario): void
+    {
+        $this->bloqueado($pase, function (ResolucionPase $pase) use ($usuario) {
+            if ((int) $pase->oficina_destino_id !== $this->oficinaDe($usuario)) {
+                throw new \DomainException('Solo la oficina que la recibió puede finalizarla.');
+            }
+            if ($pase->estado !== ResolucionPase::ACEPTADO || $pase->finalizado_at) {
+                throw new \DomainException('Esta resolución no está en tus pendientes.');
+            }
+
+            $pase->update(['finalizado_at' => now(), 'finalizado_por_user_id' => $usuario->id]);
+        });
+    }
+
+    /** La copia que queda en el expediente no viaja por SiRex: solo se marca (o se desmarca). */
+    public function marcarCopiaExpediente(Resolucion $resolucion, bool $agregada, User $usuario): void
+    {
+        if ((int) $resolucion->oficina_id !== $this->oficinaDe($usuario)) {
+            throw new \DomainException('Solo la oficina que creó la resolución puede marcar la copia del expediente.');
+        }
+
+        $resolucion->forceFill([
+            'copia_expediente_at' => $agregada ? now() : null,
+            'copia_expediente_user_id' => $agregada ? $usuario->id : null,
+        ])->save();
+    }
+
+    private function recibir(ResolucionPase $pase, User $usuario, string $estado, ?string $observacion): void
+    {
+        $this->bloqueado($pase, function (ResolucionPase $pase) use ($usuario, $estado, $observacion) {
+            if ((int) $pase->oficina_destino_id !== $this->oficinaDe($usuario)) {
+                throw new \DomainException('Este pase no es para tu oficina.');
+            }
+            if ($pase->estado !== ResolucionPase::ENVIADO) {
+                throw new \DomainException('Este pase ya fue '.($pase->estado === ResolucionPase::CANCELADO ? 'cancelado' : 'recibido').'.');
+            }
+
+            $pase->update([
+                'estado' => $estado,
+                'usuario_recibe_id' => $usuario->id,
+                'fecha_recepcion' => now(),
+                'observacion_recepcion' => $observacion,
+            ]);
+        });
+    }
+
+    /** Relee el pase bloqueado dentro de una transacción: dos personas no pueden aceptar y rechazar a la vez. */
+    private function bloqueado(ResolucionPase $pase, \Closure $accion): void
+    {
+        DB::transaction(function () use ($pase, $accion) {
+            $accion(ResolucionPase::query()->lockForUpdate()->findOrFail($pase->id));
+        });
+        $pase->refresh();
+    }
+
+    /** Oficina de quien actúa, que además tiene que poder editar resoluciones. */
+    private function oficinaDe(User $usuario): int
+    {
+        $oficinaId = $usuario->permiso('resolucion_editar') ? $usuario->oficinaIdPara('resolucion_editar') : null;
+        if (! $oficinaId) {
+            throw new \DomainException('No tenés permiso para mover resoluciones entre oficinas.');
+        }
+
+        return $oficinaId;
+    }
+
+    private function texto(?string $texto): ?string
+    {
+        $texto = trim((string) $texto);
+
+        return $texto === '' ? null : mb_substr($texto, 0, 1000);
+    }
+}

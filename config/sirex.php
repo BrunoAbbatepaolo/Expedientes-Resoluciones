@@ -7,6 +7,10 @@ return [
     // desde mitivdb. El código queda por si en el futuro SiRex reemplaza al viejo.
     'pases_internos' => (bool) env('SIREX_PASES_INTERNOS', false),
 
+    // Pases de resoluciones entre oficinas (bandeja Entrantes / Pendientes / Enviados de Resoluciones).
+    // Encendido: las resoluciones viven solo en SiRex, no chocan con el sistema viejo.
+    'pases_resoluciones' => (bool) env('SIREX_PASES_RESOLUCIONES', true),
+
     // Días sin movimiento a partir de los cuales un expediente se considera demorado.
     'dias_demora' => (int) env('SIREX_DIAS_DEMORA', 30),
 

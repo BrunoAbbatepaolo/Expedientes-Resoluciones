@@ -10,6 +10,7 @@ use App\Http\Controllers\Rrhh\AdjuntoPedidoController;
 use App\Http\Controllers\Rrhh\ArchivoEmpleadoController;
 use App\Http\Controllers\Rrhh\ReporteController;
 use App\Livewire\Admin;
+use App\Livewire\Bandeja;
 use App\Livewire\ConsultaIpv;
 use App\Livewire\FichaIpv;
 use App\Livewire\IngresosOficina;
@@ -40,6 +41,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Volt::route('settings/password', 'settings.password')->name('settings.password');
     Volt::route('settings/appearance', 'settings.appearance')->name('settings.appearance');
     Volt::route('resoluciones', 'resoluciones')->middleware('auth')->name('resoluciones');
+    Route::livewire('resoluciones/bandeja', Bandeja::class)->name('resoluciones.bandeja');
     Volt::route('expedientes', 'expedientes')->middleware('auth')->name('expedientes');
     Volt::route('expedientes/ingresados', 'expedientes')->middleware('auth')->name('expedientes.ingresados');
     Volt::route('expedientes/egresados', 'expedientes')->middleware('auth')->name('expedientes.egresados');

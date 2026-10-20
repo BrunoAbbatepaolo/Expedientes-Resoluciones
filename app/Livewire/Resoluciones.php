@@ -3,7 +3,11 @@
 namespace App\Livewire;
 
 use App\Livewire\Forms\ResolucionForm;
+use App\Models\Oficina;
 use App\Models\Resolucion;
+use App\Models\ResolucionPase;
+use App\Services\Resoluciones\CircuitoPases;
+use App\Services\Resoluciones\Numeracion;
 use App\Services\Resoluciones\Tipos;
 use App\Traits\AuthorizesOficina;
 use App\Traits\NotificaUi;
@@ -41,6 +45,16 @@ class Resoluciones extends Component
     // Propiedad para saber qué registro eliminar
     #[Locked]
     public $resolucionIdParaBorrar;
+
+    /** Resolución que se está enviando a otra oficina (modal "Enviar"). */
+    #[Locked]
+    public ?int $envioId = null;
+
+    public ?int $envioDestino = null;
+
+    public string $envioMotivo = 'cumplimiento';
+
+    public string $envioObservacion = '';
 
     /**
      * Prepara el modal de Edición cargando los datos
@@ -93,6 +107,74 @@ class Resoluciones extends Component
             $this->cerrarModal('delete-profile');
             $this->toast('success', 'Resolución eliminada');
         }
+    }
+
+    public function abrirEnvio(int $id): void
+    {
+        $resolucion = Resolucion::findOrFail($id);
+        $this->autorizarResolucion($resolucion, 'resolucion_editar');
+
+        $this->envioId = $id;
+        $this->envioDestino = null;
+        $this->envioMotivo = 'cumplimiento';
+        $this->envioObservacion = '';
+        $this->resetErrorBag();
+    }
+
+    public function cerrarEnvio(): void
+    {
+        $this->envioId = null;
+    }
+
+    public function enviar(CircuitoPases $circuito): void
+    {
+        if (! $this->envioId) {
+            return;
+        }
+
+        $resolucion = Resolucion::findOrFail($this->envioId);
+        $this->autorizarResolucion($resolucion, 'resolucion_editar');
+        $this->resetErrorBag();
+
+        if (! $this->envioDestino) {
+            $this->addError('envioDestino', 'Elegí la oficina de destino.');
+
+            return;
+        }
+
+        try {
+            $pase = $circuito->enviar($resolucion, (int) $this->envioDestino, $this->envioMotivo, $this->envioObservacion, auth()->user());
+        } catch (\DomainException $e) {
+            $this->addError('envioDestino', $e->getMessage());
+
+            return;
+        }
+
+        $this->envioId = null;
+        $this->toast('success', 'Enviada a '.($pase->oficinaDestino->nombre ?? 'la oficina').'. Queda la constancia en Bandeja → Enviados.', 3500);
+    }
+
+    /** La copia que queda en el expediente: se marca (o desmarca) a mano. */
+    public function marcarCopiaExpediente(int $id, bool $agregada, CircuitoPases $circuito): void
+    {
+        $resolucion = Resolucion::findOrFail($id);
+        $this->autorizarResolucion($resolucion, 'resolucion_editar');
+
+        try {
+            $circuito->marcarCopiaExpediente($resolucion, $agregada, auth()->user());
+            $this->toast('success', $agregada ? 'Marcada: la copia está agregada al expediente.' : 'Se quitó la marca de la copia del expediente.');
+        } catch (\DomainException $e) {
+            $this->toast('error', $e->getMessage(), 4000);
+        }
+    }
+
+    /** Oficinas a las que se puede enviar (todas menos la propia). */
+    #[Computed]
+    public function oficinasDestino(): array
+    {
+        $propia = auth()->user()?->oficinaIdPara('resolucion_editar');
+
+        return Oficina::query()->when($propia, fn ($q) => $q->whereKeyNot($propia))->orderBy('nombre')->pluck('nombre', 'id')->all();
     }
 
     public function limpiarFiltros(): void
@@ -170,6 +252,10 @@ class Resoluciones extends Component
                 'resolucionesConExpediente' => new LengthAwarePaginator([], 0, self::POR_PAGINA),
                 'tiposPresentes' => collect(),
                 'total' => 0,
+                'miOficina' => null,
+                'circuito' => false,
+                'puedeNumerar' => false,
+                'motivos' => [],
             ]);
         }
 
@@ -181,7 +267,7 @@ class Resoluciones extends Component
         $total = (clone $visibles)->count();
 
         $tipo = $this->tipo === 'otras' || in_array($this->tipo, Tipos::TODOS, true) ? $this->tipo : '';
-        $resoluciones = $visibles->filtrar($this->buscar, $tipo)->with('archivos')->latest()->paginate(self::POR_PAGINA);
+        $resoluciones = $visibles->filtrar($this->buscar, $tipo)->with(['archivos', 'ultimoPase.oficinaDestino'])->latest()->paginate(self::POR_PAGINA);
 
         // 'expediente' viene de pgsql_mitiv (otro servidor): si no responde, se
         // muestra el listado igual, sin el número de expediente.
@@ -196,6 +282,10 @@ class Resoluciones extends Component
             'resolucionesConExpediente' => $resoluciones,
             'tiposPresentes' => $tiposPresentes,
             'total' => $total,
+            'miOficina' => auth()->user()->oficinaIdPara('resolucion_editar'),
+            'circuito' => (bool) config('sirex.pases_resoluciones'),
+            'puedeNumerar' => Numeracion::puedeNumerar(auth()->user()),
+            'motivos' => ResolucionPase::MOTIVOS,
         ]);
     }
 }

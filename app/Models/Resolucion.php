@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Resolucion extends Model
@@ -45,12 +46,13 @@ class Resolucion extends Model
     {
         return [
             'datos' => 'array',
+            'copia_expediente_at' => 'datetime',
         ];
     }
 
     /**
-     * Las que ve el usuario: las de su oficina y las viejas sin oficina (ver implementacion_futuro.md 2.1),
-     * que se muestran a todos hasta que se les asigne una.
+     * Las que ve el usuario: las de su oficina, las viejas sin oficina (ver implementacion_futuro.md 2.1), que se
+     * muestran a todos hasta que se les asigne una, y las que le pasaron a su oficina (enviadas o aceptadas).
      */
     public function scopeVisiblesPara(Builder $query, User $usuario): Builder
     {
@@ -60,9 +62,25 @@ class Resolucion extends Model
             $q->whereNull('oficina_id');
 
             if ($oficinaId) {
-                $q->orWhere('oficina_id', $oficinaId);
+                $q->orWhere('oficina_id', $oficinaId)
+                    ->orWhereExists(fn ($p) => $p->selectRaw('1')->from('resolucion_pases')
+                        ->whereColumn('resolucion_pases.resolucion_id', 'resoluciones.id')
+                        ->where('resolucion_pases.oficina_destino_id', $oficinaId)
+                        ->whereIn('resolucion_pases.estado', ResolucionPase::ACTIVOS));
             }
         });
+    }
+
+    /** ¿Se la pasaron a esta oficina (en camino o ya aceptada)? Le da permiso de verla, no de editarla. */
+    public function recibidaPor(int $oficinaId): bool
+    {
+        return $this->pases()->where('oficina_destino_id', $oficinaId)->whereIn('estado', ResolucionPase::ACTIVOS)->exists();
+    }
+
+    /** El pase que todavía la tiene en camino o en la oficina destino (a lo sumo uno). */
+    public function paseActivo(): ?ResolucionPase
+    {
+        return ResolucionPase::query()->where('resolucion_id', $this->id)->whereIn('estado', ResolucionPase::ACTIVOS)->latest('id')->first();
     }
 
     /** Filtro de la lista: $tipo es un tipo de Tipos::TODOS o 'otras' (sin tipo); $buscar, texto libre. */
@@ -142,5 +160,16 @@ class Resolucion extends Model
     public function archivos(): HasMany
     {
         return $this->hasMany(ResolucionArchivo::class);
+    }
+
+    public function pases(): HasMany
+    {
+        return $this->hasMany(ResolucionPase::class);
+    }
+
+    /** El último pase (para mostrar en la lista dónde está). */
+    public function ultimoPase(): HasOne
+    {
+        return $this->hasOne(ResolucionPase::class)->latestOfMany();
     }
 }

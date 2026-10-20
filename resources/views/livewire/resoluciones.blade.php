@@ -95,6 +95,12 @@
                         $adjuntos = $resolucion->archivos;
                         $fecha = $resolucion->fecha ? \Carbon\Carbon::parse($resolucion->fecha)->format('d/m/Y') : null;
                         $numeroExp = $resolucion->expediente?->numero ?? $resolucion->numero_exp;
+                        // Las que le pasaron a mi oficina se ven pero no se editan: eso es de la oficina que la creó.
+                        $esMia = $resolucion->oficina_id === null || (int) $resolucion->oficina_id === (int) $miOficina;
+                        $pase = $circuito ? $resolucion->ultimoPase : null;
+                        $esNota = \App\Services\Resoluciones\Tipos::esNota($resolucion->tipo);
+                        $sePuedeEnviar = $circuito && $esMia && $resolucion->oficina_id && ($resolucion->numero_resolucion || $esNota)
+                            && ! ($pase && in_array($pase->estado, \App\Models\ResolucionPase::ACTIVOS, true));
                     @endphp
                     <li wire:key="res-{{ $resolucion->id }}" class="sirex-res-fila group relative" style="--i: {{ min($loop->index, 14) }}" data-acento="{{ $acento($resolucion->tipo) }}">
                         {{-- Toda la fila abre el PDF (los enlaces y botones internos van por encima). --}}
@@ -132,6 +138,26 @@
                                         @endif
                                     </span>
                                     <span class="block truncate text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">{{ $nombreTipo($resolucion->tipo) }}</span>
+                                    @if ($pase || ($circuito && $resolucion->copia_expediente_at))
+                                        <span class="mt-1 flex flex-wrap gap-1">
+                                            @if ($pase && $pase->estado !== 'cancelado')
+                                                @php
+                                                    $destino = $pase->oficinaDestino?->nombre ?? 'otra oficina';
+                                                    [$textoPase, $clasePase] = match (true) {
+                                                        $pase->estado === 'enviado' => ['Enviada a '.$destino, 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200'],
+                                                        $pase->estado === 'rechazado' => ['Rechazada por '.$destino, 'bg-ipv-magenta/10 text-ipv-magenta dark:text-ipv-magenta-light'],
+                                                        (bool) $pase->finalizado_at => ['Finalizada en '.$destino, 'bg-black/[0.05] text-ipv-ink/65 dark:bg-white/[0.07] dark:text-ipv-ink-dark/65'],
+                                                        default => ['Recibida por '.$destino, 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200'],
+                                                    };
+                                                @endphp
+                                                <span class="max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $clasePase }}"
+                                                    @if ($pase->estado === 'rechazado' && $pase->observacion_recepcion) title="Motivo: {{ $pase->observacion_recepcion }}" @endif>{{ $textoPase }}</span>
+                                            @endif
+                                            @if ($circuito && $resolucion->copia_expediente_at)
+                                                <span class="rounded-full bg-ipv-blue/10 px-2 py-0.5 text-[11px] font-semibold text-ipv-blue dark:text-ipv-blue-light" title="Agregada al expediente el {{ $resolucion->copia_expediente_at->format('d/m/Y') }}">Copia en expte.</span>
+                                            @endif
+                                        </span>
+                                    @endif
                                 </span>
                             </div>
 
@@ -185,7 +211,7 @@
                                                 this.open = ! this.open;
                                                 if (! this.open) return;
                                                 const r = this.$refs.boton.getBoundingClientRect();
-                                                const alto = 240;
+                                                const alto = 330;
                                                 const arriba = window.innerHeight - r.bottom < alto && r.top > alto;
                                                 this.estilo = `right: ${Math.max(8, window.innerWidth - r.right)}px; ` + (arriba ? `bottom: ${window.innerHeight - r.top + 6}px` : `top: ${r.bottom + 6}px`);
                                             },
@@ -211,7 +237,21 @@
                                                 <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" /></svg>
                                                 Ver historial
                                             </button>
-                                            @if ($puedeEditar)
+                                            @if ($puedeEditar && $esMia)
+                                            @if ($sePuedeEnviar)
+                                                <button type="button" wire:click="abrirEnvio({{ $resolucion->id }})" @click="open = false"
+                                                    class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ipv-ink/85 transition hover:bg-ipv-blue/[0.08] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.06]">
+                                                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
+                                                    {{ $pase && $pase->estado === 'rechazado' ? 'Reenviar a una oficina' : 'Enviar a una oficina' }}
+                                                </button>
+                                            @endif
+                                            @if ($circuito && $resolucion->oficina_id)
+                                                <button type="button" wire:click="marcarCopiaExpediente({{ $resolucion->id }}, {{ $resolucion->copia_expediente_at ? 'false' : 'true' }})" @click="open = false"
+                                                    class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ipv-ink/85 transition hover:bg-ipv-blue/[0.08] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.06]">
+                                                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" /></svg>
+                                                    {{ $resolucion->copia_expediente_at ? 'Quitar "copia en el expediente"' : 'Copia agregada al expediente' }}
+                                                </button>
+                                            @endif
                                             @if ($resolucion->esPlantillaCompleta())
                                                 <a href="{{ route('resoluciones.crear', ['tipo' => $resolucion->tipo, 'base' => $resolucion->id]) }}" wire:navigate @click="open = false"
                                                     class="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-ipv-ink/85 transition hover:bg-ipv-blue/[0.08] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.06]">
@@ -222,7 +262,7 @@
                                             <button type="button" wire:click="cargarResolucion({{ $resolucion->id }})" @click="open = false; showEditar = true"
                                                 class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ipv-ink/85 transition hover:bg-ipv-blue/[0.08] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.06]">
                                                 <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                                                {{ $resolucion->numero_resolucion || \App\Services\Resoluciones\Tipos::esNota($resolucion->tipo) ? 'Modificar datos' : 'Asignar número' }}
+                                                {{ $resolucion->numero_resolucion || $esNota || ! $puedeNumerar ? 'Modificar datos' : 'Asignar número' }}
                                             </button>
                                             <div class="my-1 border-t border-ipv-blue/10 dark:border-white/10"></div>
                                             <button type="button" wire:click="confirmarBorrado({{ $resolucion->id }})" @click="open = false; showBorrar = true"
@@ -316,6 +356,55 @@
                 </div>
             </div>
         </div>
+
+        {{-- Enviar a otra oficina: una sola oficina destino; la constancia queda en Bandeja → Enviados. --}}
+        @if ($circuito)
+            <div x-show="$wire.envioId !== null" x-cloak x-on:keydown.escape.window="$wire.cerrarEnvio()"
+                class="sirex-modal-fondo" x-on:click.self="$wire.cerrarEnvio()">
+                <div class="sirex-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-enviar-resolucion">
+                    <div class="sirex-modal-cabeza">
+                        <div class="sirex-modal-icono">
+                            <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
+                        </div>
+                        <div>
+                            <h3 id="titulo-enviar-resolucion" class="sirex-modal-titulo">Enviar a una oficina</h3>
+                            <p class="sirex-modal-subtitulo">La oficina destino la acepta o la rechaza desde su bandeja.</p>
+                        </div>
+                        <button type="button" wire:click="cerrarEnvio" class="sirex-modal-cerrar" aria-label="Cerrar">
+                            <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <div class="sirex-modal-cuerpo">
+                        <div>
+                            <label class="sirex-etiqueta" for="envio-destino">Oficina destino</label>
+                            <select id="envio-destino" wire:model="envioDestino" class="sirex-campo">
+                                <option value="">Elegí una oficina…</option>
+                                @foreach ($this->oficinasDestino as $id => $nombre)
+                                    <option value="{{ $id }}">{{ $nombre }}</option>
+                                @endforeach
+                            </select>
+                            @error('envioDestino') <p class="sirex-error">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="sirex-etiqueta" for="envio-motivo">Motivo</label>
+                            <select id="envio-motivo" wire:model="envioMotivo" class="sirex-campo">
+                                @foreach ($motivos as $clave => $texto)
+                                    <option value="{{ $clave }}">{{ $texto }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="sirex-etiqueta" for="envio-obs">Observación <span class="font-normal opacity-60">(opcional)</span></label>
+                            <textarea id="envio-obs" wire:model="envioObservacion" rows="2" maxlength="1000" class="sirex-campo"></textarea>
+                        </div>
+                    </div>
+                    <div class="sirex-modal-pie">
+                        <button type="button" wire:click="cerrarEnvio" class="sirex-boton sirex-boton-secundario">Cancelar</button>
+                        <button type="button" wire:click="enviar" wire:loading.attr="disabled" wire:target="enviar" class="sirex-boton sirex-boton-primario">Enviar</button>
+                    </div>
+                </div>
+            </div>
+        @endif
 
         <!-- modal del historial -->
         <div x-show="showHistorial" x-cloak x-on:keydown.escape.window="showHistorial = false"

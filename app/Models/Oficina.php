@@ -20,11 +20,23 @@ class Oficina extends Model
         'nombre',
         'codigo',
         'mitiv_oficina_id',
+        'numera_resoluciones',
     ];
 
     protected function casts(): array
     {
-        return ['mitiv_oficina_id' => 'integer'];
+        return ['mitiv_oficina_id' => 'integer', 'numera_resoluciones' => 'boolean'];
+    }
+
+    /**
+     * Ids de las oficinas que llevan el correlativo de resoluciones (DESPACHO / SECRETARÍA GENERAL). Vacío = ninguna
+     * marcada: cualquiera numera, como antes de existir la marca.
+     *
+     * @return list<int>
+     */
+    public static function numeradorasDeResoluciones(): array
+    {
+        return static::query()->where('numera_resoluciones', true)->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     public function area(): BelongsTo

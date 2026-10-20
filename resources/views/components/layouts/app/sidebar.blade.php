@@ -23,6 +23,7 @@
 
     $expedientesActivo = request()->routeIs('expedientes*');
     $rrhhActivo = request()->routeIs('rrhh.*');
+    $resolucionesActivo = request()->routeIs('resoluciones*');
 @endphp
 
 <body class="min-h-screen overflow-x-hidden text-ipv-ink dark:text-ipv-ink-dark lg:flex"
@@ -134,7 +135,35 @@
                 </div>
             @endif
 
-            @if ($usuario?->permiso('resolucion_ver'))
+            @if ($usuario?->permiso('resolucion_ver') && config('sirex.pases_resoluciones'))
+                <div x-data="{ open: {{ $resolucionesActivo ? 'true' : 'false' }} }">
+                    <button type="button" title="{{ __('Resoluciones') }}"
+                        @click="if (expandirSiHaceFalta()) open = true; else open = !open"
+                        :aria-expanded="open.toString()"
+                        class="sirex-nav-item {{ $resolucionesActivo ? 'has-active' : '' }}" :class="{ 'is-open': open }">
+                        <span class="sirex-nav-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $iconos['resoluciones'] !!}</svg></span>
+                        <span class="sirex-nav-texto">{{ __('Resoluciones') }}</span>
+                        <svg class="sirex-nav-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.25 8.27a.75.75 0 0 1-.02-1.06Z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+
+                    <div x-show="open" x-cloak x-collapse.duration.220ms class="sirex-subnav">
+                        <a href="{{ route('resoluciones') }}" wire:navigate.hover
+                            @if (request()->routeIs('resoluciones', 'resoluciones.elegir', 'resoluciones.crear')) aria-current="page" @endif
+                            class="sirex-subitem">Lista</a>
+                        <a href="{{ route('resoluciones.bandeja') }}" wire:navigate.hover
+                            @if (request()->routeIs('resoluciones.bandeja')) aria-current="page" @endif
+                            class="sirex-subitem sirex-subitem-aviso">
+                            <span class="flex items-center gap-1.5">
+                                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $iconos['entrantes'] !!}</svg>
+                                Bandeja
+                            </span>
+                            <livewire:entrantes-badge de="resoluciones" />
+                        </a>
+                    </div>
+                </div>
+            @elseif ($usuario?->permiso('resolucion_ver'))
                 <a href="{{ route('resoluciones') }}" wire:navigate.hover title="{{ __('Resoluciones') }}"
                     @if (request()->routeIs('resoluciones')) aria-current="page" @endif
                     class="sirex-nav-item {{ request()->routeIs('resoluciones') ? 'is-active' : '' }}">

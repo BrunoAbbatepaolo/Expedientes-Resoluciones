@@ -9,6 +9,7 @@ use App\Services\Resoluciones\AnalizadorResolucion;
 use App\Services\Resoluciones\Articulos;
 use App\Services\Resoluciones\Documento;
 use App\Services\Resoluciones\LectorDocumento;
+use App\Services\Resoluciones\Numeracion;
 use App\Services\Resoluciones\Tipos;
 use App\Traits\AuthorizesOficina;
 use App\Traits\NotificaUi;
@@ -440,6 +441,7 @@ class CrearResolucion extends Component
 
         $this->validarConAviso([
             'datos.num_exp' => ['required', 'string', 'max:50', $this->reglaExpedienteExiste()],
+            'datos.num_res' => ['nullable', 'string', 'max:50', Numeracion::regla()],
             'plantilla' => [
                 'required',
                 function (string $atributo, mixed $valor, \Closure $fallar) {
@@ -651,7 +653,25 @@ class CrearResolucion extends Component
 
     protected function rules(): array
     {
-        return Tipos::reglas($this->tipo, $this->reglaExpedienteExiste());
+        $reglas = Tipos::reglas($this->tipo, $this->reglaExpedienteExiste());
+        // Número nuevo: formato nnnnnnn/aaaa, lo pone la oficina que numera y no se repite.
+        $reglas['datos.num_res'] = ['nullable', 'string', 'max:50', Numeracion::regla()];
+
+        return $reglas;
+    }
+
+    /** El siguiente número de resolución del año, para sugerirlo en el editor. */
+    #[Computed]
+    public function numeroSugerido(): string
+    {
+        return Numeracion::siguiente();
+    }
+
+    /** ¿Esta oficina numera? (si ninguna está marcada como numeradora, numeran todas, como antes). */
+    #[Computed]
+    public function puedeNumerar(): bool
+    {
+        return Numeracion::puedeNumerar(auth()->user());
     }
 
     protected function messages(): array
