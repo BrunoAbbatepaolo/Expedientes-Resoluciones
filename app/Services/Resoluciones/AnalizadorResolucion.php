@@ -22,6 +22,8 @@ class AnalizadorResolucion
         'ReconocimientoCuotaPagadaDosVeces' => ['pagada dos veces' => 5, 'pagadas doblemente' => 4, 'pagada doblemente' => 4],
         'ReconocimientoCuotaPagadaNoCargada' => ['pagada y no cargada' => 5, 'pagadas y no cargadas' => 5],
         // Tipos nuevos: sus frases pesan más que las de Cancelaciones, que también aparecen en ellos.
+        // Pesan menos que Rectificacion (7): una rectificación de una cancelación repite estas frases.
+        'CancelacionSinHipoteca' => ['viviendas no escrituradas' => 3, 'reglamentacion de cancelacion definitiva' => 3],
         'Cancelacion8042' => ['condonado por ley' => 10, '8042/2008' => 8],
         'CancelacionFondoReserva' => ['fondo de reserva por fallecimiento' => 10, 'certificado de defuncion' => 4],
         'OficioJudicial' => ['mediante oficio librado' => 10, 'juzgado oficiante' => 4],
@@ -69,6 +71,11 @@ class AnalizadorResolucion
         $mejorPuntaje = 0;
 
         foreach (self::FIRMAS as $tipo => $frases) {
+            // Con "levantamiento de hipoteca" en el texto es la Cancelaciones con hipoteca, aunque cite la reglamentación.
+            if ($tipo === 'CancelacionSinHipoteca' && str_contains($normalizado, 'levantamiento de hipoteca')) {
+                continue;
+            }
+
             $puntaje = 0;
             foreach ($frases as $frase => $peso) {
                 if (str_contains($normalizado, $frase)) {
@@ -123,6 +130,8 @@ class AnalizadorResolucion
         }
         $poner('tipo_unidad', strtoupper($this->buscar('/\b(LOTE|CASA)\s+\d+/iu', $t) ?? ''));
         $poner('num_res_transferencia', $this->buscar('/transferid[ao]\s+mediante\s+Resoluci[óo]n\s*N[°º]?\s*(\d[\w\/\-]*)/iu', $t));
+        $poner('fecha_cancelacion', preg_match('/Dominial,?\s+(?:a fs\.\s*[\w\/]+\s+)?en fecha\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/u', $t, $f) ? sprintf('%04d-%02d-%02d', $f[3], $f[2], $f[1]) : null);
+        $poner('num_foja_darrd', $this->buscar('/Dominial,?\s+(?:en fecha\s+[\d\/]+\s+)?a fs\.\s*([\w\/]+)/iu', $t));
         $poner('num_res_rectificatoria', $this->buscar('/Rectificatoria\s+Resoluci[óo]n\s*N[°º]?\s*(\d[\w\/\-]*)/iu', $t));
 
         // Fojas y datos que se repiten en varios tipos.
@@ -150,6 +159,11 @@ class AnalizadorResolucion
         if ($clave && preg_match('/a favor del?\s+(?:la\s+|el\s+|los\s+|las\s+)?(?i:Se[ñn]or(?:es|as|a)?)\s+'.self::NOMBRE.'D\s?NI\s*N?[°º]?\s*(\d[\d\.]*\d)/u', $t, $m)) {
             $poner('nombre_titular_nuevo', $this->limpiarNombre($m[1]));
             $poner('dni_titular_nuevo', $m[2]);
+        }
+
+        // Con un solo titular: si es Señor o Señora (con cotitular el texto va en plural).
+        if ($titulares && ! isset($datos['nombre_cotitular']) && preg_match('/(Se[ñn]ora|Se[ñn]or)\s+\p{Lu}/u', $t, $trato)) {
+            $poner('trato_titular', mb_strtolower(mb_substr($trato[1], -1)) === 'a' ? 'Señora' : 'Señor');
         }
 
         return $datos;

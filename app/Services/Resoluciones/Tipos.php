@@ -12,7 +12,7 @@ final class Tipos
     public const TODOS = [
         'Cancelaciones', 'Resciciones', 'Transferencias', 'Transferencia-Cancelacion',
         'Rectificacion', 'AplicarPagos', 'ReconocimientoCuotaPagadaDosVeces', 'ReconocimientoCuotaPagadaNoCargada',
-        'Cancelacion8042', 'CancelacionFondoReserva', 'OficioJudicial', 'Adjudicacion',
+        'Cancelacion8042', 'CancelacionFondoReserva', 'OficioJudicial', 'Adjudicacion', 'CancelacionSinHipoteca',
     ];
 
     public static function nombre(string $tipo): string
@@ -26,6 +26,7 @@ final class Tipos
             'AplicarPagos' => 'Aplicar pagos',
             'ReconocimientoCuotaPagadaDosVeces' => 'Reconocimiento de cuota pagada dos veces',
             'ReconocimientoCuotaPagadaNoCargada' => 'Reconocimiento de cuota pagada y no cargada',
+            'CancelacionSinHipoteca' => 'Cancelación sin hipoteca',
             'Cancelacion8042' => 'Cancelación por Ley 8042',
             'CancelacionFondoReserva' => 'Cancelación por Fondo de Reserva',
             'OficioJudicial' => 'Oficio judicial (toma de razón)',
@@ -102,6 +103,7 @@ final class Tipos
             'nombre_plan' => '',
             // Cancelaciones: "DEL BARRIO" o "DEL PLAN", "LOTE" o "CASA", y la resolución de transferencia (opcional).
             'conjunto' => '',
+            'trato_titular' => '',
             'tipo_unidad' => '',
             'num_res_transferencia' => '',
             'num_res_rectificatoria' => '',
@@ -176,7 +178,7 @@ final class Tipos
         return match ($tipo) {
             'AplicarPagos' => ['fecha_res', 'num_exp', 'codigo_pago', 'monto', 'cuotas_adeudadas'],
             'ReconocimientoCuotaPagadaDosVeces', 'ReconocimientoCuotaPagadaNoCargada' => ['fecha_res', 'num_exp', 'codigo_pago', 'quien_suscribe', 'dni_suscribe'],
-            'Cancelacion8042', 'Adjudicacion' => ['fecha_res', 'num_exp', 'nombre_titular', 'dni_titular', 'num_dictamen'],
+            'Cancelacion8042', 'Adjudicacion', 'CancelacionSinHipoteca' => ['fecha_res', 'num_exp', 'nombre_titular', 'dni_titular', 'num_dictamen'],
             'CancelacionFondoReserva' => ['fecha_res', 'num_exp', 'nombre_fallecido', 'dni_fallecido', 'fecha_fallecimiento', 'num_dictamen'],
             'OficioJudicial' => ['fecha_res', 'num_exp', 'nombre_titular', 'dni_titular', 'nombre_titular_nuevo', 'dni_titular_nuevo', 'num_dictamen'],
             default => null,
@@ -193,7 +195,7 @@ final class Tipos
     public static function campoTitular(string $tipo): ?string
     {
         return match ($tipo) {
-            'Cancelaciones', 'Resciciones', 'Cancelacion8042', 'Adjudicacion' => 'nombre_titular',
+            'Cancelaciones', 'Resciciones', 'Cancelacion8042', 'Adjudicacion', 'CancelacionSinHipoteca' => 'nombre_titular',
             'Transferencias', 'Transferencia-Cancelacion' => 'nombre_titular_nuevo',
             default => null,
         };
@@ -277,6 +279,7 @@ final class Tipos
             // Campos específicos de Transferencia
             'datos.nombre_plan' => 'nullable|string|max:255',
             'datos.conjunto' => 'nullable|in:BARRIO,PLAN',
+            'datos.trato_titular' => 'nullable|in:Señor,Señora',
             'datos.tipo_unidad' => 'nullable|in:LOTE,CASA',
             'datos.num_res_transferencia' => 'nullable|string|max:50',
             'datos.num_res_rectificatoria' => 'nullable|string|max:50',

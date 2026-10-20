@@ -86,6 +86,8 @@ Hecho:
 - Tipos nuevos: Cancelación Ley 8042, Cancelación por Fondo de Reserva, Oficio judicial (toma de razón) y Adjudicación, con autocompletado desde PDF. Manzana/lote aceptan letras ("B", "6A"); solo si son números se guardan en `cod_barrio`/`cod_casa`.
 - Sugerencia del causante del expediente (mitiv) como titular. mitiv solo tiene el nombre del causante: no hay DNI, barrio ni manzana/lote para traer.
 - Refactor: datos, reglas y nombres de cada tipo pasaron de `CrearResolucion` a `App\Services\Resoluciones\Tipos` (879 → ~650 líneas). Pint aplicado a todo el proyecto.
+- Cancelaciones: selectores Barrio/Plan y Casa/Lote (`x-resolucion.opcion`, `x-resolucion.conjunto`) y resolución de transferencia opcional en el art. 1 (en ~8% de los PDF reales).
+- Tipo nuevo `CancelacionSinHipoteca` ("Cancelación sin hipoteca", viviendas no escrituradas, Res. 185/2017 y 779/2017): es la más común en los PDF de muestra (90 de ~135 cancelaciones). Señor/Señora/plural según cotitular (`x-resolucion.trato`). El analizador la distingue de Cancelaciones por la reglamentación y la ausencia de "levantamiento de hipoteca".
 - Texto de los documentos: se quita el espacio antes de coma/punto que dejaban los datos, y `x-resolucion.opcional ... espacio` conserva el espacio que Blade recorta.
 
 Pendiente / decisiones abiertas:

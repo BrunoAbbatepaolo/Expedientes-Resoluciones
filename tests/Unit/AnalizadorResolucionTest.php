@@ -121,3 +121,14 @@ test('Cancelaciones: reconoce si es un Plan o un Barrio, Casa o Lote, y la resol
         ->and($barrio['datos'])->toMatchArray(['conjunto' => 'BARRIO', 'nombre_barrio' => '16 DE JUNIO', 'tipo_unidad' => 'LOTE'])
         ->and($barrio['datos'])->not->toHaveKey('num_res_transferencia');
 });
+
+test('Cancelación sin hipoteca: se reconoce por la reglamentación, y no si habla de levantar la hipoteca', function () {
+    $texto = 'VISTO, la Cancelación Definitiva, correspondiente a la vivienda identificada como MANZANA M - CASA 10 DEL PLAN "76 VIVIENDAS", en el marco de la Reglamentación de Cancelación Definitiva de Viviendas No Escrituradas, aprobada mediante Resolución N° 185/2017 y su modificatoria 779/2017; y CONSIDERANDO: Que, a fs. 21 obra informe del Departamento Recursos Financieros donde consta que la vivienda se encuentra cancelada con la conformidad dada por la Dirección de Área de Recupero y Regularizacion Dominial, en fecha 30/07/2026 a fs. 22. R E S U E L V E Art.1°.-APROBAR la Cancelación Definitiva de la unidad habitacional, la cual fuera adjudicada a la Señora JORGELINA RIQUELME DNI N° 16.176.397, en un todo de acuerdo';
+    $r = analizar($texto);
+
+    expect($r['tipo'])->toBe('CancelacionSinHipoteca')
+        ->and($r['datos'])->toMatchArray(['fecha_cancelacion' => '2026-07-30', 'num_foja_darrd' => '22', 'trato_titular' => 'Señora', 'nombre_titular' => 'JORGELINA RIQUELME'])
+        ->and(analizar($texto.' Art.2°.-DISPONER el Levantamiento de Hipoteca en 1º Grado')['tipo'])->toBe('Cancelaciones')
+        ->and(analizar(str_replace('la Señora JORGELINA RIQUELME DNI N° 16.176.397', 'el Señor JUAN PEREZ DNI N° 1.000.000', $texto))['datos']['trato_titular'])->toBe('Señor')
+        ->and(analizar(str_replace('la Señora JORGELINA RIQUELME DNI N° 16.176.397', 'los Señores JUAN PEREZ DNI N° 1.000.000 y ANA GOMEZ DNI N° 2.000.000', $texto))['datos'])->not->toHaveKey('trato_titular');
+});

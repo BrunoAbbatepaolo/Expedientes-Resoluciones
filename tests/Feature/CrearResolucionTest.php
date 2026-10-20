@@ -796,6 +796,43 @@ test('Cancelaciones: se elige Plan/Barrio y Casa/Lote, y la resolución de trans
         ->call('usarPlantilla')->set('datos.conjunto', 'ISLA')->call('guardarPlantilla')->assertHasErrors('datos.conjunto');
 });
 
+test('Cancelación sin hipoteca: el texto cambia con Señor/Señora, cotitular y resolución de transferencia', function () {
+    $user = editorDeResoluciones();
+    $nueva = fn () => Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'CancelacionSinHipoteca'])
+        ->call('usarPlantilla')
+        ->set('datos.num_exp', '1234/440-2026')->set('datos.manzana', 'M')->set('datos.lote', '10')
+        ->set('datos.conjunto', 'PLAN')->set('datos.tipo_unidad', 'CASA')
+        ->set('datos.nombre_barrio', '76 viviendas en San Miguel de Tucumán')
+        ->set('datos.nombre_titular', 'Jorgelina Riquelme')->set('datos.dni_titular', '16.176.397')
+        ->set('datos.num_dictamen', '2255/26')->set('datos.fecha_cancelacion', '2026-07-30');
+
+    $nueva()->call('guardarPlantilla')->assertHasNoErrors();
+    $html = textoPlano(Resolucion::sole()->documento_html);
+    expect($html)->toContain('Resolución N° 185/2017 y su modificatoria 779/2017')
+        ->and($html)->toContain('en fecha 30-07-2026 a fs.')
+        ->and($html)->toContain('MANZANA M - CASA 10 DEL PLAN “76 VIVIENDAS EN SAN MIGUEL DE TUCUMÁN”, la cual fuera adjudicada a la Señora JORGELINA RIQUELME DNI N° 16.176.397, en un todo')
+        ->and($html)->toContain('que la titular deberá presentarse')
+        ->and($html)->toContain('COMUNICAR a: la interesada;')
+        ->and($html)->not->toContain('Hipoteca');
+    Resolucion::query()->forceDelete();
+
+    $nueva()->set('datos.trato_titular', 'Señor')->set('datos.nombre_cotitular', 'Ana Gomez')->set('datos.dni_cotitular', '2.000.000')
+        ->set('datos.num_res_transferencia', '6560/440/2011')->set('datos.num_res_rectificatoria', '3936/12')
+        ->call('guardarPlantilla')->assertHasNoErrors();
+    $html = textoPlano(Resolucion::sole()->documento_html);
+    expect($html)->toContain('la cual fuera transferida mediante Resolución N° 6560/440/2011 y su Rectificatoria Resolución N° 3936/12 a favor de los Señores JORGELINA RIQUELME DNI N° 16.176.397 y ANA GOMEZ DNI N° 2.000.000')
+        ->and($html)->toContain('que los titulares deberán presentarse')
+        ->and($html)->toContain('COMUNICAR a: los interesados;');
+    Resolucion::query()->forceDelete();
+
+    $nueva()->set('datos.trato_titular', 'Señor')->call('guardarPlantilla')->assertHasNoErrors();
+    expect(textoPlano(Resolucion::sole()->documento_html))->toContain('la cual fuera adjudicada al Señor JORGELINA')
+        ->and(textoPlano(Resolucion::sole()->documento_html))->toContain('que el titular deberá');
+
+    Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'CancelacionSinHipoteca'])
+        ->call('usarPlantilla')->set('datos.trato_titular', 'Otro')->call('guardarPlantilla')->assertHasErrors('datos.trato_titular');
+});
+
 test('Adjudicación y Oficio judicial: los importes y porcentajes salen en el documento', function () {
     $user = editorDeResoluciones();
 
