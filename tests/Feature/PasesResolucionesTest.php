@@ -250,3 +250,17 @@ test('desde la hoja: recibir y marcar resuelta de una vez; sin pase o sin permis
     $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'resolver']))->assertSessionHas('pase_error');
     $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'otra']))->assertNotFound();
 });
+
+test('el ítem Resoluciones del menú muestra las entrantes y avisa con un toast cuando llega una nueva', function () {
+    $badge = Livewire::actingAs($this->enDestino)->test(EntrantesBadge::class, ['de' => 'resoluciones', 'variante' => 'grupo'])
+        ->assertNotDispatched('toast')->assertDontSeeHtml('sirex-grupo-contador');
+
+    $this->circuito->enviar(resolucionCircuito($this->despacho), $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+    $badge->call('actualizar')
+        ->assertDispatched('toast', fn ($evento, $datos) => $datos['type'] === 'aviso' && $datos['titulo'] === 'Llegó una resolución'
+            && $datos['url'] === route('resoluciones.bandeja'))
+        ->assertSeeHtml('sirex-grupo-contador');
+
+    // Ya avisado: el siguiente sondeo no repite el toast.
+    $badge->call('actualizar')->assertNotDispatched('toast');
+});
