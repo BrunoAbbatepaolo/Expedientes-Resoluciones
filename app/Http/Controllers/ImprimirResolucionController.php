@@ -25,9 +25,10 @@ class ImprimirResolucionController extends Controller
         $conPrototipo = $resolucion->tipo && is_array($datos) && Documento::existe($resolucion->tipo);
 
         $html = match (true) {
-            // Personalizado sobre el documento: estilos del prototipo + el texto editado (saneado).
+            // Personalizado sobre el documento: estilos del prototipo + el texto editado (saneado). Rutas relativas
+            // también acá: las guardadas antes de pasarlas al guardar tienen los logos en URL absoluta y el Purifier los quita.
             $conPrototipo && ! empty($datos['personalizado']) => Documento::estilos($resolucion->tipo)
-                .Purifier::clean((string) $resolucion->plantilla, 'resolucion'),
+                .Purifier::clean(Documento::rutasRelativas((string) $resolucion->plantilla), 'resolucion'),
             // Documento fijo guardado al crear; las anteriores a esa columna se arman de nuevo desde sus datos.
             $conPrototipo && $resolucion->documento_html => $resolucion->documento_html,
             $conPrototipo => Documento::html($resolucion->tipo, (array) ($datos['campos'] ?? []), array_map('intval', $datos['articulos_quitados'] ?? [])),

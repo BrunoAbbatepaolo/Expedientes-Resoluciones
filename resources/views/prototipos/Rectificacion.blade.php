@@ -126,6 +126,7 @@
         }
         .documento-resolucion .recuadro-adjudicatarios th {
             background-color: #f0f0f0;
+            color: #000;
             font-weight: bold;
         }
         .documento-resolucion .recuadro-adjudicatarios td {
@@ -147,6 +148,7 @@
         }
         .documento-resolucion .recuadro-pagina2 th {
             background-color: #f0f0f0;
+            color: #000;
             font-weight: bold;
         }
         .documento-resolucion .header-fecha-pagina2 {
@@ -172,6 +174,7 @@
         }
         .documento-resolucion .recuadro th {
             background-color: #f0f0f0;
+            color: #000;
             font-weight: bold;
         }
         .documento-resolucion .logo-provincia {

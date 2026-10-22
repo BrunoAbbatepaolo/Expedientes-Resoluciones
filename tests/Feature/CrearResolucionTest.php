@@ -586,6 +586,19 @@ test('Personalizado: no guarda con marcadores pendientes; guardado conserva el d
         ->assertOk()->assertSee('TEXTO CAMBIADO A MANO')->assertSee('<style', false)->assertDontSee('alert(1)', false);
 });
 
+test('Personalizado guardado con logos en URL absoluta (anteriores a las rutas relativas): se imprime con los logos', function () {
+    $user = editorDeResoluciones();
+    Permiso::create(['user_id' => $user->id, 'nombre' => 'resolucion_ver']);
+    $res = Resolucion::factory()->create([
+        'numero_exp' => '1234/440-2026', 'oficina_id' => $user->oficinaAsignadaId(),
+        'tipo' => 'Cancelaciones', 'datos' => ['personalizado' => true],
+        'plantilla' => '<div class="documento-resolucion"><img src="http://127.0.0.1:8012/images/Logo-ipv.png" alt="IPV"><p>Texto</p></div>',
+    ]);
+
+    $this->actingAs($user)->get(route('resoluciones.imprimir', $res))
+        ->assertOk()->assertSee('<img src="/images/Logo-ipv.png"', false);
+});
+
 test('resolución vieja (sin tipo, con texto guardado y PDF adjunto): la lista y la ficha abren el PDF adjunto', function () {
     $user = editorDeResoluciones();
     Permiso::create(['user_id' => $user->id, 'nombre' => 'resolucion_ver']);

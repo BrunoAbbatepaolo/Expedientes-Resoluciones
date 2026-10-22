@@ -1,4 +1,4 @@
-{{-- Resolución lista para imprimir / "Guardar como PDF" (ver ImprimirResolucionController). Abre el diálogo de impresión al cargar. --}}
+{{-- Resolución lista para imprimir / "Guardar como PDF" (ver ImprimirResolucionController). La impresión se abre solo con el botón. --}}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -33,7 +33,10 @@
             .documento-resolucion .firmas { grid-template-columns: 1fr 1fr !important; }
 @else
             /* 900px de diseño (márgenes incluidos) -> ancho A4 (794px): cada hoja de diseño entra en una hoja real. */
-            .documento-resolucion { zoom: .88; max-width: 900px !important; margin: 0 auto !important; }
+            .documento-resolucion { zoom: .88; max-width: 900px !important; margin: 0 auto !important; padding-top: 28px !important; padding-bottom: 28px !important; }
+            /* Título más chico (el h1 por defecto mide 32px): deja lugar para que las firmas entren en la misma hoja. */
+            .documento-resolucion .numero-resolucion { margin: 1em 0 !important; }
+            .documento-resolucion .numero-resolucion h1 { font-size: 22px !important; margin: 0 !important; }
             /* Rectificación: sus .pagina simulan hojas en pantalla; al imprimir, sin marco y la última sin salto. */
             .documento-resolucion .pagina { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; }
             .documento-resolucion .pagina:last-child { page-break-after: auto !important; }
@@ -53,7 +56,5 @@
     @else
         <div class="libre">{!! $html !!}</div>
     @endif
-
-    <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));</script>
 </body>
 </html>
