@@ -84,10 +84,10 @@
                                 <button type="button" wire:click="aceptar({{ $pase->id }})" wire:loading.attr="disabled" class="sirex-boton sirex-boton-primario sirex-boton-chico">Aceptar</button>
                                 <button type="button" wire:click="abrirRechazo({{ $pase->id }})" class="sirex-boton sirex-boton-peligro sirex-boton-chico">Rechazar</button>
                             @elseif ($tab === 'pendientes')
-                                <button type="button" wire:click="finalizar({{ $pase->id }})" wire:confirm="¿Marcar como finalizada? Sale de los pendientes de la oficina."
+                                <button type="button" wire:click="finalizar({{ $pase->id }})" data-confirmar="¿Marcar como finalizada?" data-confirmar-texto="Sale de los pendientes de la oficina." data-confirmar-boton="Finalizar"
                                     class="sirex-boton sirex-boton-primario sirex-boton-chico">Finalizar</button>
                             @elseif ($pase->estado === 'enviado')
-                                <button type="button" wire:click="cancelar({{ $pase->id }})" wire:confirm="¿Cancelar el pase? La oficina destino deja de verla."
+                                <button type="button" wire:click="cancelar({{ $pase->id }})" data-confirmar="¿Cancelar el pase?" data-confirmar-texto="La oficina destino deja de verla." data-confirmar-boton="Cancelar pase" data-confirmar-tono="peligro"
                                     class="sirex-boton sirex-boton-secundario sirex-boton-chico">Cancelar pase</button>
                             @endif
                         @endif

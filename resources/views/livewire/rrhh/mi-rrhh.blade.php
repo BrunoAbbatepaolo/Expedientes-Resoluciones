@@ -158,7 +158,7 @@
                                 <span class="flex items-center gap-2">
                                     <x-rrhh.estado :estado="$p->estado" />
                                     @if ($p->estado === \App\Enums\EstadoPedido::PendienteJefe)
-                                        <button type="button" wire:click="cancelarPedido({{ $p->id }})" wire:confirm="¿Cancelar este pedido?" class="text-xs text-ipv-magenta hover:underline">Cancelar</button>
+                                        <button type="button" wire:click="cancelarPedido({{ $p->id }})" data-confirmar="¿Cancelar este pedido?" data-confirmar-boton="Cancelar pedido" data-confirmar-tono="peligro" class="text-xs text-ipv-magenta hover:underline">Cancelar</button>
                                     @endif
                                 </span>
                             </div>

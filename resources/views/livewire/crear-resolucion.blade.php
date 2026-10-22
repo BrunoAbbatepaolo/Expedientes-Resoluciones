@@ -137,8 +137,8 @@
                 marcadores: 0,
                 guardando: false,
                 cambios: false,
-                volver() {
-                    if (this.cambios && ! confirm('Si volvés se pierde lo que escribiste en el documento. ¿Volver igual?')) return;
+                async volver() {
+                    if (this.cambios && ! await confirmar({ titulo: '¿Volver sin guardar?', texto: 'Se pierde lo que escribiste en el documento.', boton: 'Volver igual', cancelar: 'Seguir editando', tono: 'peligro' })) return;
                     $wire.set('modo', '');
                 },
                 contar() { this.marcadores = [...this.$refs.doc.querySelectorAll('.marcador-dato')].filter((e) => /^\s*\[.*\]\s*$/.test(e.textContent)).length; },

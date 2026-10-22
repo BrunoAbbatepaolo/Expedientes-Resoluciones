@@ -1,4 +1,5 @@
 import './modal-permisos'
+import './confirmar'
 
 // Toasts: los componentes Livewire hacen $this->dispatch('toast', type: ..., message: ...)
 // (ver App\Traits\NotificaUi). Reemplaza a Flux::toast y livewire-alert.

@@ -68,7 +68,7 @@
                     const filas = {{ $lista }};
                     if (filas.length <= 1) return;
                     const ultima = filas[filas.length - 1];
-                    if (Object.values(ultima).some((v) => String(v ?? '').trim() !== '') && ! confirm('¿Eliminar esta fila?')) return;
+                    if (Object.values(ultima).some((v) => String(v ?? '').trim() !== '') && ! await confirmar({ titulo: '¿Eliminar esta fila?', texto: 'Tiene datos cargados.', boton: 'Eliminar', tono: 'peligro' })) return;
                     filas.pop();
                 "
                 class="w-9 h-9 rounded-full bg-rose-500 text-white text-xl font-bold leading-none shadow-sm hover:bg-rose-600 flex items-center justify-center">−</button>

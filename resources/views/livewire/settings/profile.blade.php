@@ -181,7 +181,7 @@ new class extends Component
                         @if ($profilePhoto)
                             <button type="button" wire:click="$set('profilePhoto', null)" class="sirex-boton sirex-boton-secundario sirex-boton-chico">{{ __('Cancelar cambio') }}</button>
                         @elseif ($currentPhoto)
-                            <button type="button" wire:click="deleteProfilePhoto" wire:confirm="¿Eliminar tu foto de perfil?" class="sirex-boton sirex-boton-chico text-ipv-magenta hover:bg-ipv-magenta/10 dark:text-ipv-magenta-light">{{ __('Eliminar Foto') }}</button>
+                            <button type="button" wire:click="deleteProfilePhoto" data-confirmar="¿Eliminar tu foto de perfil?" data-confirmar-boton="Eliminar" data-confirmar-tono="peligro" class="sirex-boton sirex-boton-chico text-ipv-magenta hover:bg-ipv-magenta/10 dark:text-ipv-magenta-light">{{ __('Eliminar Foto') }}</button>
                         @endif
                     </div>
                     @error('profilePhoto') <p class="sirex-error">{{ $message }}</p> @enderror

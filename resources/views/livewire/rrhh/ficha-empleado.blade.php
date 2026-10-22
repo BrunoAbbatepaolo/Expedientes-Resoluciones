@@ -187,7 +187,7 @@
                                         <span class="flex items-center gap-2">
                                             <span class="rounded-full px-2 py-0.5 text-xs {{ $estadoEsp === 'vigente' ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-black/[0.04] text-ipv-ink/60 dark:bg-white/5 dark:text-ipv-ink-dark/60' }}">{{ $estadoEsp }}</span>
                                             @if (($editaHorarios ?? false) && $estadoEsp !== 'vencido')
-                                                <button type="button" wire:click="finalizarHorario({{ $esp->id }})" wire:confirm="¿Finalizar este horario especial?"
+                                                <button type="button" wire:click="finalizarHorario({{ $esp->id }})" data-confirmar="¿Finalizar este horario especial?" data-confirmar-boton="Finalizar"
                                                     class="text-xs text-ipv-magenta hover:underline">Finalizar</button>
                                             @endif
                                         </span>
