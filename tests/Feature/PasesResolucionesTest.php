@@ -211,3 +211,42 @@ test('no se puede eliminar una resolución mientras otra oficina la tiene', func
     Livewire::actingAs($this->enDespacho)->test(Resoluciones::class)->call('confirmarBorrado', $res->id)->call('borrar');
     expect(Resolucion::withTrashed()->find($res->id)->trashed())->toBeTrue();
 });
+
+test('desde la hoja de la resolución: el destino la recibe y después la marca resuelta', function () {
+    $res = resolucionCircuito($this->despacho);
+    $pase = $this->circuito->enviar($res, $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+
+    $this->actingAs($this->enDestino)->get(route('resoluciones.imprimir', $res))
+        ->assertOk()->assertSee('Entrante: falta recibirla')->assertSee('Recibir y marcar resuelta');
+    // Quien la envió no ve los botones.
+    $this->actingAs($this->enDespacho)->get(route('resoluciones.imprimir', $res))->assertDontSee('Recibir y marcar resuelta');
+
+    $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'recibir']))
+        ->assertRedirect(route('resoluciones.imprimir', $res))->assertSessionHas('pase_ok');
+    expect($pase->fresh())->estado->toBe('aceptado')->finalizado_at->toBeNull();
+
+    $this->actingAs($this->enDestino)->get(route('resoluciones.imprimir', $res))
+        ->assertSee('Pendiente en tu oficina')->assertSee('Marcar resuelta')->assertDontSee('Recibir y marcar resuelta');
+
+    $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'resolver']))->assertSessionHas('pase_ok');
+    expect($pase->fresh()->finalizado_at)->not->toBeNull();
+    $this->actingAs($this->enDestino)->get(route('resoluciones.imprimir', $res))->assertDontSee('Marcar resuelta');
+});
+
+test('desde la hoja: recibir y marcar resuelta de una vez; sin pase o sin permiso no hace nada', function () {
+    $res = resolucionCircuito($this->despacho);
+    $pase = $this->circuito->enviar($res, $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+
+    // Solo lectura en la oficina destino: ve la hoja pero no los botones, y el POST no mueve el pase.
+    $soloVer = usuarioCircuito($this->destino, ['resolucion_ver']);
+    $this->actingAs($soloVer)->get(route('resoluciones.imprimir', $res))->assertOk()->assertDontSee('Recibir y marcar resuelta');
+    $this->actingAs($soloVer)->post(route('resoluciones.pase', [$res, 'recibir-resolver']))->assertSessionHas('pase_error');
+    expect($pase->fresh()->estado)->toBe('enviado');
+
+    $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'recibir-resolver']))->assertSessionHas('pase_ok');
+    expect($pase->fresh())->estado->toBe('aceptado')->finalizado_at->not->toBeNull();
+
+    // Ya resuelta: no queda nada por atender.
+    $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'resolver']))->assertSessionHas('pase_error');
+    $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'otra']))->assertNotFound();
+});

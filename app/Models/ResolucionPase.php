@@ -96,6 +96,14 @@ class ResolucionPase extends Model
         return $query->where('oficina_destino_id', $oficinaId)->where('estado', self::ENVIADO);
     }
 
+    /** Lo que la oficina tiene que atender: entrantes (por recibir) o pendientes (recibidos sin resolver). */
+    public function scopePorAtenderDe(Builder $query, int $oficinaId): Builder
+    {
+        return $query->where('oficina_destino_id', $oficinaId)
+            ->where(fn ($q) => $q->where('estado', self::ENVIADO)
+                ->orWhere(fn ($q) => $q->where('estado', self::ACEPTADO)->whereNull('finalizado_at')));
+    }
+
     /** Pendientes de trabajar: aceptados por la oficina y sin finalizar. */
     public function scopePendientesDe(Builder $query, int $oficinaId): Builder
     {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Resolucion;
+use App\Models\ResolucionPase;
 use App\Services\Resoluciones\Documento;
 use App\Traits\AuthorizesOficina;
 use Illuminate\Contracts\View\View;
@@ -39,6 +40,20 @@ class ImprimirResolucionController extends Controller
             'resolucion' => $resolucion,
             'html' => $html,
             'conPrototipo' => $conPrototipo,
+            'pase' => $this->paseParaAtender($resolucion),
         ]);
+    }
+
+    /** Si se la pasaron a la oficina y falta recibirla o resolverla, la hoja muestra esos botones. */
+    private function paseParaAtender(Resolucion $resolucion): ?ResolucionPase
+    {
+        $usuario = auth()->user();
+        if (! config('sirex.pases_resoluciones') || ! $usuario->permiso('resolucion_editar')) {
+            return null;
+        }
+        $oficinaId = $usuario->oficinaIdPara('resolucion_editar');
+
+        return $oficinaId ? ResolucionPase::query()->where('resolucion_id', $resolucion->id)
+            ->porAtenderDe($oficinaId)->with('oficinaOrigen')->latest('id')->first() : null;
     }
 }

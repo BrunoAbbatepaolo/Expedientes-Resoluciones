@@ -17,10 +17,31 @@
         .acciones button, .acciones a { font: 600 13px 'Segoe UI', Arial, sans-serif; background: #00519e; color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; text-decoration: none; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
         .acciones a { background: #fff; color: #00519e; }
         .hoja-imprimir { max-width: 1250px; margin: 56px auto 32px; }
+
+        /* Pase a la oficina: recibir / marcar resuelta sin volver a la bandeja (no se imprime). */
+        .pase { box-sizing: border-box; max-width: 900px; margin: 60px auto -40px; padding: 0 12px; font: 13px/1.45 'Segoe UI', Arial, sans-serif; color: #1f2937; }
+        .pase-caja { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid rgba(0, 81, 158, .16); box-shadow: 0 10px 30px -12px rgba(0, 20, 40, .35); overflow: hidden; }
+        .pase-caja::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, #ffb81a, #00519e 70%); }
+        .pase-icono { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(0, 81, 158, .1); color: #00519e; }
+        .pase-icono svg { width: 20px; height: 20px; }
+        .pase-texto { flex: 1 1 260px; min-width: 0; }
+        .pase-titulo { font-weight: 700; font-size: 14.5px; color: #003d7a; }
+        .pase-detalle { color: rgba(31, 41, 55, .65); font-size: 12.5px; }
+        .pase-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+        .pase-botones form { margin: 0; }
+        .pase-botones button { font: 600 13px 'Segoe UI', Arial, sans-serif; border-radius: 8px; padding: 9px 14px; cursor: pointer; border: 1px solid rgba(0, 81, 158, .25); background: #fff; color: #00519e; transition: background-color .15s, transform .1s; }
+        .pase-botones button:hover { background: rgba(0, 81, 158, .06); }
+        .pase-botones button:active { transform: translateY(1px); }
+        .pase-botones .principal { background: #00519e; border-color: #00519e; color: #fff; }
+        .pase-botones .principal:hover { background: #003d7a; }
+        .pase-aviso { margin-top: 10px; padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; }
+        .pase-aviso.ok { background: #e7f6ee; color: #146c43; border: 1px solid #b7e2c8; }
+        .pase-aviso.error { background: #fdecf3; color: #a3195b; border: 1px solid #f5c2d8; }
+        @media (max-width: 640px) { .pase-botones, .pase-botones form, .pase-botones button { width: 100%; } }
         .libre { width: 210mm; max-width: 100%; margin: 56px auto 32px; background: #fff; padding: 18mm 18mm; box-shadow: 0 2px 14px rgba(0, 0, 0, .18); font: 14px/1.5 'Times New Roman', Times, serif; text-align: justify; }
         @media print {
             html { background: #fff; }
-            .acciones { display: none; }
+            .acciones, .pase { display: none; }
             .hoja-imprimir, .libre { margin: 0; max-width: none; width: auto; box-shadow: none; }
             .libre { padding: 0; }
             .documento-resolucion { background: #fff !important; }
@@ -50,6 +71,42 @@
         <a href="{{ route('resoluciones') }}">Volver a resoluciones</a>
         <button type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
     </div>
+
+    @if ($pase || session('pase_ok') || session('pase_error'))
+        <div class="pase">
+            @if ($pase)
+                @php $entrante = $pase->estado === \App\Models\ResolucionPase::ENVIADO; @endphp
+                <div class="pase-caja">
+                    <div class="pase-icono" aria-hidden="true">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            @if ($entrante)
+                                <path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+                            @else
+                                <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                            @endif
+                        </svg>
+                    </div>
+                    <div class="pase-texto">
+                        <div class="pase-titulo">{{ $entrante ? 'Entrante: falta recibirla' : 'Pendiente en tu oficina' }}</div>
+                        <div class="pase-detalle">
+                            De {{ $pase->oficinaOrigen?->nombre ?? '—' }} · {{ $pase->motivoTexto() }}
+                            · {{ $entrante ? 'enviada' : 'recibida' }} el {{ ($entrante ? $pase->fecha_envio : $pase->fecha_recepcion)?->format('d/m/Y H:i') }}
+                        </div>
+                    </div>
+                    <div class="pase-botones">
+                        @if ($entrante)
+                            <form method="POST" action="{{ route('resoluciones.pase', [$resolucion, 'recibir']) }}">@csrf<button type="submit">Recibir</button></form>
+                            <form method="POST" action="{{ route('resoluciones.pase', [$resolucion, 'recibir-resolver']) }}">@csrf<button type="submit" class="principal">Recibir y marcar resuelta</button></form>
+                        @else
+                            <form method="POST" action="{{ route('resoluciones.pase', [$resolucion, 'resolver']) }}">@csrf<button type="submit" class="principal">Marcar resuelta</button></form>
+                        @endif
+                    </div>
+                </div>
+            @endif
+            @if (session('pase_ok'))<div class="pase-aviso ok" role="status">{{ session('pase_ok') }}</div>@endif
+            @if (session('pase_error'))<div class="pase-aviso error" role="alert">{{ session('pase_error') }}</div>@endif
+        </div>
+    @endif
 
     @if ($conPrototipo)
         <div class="hoja-imprimir">{!! $html !!}</div>

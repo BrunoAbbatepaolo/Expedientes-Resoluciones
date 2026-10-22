@@ -100,6 +100,15 @@ final class CircuitoPases
         });
     }
 
+    /** Recibir y dar por resuelta de una vez (lo que pedía ya se hizo al leerla): las dos cosas o ninguna. */
+    public function aceptarYFinalizar(ResolucionPase $pase, User $usuario): void
+    {
+        DB::transaction(function () use ($pase, $usuario) {
+            $this->aceptar($pase, null, $usuario);
+            $this->finalizar($pase, $usuario);
+        });
+    }
+
     /** La copia que queda en el expediente no viaja por SiRex: solo se marca (o se desmarca). */
     public function marcarCopiaExpediente(Resolucion $resolucion, bool $agregada, User $usuario): void
     {

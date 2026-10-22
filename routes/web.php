@@ -5,6 +5,7 @@ use App\Http\Controllers\ImprimirExpedienteIpvController;
 use App\Http\Controllers\ImprimirResolucionController;
 use App\Http\Controllers\InformesExpedientesController;
 use App\Http\Controllers\IngresosOficinaCsvController;
+use App\Http\Controllers\PaseResolucionController;
 use App\Http\Controllers\ResolucionArchivoController;
 use App\Http\Controllers\Rrhh\AdjuntoPedidoController;
 use App\Http\Controllers\Rrhh\ArchivoEmpleadoController;
@@ -100,6 +101,9 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Route::get('/resoluciones/{resolucion}/imprimir', ImprimirResolucionController::class)
         ->whereNumber('resolucion')
         ->name('resoluciones.imprimir');
+    Route::post('/resoluciones/{resolucion}/pase/{accion}', PaseResolucionController::class)
+        ->whereNumber('resolucion')
+        ->name('resoluciones.pase');
 });
 
 require __DIR__.'/auth.php';
