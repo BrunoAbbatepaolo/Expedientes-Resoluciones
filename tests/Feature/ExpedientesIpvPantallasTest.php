@@ -136,3 +136,20 @@ test('desde Oficinas la consulta IPV no muestra las pestañas y ofrece volver', 
         ->assertSee('Volver a Oficinas')
         ->assertDontSee('Secciones de expedientes');
 });
+
+test('consulta IPV: los filtros activos se ven como chips y se quitan; atajos de fecha', function () {
+    $this->travelTo('2026-10-20 10:00');
+
+    Livewire::withoutLazyLoading()->actingAs($this->user)
+        ->test(ConsultaIpv::class)
+        ->assertDontSee('Limpiar todo')
+        ->set('oficinaId', $this->legal)
+        ->assertSee('Está en: DIRECCION AREA LEGAL')
+        ->call('rango', 'mes')
+        ->assertSet('desde', '2026-10-01')->assertSet('hasta', '2026-10-20')
+        ->assertSee('Iniciado 01/10/2026 – 20/10/2026')
+        ->call('quitarFechas')
+        ->assertSet('desde', '')->assertDontSee('Iniciado 01/10/2026')
+        ->call('limpiar')
+        ->assertSet('oficinaId', null)->assertDontSee('Está en: DIRECCION AREA LEGAL');
+});

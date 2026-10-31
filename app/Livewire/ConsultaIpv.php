@@ -55,6 +55,24 @@ class ConsultaIpv extends Component
         }
     }
 
+    /** Atajos del panel de fecha. */
+    public function rango(string $cual): void
+    {
+        $hoy = now();
+        [$this->desde, $this->hasta] = match ($cual) {
+            '30' => [$hoy->copy()->subDays(30)->toDateString(), $hoy->toDateString()],
+            'anio' => [$hoy->copy()->startOfYear()->toDateString(), $hoy->toDateString()],
+            default => [$hoy->copy()->startOfMonth()->toDateString(), $hoy->toDateString()],
+        };
+        $this->resetPage();
+    }
+
+    public function quitarFechas(): void
+    {
+        $this->reset(['desde', 'hasta']);
+        $this->resetPage();
+    }
+
     public function limpiar(): void
     {
         $this->reset(['texto', 'oficinaId', 'desde', 'hasta']);

@@ -16,11 +16,23 @@
         </p>
     </div>
 
-    {{-- Filtros: la búsqueda siempre a la vista; oficina y fechas se pliegan en el celular. --}}
-    @php $hayFiltros = $texto !== '' || $oficinaId || $desde !== '' || $hasta !== ''; @endphp
-    <div class="sirex-glass-card space-y-3 rounded-[14px] p-3" x-data="{ ver: @js((bool) ($oficinaId || $desde || $hasta)) }">
-        <div class="flex gap-2">
-            <label class="relative block flex-1">
+    {{-- Búsqueda y filtros en una sola barra: la búsqueda siempre a la vista; "Oficina" y "Fecha" se abren al tocarlos
+         y lo que está filtrando queda como chips que se quitan con la ×. --}}
+    @php
+        $oficinaElegida = $oficinaId ? $oficinas->firstWhere('id', $oficinaId)?->nombre : null;
+        $fmt = fn (string $f) => $f !== '' ? \Carbon\Carbon::parse($f)->format('d/m/Y') : null;
+        $textoFecha = match (true) {
+            $desde !== '' && $hasta !== '' => $fmt($desde).' – '.$fmt($hasta),
+            $desde !== '' => 'desde '.$fmt($desde),
+            $hasta !== '' => 'hasta '.$fmt($hasta),
+            default => null,
+        };
+        $hayFiltros = $oficinaElegida !== null || $textoFecha !== null;
+    @endphp
+    <div class="sirex-glass-card relative z-20 rounded-[14px] p-2.5" x-data="{ panel: null, q: '' }"
+        x-on:keydown.escape="panel = null" x-on:click.outside="panel = null">
+        <div class="flex flex-wrap items-center gap-2">
+            <label class="relative block min-w-0 flex-1 basis-full sm:basis-0">
                 <span class="sr-only">Buscar</span>
                 <svg class="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ipv-ink/45 dark:text-ipv-ink-dark/50"
                     fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -29,42 +41,108 @@
                 <input type="search" wire:model.live.debounce.400ms="texto"
                     x-init="if (window.matchMedia('(min-width: 640px)').matches) $el.focus()"
                     placeholder="Número (ej. 7780/440-2026), causante o asunto"
-                    class="sirex-campo py-2.5 pl-10" />
-            </label>
-            <button type="button" x-on:click="ver = ! ver" :aria-expanded="ver" aria-controls="filtros-ipv"
-                class="sirex-boton sirex-boton-secundario shrink-0 sm:hidden">
-                <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-                Filtros
-            </button>
-        </div>
-
-        <div id="filtros-ipv" :class="ver ? 'grid' : 'hidden'" class="gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-[1.4fr_2fr_auto] lg:items-end">
-            <label class="block">
-                <span class="sirex-etiqueta">Oficina donde está</span>
-                <select wire:model.live="oficinaId" class="sirex-campo dark:bg-[#141c26]">
-                    <option value="">Cualquier oficina</option>
-                    @foreach ($oficinas as $ofi)
-                        <option value="{{ $ofi->id }}">{{ $ofi->nombre }}</option>
-                    @endforeach
-                </select>
+                    class="sirex-campo border-transparent bg-transparent py-2.5 pl-10 shadow-none hover:border-ipv-blue/20 dark:border-transparent dark:bg-transparent" />
             </label>
 
-            <fieldset class="min-w-0">
-                <legend class="sirex-etiqueta">Iniciado entre</legend>
-                <div class="grid grid-cols-2 gap-2">
-                    <input type="date" wire:model.live="desde" aria-label="Iniciado desde" class="sirex-campo" />
-                    <input type="date" wire:model.live="hasta" aria-label="Iniciado hasta" class="sirex-campo" />
-                </div>
-                @if ($desde !== '' && $hasta !== '' && $desde > $hasta)
-                    <p class="sirex-error">La fecha "desde" es posterior a "hasta": no va a haber resultados.</p>
-                @endif
-            </fieldset>
-
-            <button type="button" wire:click="limpiar" @disabled(! $hayFiltros)
-                class="sirex-boton sirex-boton-secundario sm:col-span-2 lg:col-span-1">
-                Limpiar filtros
-            </button>
+            <div class="flex flex-1 gap-2 sm:flex-none">
+                <button type="button" x-on:click="panel = panel === 'oficina' ? null : 'oficina'; q = ''; if (panel) $nextTick(() => $refs.buscarOficina.focus())"
+                    :aria-expanded="(panel === 'oficina').toString()" aria-controls="panel-oficina"
+                    @class(['sirex-boton flex-1 sm:flex-none', 'sirex-boton-secundario' => ! $oficinaElegida,
+                        'border-ipv-blue/40 bg-ipv-blue/10 text-ipv-blue dark:border-ipv-blue-light/40 dark:bg-ipv-blue-light/15 dark:text-ipv-blue-light' => $oficinaElegida])>
+                    <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16m14 0H5m14 0h2M5 21H3m6-14h2m-2 4h2m2-4h2m-2 4h2m-4 10v-4h4v4" /></svg>
+                    Oficina
+                    @if ($oficinaElegida)<span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span><span class="sr-only">(filtrando)</span>@endif
+                </button>
+                <button type="button" x-on:click="panel = panel === 'fecha' ? null : 'fecha'"
+                    :aria-expanded="(panel === 'fecha').toString()" aria-controls="panel-fecha"
+                    @class(['sirex-boton flex-1 sm:flex-none', 'sirex-boton-secundario' => ! $textoFecha,
+                        'border-ipv-blue/40 bg-ipv-blue/10 text-ipv-blue dark:border-ipv-blue-light/40 dark:bg-ipv-blue-light/15 dark:text-ipv-blue-light' => $textoFecha])>
+                    <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></svg>
+                    Fecha
+                    @if ($textoFecha)<span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span><span class="sr-only">(filtrando)</span>@endif
+                </button>
+            </div>
         </div>
+
+        {{-- Panel: oficina donde está (con buscador: son muchas) --}}
+        <div id="panel-oficina" x-show="panel === 'oficina'" x-cloak role="dialog" aria-label="Filtrar por oficina"
+            x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
+            class="mt-2 rounded-xl border border-ipv-blue/15 bg-white p-2 shadow-xl sm:absolute sm:right-2.5 sm:top-full sm:z-30 sm:w-[24rem] dark:border-white/10 dark:bg-[#141c26]">
+            <input type="search" x-ref="buscarOficina" x-model="q" placeholder="Buscar oficina…" aria-label="Buscar oficina" class="sirex-campo mb-2" />
+            <ul class="max-h-72 overflow-y-auto text-sm" x-data="{ oficinas: @js($oficinas->map(fn ($o) => ['id' => $o->id, 'nombre' => $o->nombre])->values()) }">
+                <li>
+                    <button type="button" x-on:click="$wire.set('oficinaId', null); panel = null"
+                        @class(['flex w-full items-center justify-between rounded-lg px-3 py-2 text-left hover:bg-ipv-blue/[0.08] dark:hover:bg-white/[0.06]', 'font-semibold text-ipv-blue dark:text-ipv-blue-light' => ! $oficinaId])>
+                        Cualquier oficina
+                    </button>
+                </li>
+                <template x-for="o in oficinas.filter((o) => q === '' || o.nombre.toLowerCase().includes(q.toLowerCase())).slice(0, 80)" :key="o.id">
+                    <li>
+                        <button type="button" x-on:click="$wire.set('oficinaId', o.id); panel = null"
+                            class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-ipv-ink/85 hover:bg-ipv-blue/[0.08] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.06]"
+                            :class="o.id === {{ (int) $oficinaId }} && 'font-semibold text-ipv-blue dark:text-ipv-blue-light'">
+                            <span x-text="o.nombre"></span>
+                        </button>
+                    </li>
+                </template>
+                <li x-show="q !== '' && ! oficinas.some((o) => o.nombre.toLowerCase().includes(q.toLowerCase()))" class="px-3 py-2 text-ipv-ink/60 dark:text-ipv-ink-dark/60">Ninguna oficina con ese nombre.</li>
+            </ul>
+        </div>
+
+        {{-- Panel: fecha de inicio del expediente --}}
+        <div id="panel-fecha" x-show="panel === 'fecha'" x-cloak role="dialog" aria-label="Filtrar por fecha de inicio"
+            x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
+            class="mt-2 space-y-3 rounded-xl border border-ipv-blue/15 bg-white p-3 shadow-xl sm:absolute sm:right-2.5 sm:top-full sm:z-30 sm:w-[24rem] dark:border-white/10 dark:bg-[#141c26]">
+            <p class="text-sm font-semibold text-ipv-ink dark:text-ipv-ink-dark">Iniciado entre</p>
+            <div class="flex flex-wrap gap-1.5">
+                @foreach (['mes' => 'Este mes', '30' => 'Últimos 30 días', 'anio' => 'Este año'] as $clave => $etiqueta)
+                    <button type="button" wire:click="rango('{{ $clave }}')" class="sirex-res-chip">{{ $etiqueta }}</button>
+                @endforeach
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <label class="block"><span class="sirex-etiqueta">Desde</span>
+                    <input type="date" wire:model.live="desde" class="sirex-campo" />
+                </label>
+                <label class="block"><span class="sirex-etiqueta">Hasta</span>
+                    <input type="date" wire:model.live="hasta" class="sirex-campo" />
+                </label>
+            </div>
+            @if ($desde !== '' && $hasta !== '' && $desde > $hasta)
+                <p class="sirex-error">La fecha "desde" es posterior a "hasta": no va a haber resultados.</p>
+            @endif
+            <div class="flex justify-end">
+                <button type="button" x-on:click="panel = null" class="sirex-boton sirex-boton-primario sirex-boton-chico">Listo</button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Lo que está filtrando (se quita con la ×) y el total --}}
+    <div class="flex flex-wrap items-center gap-2 text-sm">
+        @if ($oficinaElegida)
+            <span class="inline-flex max-w-full items-center gap-1 rounded-full bg-ipv-blue/10 py-1 pl-3 pr-1 font-medium text-ipv-blue dark:bg-ipv-blue-light/15 dark:text-ipv-blue-light">
+                <span class="truncate">Está en: {{ $oficinaElegida }}</span>
+                <button type="button" wire:click="$set('oficinaId', null)" aria-label="Quitar filtro de oficina" class="grid size-6 shrink-0 place-items-center rounded-full hover:bg-ipv-blue/15">
+                    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12" /></svg>
+                </button>
+            </span>
+        @endif
+        @if ($textoFecha)
+            <span class="inline-flex items-center gap-1 rounded-full bg-ipv-blue/10 py-1 pl-3 pr-1 font-medium text-ipv-blue dark:bg-ipv-blue-light/15 dark:text-ipv-blue-light">
+                Iniciado {{ $textoFecha }}
+                <button type="button" wire:click="quitarFechas" aria-label="Quitar filtro de fecha" class="grid size-6 place-items-center rounded-full hover:bg-ipv-blue/15">
+                    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12" /></svg>
+                </button>
+            </span>
+        @endif
+        @if ($hayFiltros || $texto !== '')
+            <button type="button" wire:click="limpiar" class="font-semibold text-ipv-blue hover:underline dark:text-ipv-blue-light">Limpiar todo</button>
+        @endif
+        @unless ($error)
+            <span class="ml-auto flex items-center gap-2 text-ipv-ink/65 dark:text-ipv-ink-dark/65">
+                <span wire:loading.delay class="text-ipv-blue dark:text-ipv-blue-light">Buscando…</span>
+                <span wire:loading.delay.remove>{{ number_format($expedientes->total(), 0, ',', '.') }} expedientes</span>
+            </span>
+        @endunless
     </div>
 
     @if ($error)
@@ -72,13 +150,6 @@
             No se pudo consultar el sistema de expedientes del IPV. Probá de nuevo en unos minutos.
         </div>
     @else
-        <div class="flex items-center justify-between text-sm text-ipv-ink/65 dark:text-ipv-ink-dark/65">
-            <span>{{ number_format($expedientes->total(), 0, ',', '.') }} expedientes</span>
-            <span wire:loading.delay class="flex items-center gap-1.5">
-                <span class="size-1.5 animate-pulse rounded-full bg-ipv-blue"></span> Buscando…
-            </span>
-        </div>
-
         {{-- Mientras busca se muestra el skeleton en lugar de resultados viejos. --}}
         {{-- class+remove en vez de wire:loading.delay.block: Livewire solo oculta de entrada
              las variantes simples de wire:loading. --}}
