@@ -7,9 +7,13 @@ use App\Livewire\Rrhh\Concerns\NavegaMeses;
 use App\Services\Rrhh\Contracts\Asistencias;
 use App\Services\Rrhh\Contracts\LectorReloj;
 use App\Services\Rrhh\Hora;
+use App\Services\Rrhh\Justificaciones;
 use App\Services\Rrhh\Organigrama;
 use App\Services\Rrhh\Relojes\SincronizadorRelojes;
+use App\Traits\NotificaUi;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -21,6 +25,7 @@ class Asistencia extends Component
 {
     use ConAlcance;
     use NavegaMeses;
+    use NotificaUi;
     use WithPagination;
 
     public const VISTAS = ['hoy' => 'Hoy', 'mes' => 'Mes por oficina', 'fichadas' => 'Fichadas'];
@@ -46,13 +51,62 @@ class Asistencia extends Component
     /** @var array{error: bool, texto: string}|null */
     public ?array $avisoSincronizacion = null;
 
+    /** Justificación que se está rechazando (pide el motivo). */
+    #[Locked]
+    public ?int $rechazandoId = null;
+
+    public string $respuesta = '';
+
     public function mount(): void
     {
         $this->exigir($this->alcance()->rrhh);
 
-        if (! array_key_exists($this->vista, self::VISTAS)) {
+        if (! array_key_exists($this->vista, $this->vistas())) {
             $this->vista = 'hoy';
         }
+    }
+
+    /** Las vistas que le tocan: "Justificaciones" solo con el flag y permiso de editar RRHH. @return array<string, string> */
+    public function vistas(): array
+    {
+        return self::VISTAS + (Justificaciones::habilitado() && $this->alcance()->editar ? ['justificaciones' => 'Justificaciones'] : []);
+    }
+
+    public function aprobarJustificacion(int $id, Justificaciones $justificaciones): void
+    {
+        $this->resolverJustificacion(fn () => $justificaciones->resolver($this->alcance(), $id, true, null, auth()->user()), 'Justificación aprobada: el día queda presente.');
+    }
+
+    public function abrirRechazo(int $id): void
+    {
+        $this->rechazandoId = $id;
+        $this->respuesta = '';
+        $this->resetErrorBag();
+    }
+
+    public function rechazarJustificacion(Justificaciones $justificaciones): void
+    {
+        if ($this->rechazandoId === null) {
+            return;
+        }
+
+        $id = $this->rechazandoId;
+        $this->resolverJustificacion(fn () => $justificaciones->resolver($this->alcance(), $id, false, $this->respuesta, auth()->user()), 'Justificación rechazada: queda la falta.');
+    }
+
+    private function resolverJustificacion(\Closure $resolver, string $ok): void
+    {
+        $this->resetErrorBag();
+        try {
+            $resolver();
+        } catch (ValidationException $e) {
+            $this->addError('respuesta', (string) collect($e->errors())->flatten()->first());
+
+            return;
+        }
+
+        $this->reset(['rechazandoId', 'respuesta']);
+        $this->toast('success', $ok);
     }
 
     /** Lee los relojes ahora, sin esperar al planificador (cada 5 min). */
@@ -94,6 +148,7 @@ class Asistencia extends Component
         if (! $this->errorFuente) {
             $datos = $this->consultar(fn () => match ($this->vista) {
                 'mes' => ['grilla' => $asistencias->grilla($alcance, $mes->year, $mes->month, $this->oficinaId ?? (int) $oficinas->first()?->id)],
+                'justificaciones' => ['pendientes' => app(Justificaciones::class)->pendientes($alcance)],
                 'fichadas' => [
                     'fichadas' => $asistencias->fichadas($alcance, [
                         'legajo' => ctype_digit($this->legajo) ? $this->legajo : null,
@@ -108,6 +163,7 @@ class Asistencia extends Component
         }
 
         return view('livewire.rrhh.asistencia', $datos + [
+            'vistas' => $this->vistas(),
             'oficinas' => $oficinas,
             'lector' => $lectorEstado,
             'mesActual' => $mes,

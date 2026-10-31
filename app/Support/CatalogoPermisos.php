@@ -77,10 +77,12 @@ final class CatalogoPermisos
                 'clave' => 'rrhh',
                 'titulo' => 'Recursos Humanos',
                 'icono' => 'M17 20h5v-2a3 3 0 0 0-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 0 1 5.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 0 1 9.288 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
-                'niveles' => [['clave' => 'rrhh_ver', 'titulo' => 'Ver']],
-                'extras' => ['rrhh_sensibles', 'rrhh_horarios', 'rrhh_confirmar_pedidos'],
+                'niveles' => [['clave' => 'rrhh_ver', 'titulo' => 'Ver'], ['clave' => 'rrhh_editar', 'titulo' => 'Editar']],
+                'extras' => ['rrhh_imprimir', 'rrhh_sensibles', 'rrhh_horarios', 'rrhh_confirmar_pedidos'],
                 'permisos' => [
-                    ['clave' => 'rrhh_ver', 'titulo' => 'Ver personal', 'descripcion' => 'Legajos (datos personales), asistencia, licencias y reportes de todo el personal.', 'requiere' => null],
+                    ['clave' => 'rrhh_ver', 'titulo' => 'Ver personal', 'descripcion' => 'Legajos (datos personales), asistencia y licencias de todo el personal.', 'requiere' => null],
+                    ['clave' => 'rrhh_editar', 'titulo' => 'Editar', 'descripcion' => 'Resolver las justificaciones de faltas y cargar los días de vacaciones otorgados por resolución a contratados.', 'requiere' => 'rrhh_ver'],
+                    ['clave' => 'rrhh_imprimir', 'titulo' => 'Imprimir y reportes', 'descripcion' => 'Reportes de RRHH e impresión de fichas (para bajarlos en CSV hace falta además Exportar listados).', 'requiere' => 'rrhh_ver'],
                     ['clave' => 'rrhh_sensibles', 'titulo' => 'Datos sensibles', 'descripcion' => 'Salud, discapacidad, datos judiciales y cuenta bancaria. Solo jefatura de RRHH.', 'requiere' => 'rrhh_ver'],
                     ['clave' => 'rrhh_horarios', 'titulo' => 'Horarios especiales', 'descripcion' => 'Cargar y finalizar horarios especiales (ej. 8 a 13). Solo jefatura de RRHH.', 'requiere' => 'rrhh_ver'],
                     ['clave' => 'rrhh_confirmar_pedidos', 'titulo' => 'Confirmar pedidos de licencia', 'descripcion' => 'Confirmar o rechazar los pedidos que aprobó el jefe y elegir qué licencias se pueden pedir.', 'requiere' => 'rrhh_ver'],
@@ -119,13 +121,13 @@ final class CatalogoPermisos
             ],
             'rrhh_personal' => [
                 'nombre' => 'Personal de RRHH',
-                'descripcion' => 'Ve al personal y confirma pedidos de licencia, sin datos sensibles.',
-                'permisos' => ['rrhh_ver', 'rrhh_confirmar_pedidos'],
+                'descripcion' => 'Ve al personal, imprime reportes y confirma pedidos de licencia, sin datos sensibles.',
+                'permisos' => ['rrhh_ver', 'rrhh_imprimir', 'rrhh_confirmar_pedidos'],
             ],
             'rrhh_jefatura' => [
                 'nombre' => 'Jefatura de RRHH',
-                'descripcion' => 'Todo RRHH: datos sensibles, horarios especiales y confirmación de pedidos.',
-                'permisos' => ['rrhh_ver', 'rrhh_sensibles', 'rrhh_horarios', 'rrhh_confirmar_pedidos'],
+                'descripcion' => 'Todo RRHH: editar (justificaciones, vacaciones de contratados), reportes, datos sensibles, horarios especiales y confirmación de pedidos.',
+                'permisos' => ['rrhh_ver', 'rrhh_editar', 'rrhh_imprimir', 'rrhh_sensibles', 'rrhh_horarios', 'rrhh_confirmar_pedidos'],
             ],
         ];
     }

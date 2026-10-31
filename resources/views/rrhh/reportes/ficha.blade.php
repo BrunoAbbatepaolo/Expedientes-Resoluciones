@@ -43,7 +43,7 @@
 
     <h2>Vacaciones {{ $vacaciones->periodo }}</h2>
     <dl>
-        <dt>Antigüedad</dt><dd>{{ $vacaciones->antiguedad }} años</dd>
+        @if (! empty($vacaciones->contratado))<dt>Contratado</dt><dd>días otorgados por resolución</dd>@else<dt>Antigüedad</dt><dd>{{ $vacaciones->antiguedad }} años</dd>@endif
         <dt>Corresponden</dt><dd>{{ $vacaciones->corresponden }} días hábiles</dd>
         <dt>Tomadas</dt><dd>{{ $vacaciones->tomadas }}</dd>
         <dt>Anticipadas</dt><dd>{{ $vacaciones->anticipadas }}</dd>

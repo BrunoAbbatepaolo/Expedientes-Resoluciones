@@ -5,11 +5,13 @@ namespace App\Livewire\Rrhh;
 use App\Enums\NivelDatoRrhh;
 use App\Livewire\Rrhh\Concerns\ConAlcance;
 use App\Livewire\Rrhh\Concerns\NavegaMeses;
+use App\Services\Rrhh\CalculoVacaciones;
 use App\Services\Rrhh\Contracts\Asistencias;
 use App\Services\Rrhh\Contracts\Legajos;
 use App\Services\Rrhh\Contracts\Licencias;
 use App\Services\Rrhh\Hora;
 use App\Services\Rrhh\HorariosEspeciales;
+use App\Services\Rrhh\VacacionesContratados;
 use App\Traits\NotificaUi;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
@@ -59,6 +61,33 @@ class FichaEmpleado extends Component
         'motivo' => '',
     ];
 
+    /** Días de vacaciones otorgados por resolución a un contratado (RRHH con permiso de editar). */
+    public array $otorgar = ['periodo' => '', 'dias' => '', 'resolucion' => '', 'observacion' => ''];
+
+    public function otorgarVacaciones(VacacionesContratados $vacaciones): void
+    {
+        $datos = $this->otorgar;
+        $datos['periodo'] = $datos['periodo'] ?: CalculoVacaciones::periodoVigente();
+
+        try {
+            $this->consultar(fn () => $vacaciones->otorgar($this->alcance(), $this->empleado, $datos));
+        } catch (ValidationException $e) {
+            $this->setErrorBag(collect($e->errors())->mapWithKeys(fn ($m, $k) => ['otorgar.'.$k => $m])->all());
+
+            return;
+        }
+
+        $this->reset('otorgar');
+        $this->resetErrorBag();
+        $this->toast('success', 'Días de vacaciones otorgados');
+    }
+
+    public function quitarOtorgada(int $id, VacacionesContratados $vacaciones): void
+    {
+        $this->consultar(fn () => $vacaciones->quitar($this->alcance(), $this->empleado, $id));
+        $this->toast('success', 'Días quitados');
+    }
+
     public function agregarHorario(HorariosEspeciales $horarios): void
     {
         $datos = array_map(fn ($v) => $v === '' ? null : $v, $this->nuevo);
@@ -106,7 +135,8 @@ class FichaEmpleado extends Component
                 'asistencia' => ['dias' => $asistencias->mes($alcance, $this->empleado, $mes->year, $mes->month)],
                 'licencias' => [
                     'licencias' => $licencias->deEmpleado($alcance, $this->empleado, $mes->year),
-                    'vacaciones' => $licencias->vacaciones($alcance, $this->empleado),
+                    'vacaciones' => $vac = $licencias->vacaciones($alcance, $this->empleado),
+                    'cargaOtorgadas' => ! empty($vac->contratado) && VacacionesContratados::puedeCargar($alcance),
                 ],
                 'inasistencias' => ['inasistencias' => $licencias->inasistenciasDe($alcance, $this->empleado, $mes->year)],
                 'horario' => [

@@ -18,5 +18,8 @@ final readonly class DiaAsistencia
         public int $minutosTarde = 0,
         public string $motivo = '',
         public ?string $horario = null,
+        // Falta calculada por SiRex (sin fichadas, muy tarde o sin egreso): el empleado la puede justificar.
+        // Las que RRHH ya registró en el sistema viejo son el dato oficial y no.
+        public bool $justificable = false,
     ) {}
 }

@@ -16,6 +16,18 @@ Hecho el 2026-10-29 (segunda tanda):
   Expedientes IPV con fechas etiquetadas, filtros plegables y tarjetas en celular, texto sin contradicción, insignia de días
   neutra/dorada/magenta; Calendario con "Próximo", mes actual marcado, día de la semana, pasados legibles y botones de año.
   General: rótulos del menú a 12 px y sin animación con rebote. DESIGN.md: el ítem activo del menú queda en dorado (excepción).
+- RRHH (2026-10-31):
+  - 1: datos personales y sensibles ocultos con ojo (componente `x-rrhh.datos-empleado`: Mi RRHH y ficha).
+  - 4: `CalculoAsistencia::faltasPorTardanzas()` (SIREX_RRHH_TARDANZAS_POR_FALTA=3) en Mi RRHH, grilla y reporte de presentismo.
+  - 17: ingreso sin egreso = falta si no hay fichada desde 60 min antes del fin del horario (se evalúa 30 min después;
+    SIREX_RRHH_EGRESO_MARGEN / _ESPERA). Faltas calculadas por SiRex = `justificable`. Justificaciones en
+    `rrhh_justificaciones` (mysql_admin): el empleado pide desde Mi RRHH; RRHH con `rrhh_editar` aprueba (presente) o
+    rechaza con motivo en Asistencia → Justificaciones; nadie resuelve la propia.
+  - 3: contratados (situación 2 y 4, SIREX_RRHH_SITUACIONES_CONTRATADO) sin vacaciones por antigüedad; días otorgados por
+    resolución en `rrhh_vacaciones_otorgadas`, cargados desde la ficha (pestaña Licencias) con `rrhh_editar`.
+  - 3 y 17 (cargas) detrás de SIREX_RRHH_JUSTIFICACIONES=false; las reglas de tardanzas y de egreso aplican siempre.
+  - 11: RRHH con niveles Ver/Editar + extra "Imprimir y reportes" (`rrhh_imprimir`). Migración `2026_10_31_100000`
+    se lo da a quien tiene `rrhh_ver` (correr ANTES de desplegar o RRHH pierde Reportes).
 - Demo: migraciones corridas (respaldo `~/sirex-demo/main.sqlite.bak-2026-10-29`). Producción: falta `php artisan migrate`.
 
 Decisiones del 2026-10-29:

@@ -18,10 +18,17 @@ beforeEach(function () {
 
     $this->rrhh = User::factory()->create();
     Permiso::create(['user_id' => $this->rrhh->id, 'nombre' => 'rrhh_ver']);
+    Permiso::create(['user_id' => $this->rrhh->id, 'nombre' => 'rrhh_imprimir']);
     Permiso::create(['user_id' => $this->rrhh->id, 'nombre' => 'exportar_listados']);
 });
 
-test('los reportes son solo para RRHH', function () {
+test('los reportes piden ver RRHH e imprimir', function () {
+    $soloVer = User::factory()->create();
+    Permiso::create(['user_id' => $soloVer->id, 'nombre' => 'rrhh_ver']);
+    $this->actingAs($soloVer)->get(route('rrhh.reportes'))->assertForbidden();
+    $this->actingAs($soloVer)->get(route('rrhh.reportes.ver', ['reporte' => 'ficha', 'legajo' => 321]))->assertForbidden();
+    $this->actingAs($soloVer)->get(route('rrhh.personal'))->assertOk()->assertDontSee(route('rrhh.reportes'));
+
     $this->actingAs(User::factory()->create())->get(route('rrhh.reportes'))->assertForbidden();
     $this->actingAs(User::factory()->create())->get(route('rrhh.reportes.ver', ['reporte' => 'adeudadas']))->assertForbidden();
     $this->actingAs($this->rrhh)->get(route('rrhh.reportes'))->assertOk();
@@ -118,6 +125,7 @@ test('la pantalla de reportes ofrece los nuevos informes', function () {
 test('sin exportar_listados el reporte se ve y se imprime, pero no se baja en CSV', function () {
     $soloVer = User::factory()->create();
     Permiso::create(['user_id' => $soloVer->id, 'nombre' => 'rrhh_ver']);
+    Permiso::create(['user_id' => $soloVer->id, 'nombre' => 'rrhh_imprimir']);
 
     $this->actingAs($soloVer)->get(route('rrhh.reportes'))->assertOk()->assertDontSee('Excel (CSV)');
     $this->actingAs($this->rrhh)->get(route('rrhh.reportes'))->assertOk()->assertSee('Excel (CSV)');

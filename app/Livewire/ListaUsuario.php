@@ -35,6 +35,8 @@ class ListaUsuario extends Component
     // Claves de CatalogoPermisos::claves() (un test comprueba que coinciden).
     public array $permisos = [
         'rrhh_ver' => false,
+        'rrhh_editar' => false,
+        'rrhh_imprimir' => false,
         'rrhh_sensibles' => false,
         'rrhh_horarios' => false,
         'rrhh_confirmar_pedidos' => false,

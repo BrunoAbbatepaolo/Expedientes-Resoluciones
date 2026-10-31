@@ -100,7 +100,30 @@
                 @case('licencias')
                     @isset($vacaciones)
                         <h2 class="mb-2 font-semibold text-ipv-ink dark:text-ipv-ink-dark">Vacaciones</h2>
-                        <x-rrhh.vacaciones :v="$vacaciones" detalle class="mb-5" />
+                        <x-rrhh.vacaciones :v="$vacaciones" detalle :quitable="$cargaOtorgadas ?? false" class="mb-5" />
+                        @if ($cargaOtorgadas ?? false)
+                            <form wire:submit="otorgarVacaciones" class="mb-5 space-y-3 rounded-[12px] border border-ipv-blue/15 p-4 dark:border-white/10">
+                                <h3 class="text-sm font-semibold text-ipv-ink dark:text-ipv-ink-dark">Otorgar días por resolución</h3>
+                                <div class="grid gap-3 sm:grid-cols-4">
+                                    <label class="block"><span class="sirex-etiqueta">Período</span>
+                                        <input type="number" wire:model="otorgar.periodo" min="2000" max="2100" placeholder="{{ \App\Services\Rrhh\CalculoVacaciones::periodoVigente() }}" class="sirex-campo" />
+                                    </label>
+                                    <label class="block"><span class="sirex-etiqueta">Días hábiles</span>
+                                        <input type="number" wire:model="otorgar.dias" min="1" max="60" class="sirex-campo" />
+                                    </label>
+                                    <label class="block sm:col-span-2"><span class="sirex-etiqueta">Resolución</span>
+                                        <input type="text" wire:model="otorgar.resolucion" maxlength="100" placeholder="Ej.: 1234/2026" class="sirex-campo" />
+                                    </label>
+                                    <label class="block sm:col-span-4"><span class="sirex-etiqueta">Observación (opcional)</span>
+                                        <input type="text" wire:model="otorgar.observacion" maxlength="255" class="sirex-campo" />
+                                    </label>
+                                </div>
+                                @foreach (['otorgar.periodo', 'otorgar.dias', 'otorgar.resolucion'] as $campoOtorgar)
+                                    @error($campoOtorgar) <p class="sirex-error">{{ $message }}</p> @enderror
+                                @endforeach
+                                <button type="submit" class="sirex-boton sirex-boton-primario sirex-boton-chico">Otorgar</button>
+                            </form>
+                        @endif
                     @endisset
                     <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <h2 class="font-semibold text-ipv-ink dark:text-ipv-ink-dark">Licencias {{ $mesActual->year }}</h2>

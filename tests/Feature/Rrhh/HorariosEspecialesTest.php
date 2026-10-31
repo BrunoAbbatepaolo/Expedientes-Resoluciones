@@ -18,6 +18,7 @@ beforeEach(function () {
     $this->ana = MitivFalso::empleadoRrhh(['apellido' => 'GOMEZ', 'nombre' => 'ANA', 'card_id' => 900, 'oficina_id' => $oficina]);
     MitivFalso::horarioSemana($this->ana, '07:00', '14:00', 10);
     MitivFalso::fichada(900, '2026-10-19 08:05');
+    MitivFalso::fichada(900, '2026-10-19 13:02');
 
     $this->jefa = User::factory()->create();
     foreach (['rrhh_ver', 'rrhh_sensibles', 'rrhh_horarios'] as $p) {

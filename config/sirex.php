@@ -26,6 +26,17 @@ return [
     // esta si no trae); pasada la tolerancia es llegada tarde; pasado el límite, cuenta como falta.
     'rrhh_tolerancia_minutos' => (int) env('SIREX_RRHH_TOLERANCIA', 10),
     'rrhh_limite_falta_minutos' => (int) env('SIREX_RRHH_LIMITE_FALTA', 30),
+    // Ingreso sin egreso es falta: tiene que haber una fichada desde N minutos antes del fin del horario. Se evalúa
+    // pasados ESPERA minutos del fin (para no marcar falta mientras todavía puede fichar la salida).
+    'rrhh_egreso_margen_minutos' => (int) env('SIREX_RRHH_EGRESO_MARGEN', 60),
+    'rrhh_egreso_espera_minutos' => (int) env('SIREX_RRHH_EGRESO_ESPERA', 30),
+    // Cada N llegadas tarde en el mes equivalen a una falta (3 tardanzas = 1 falta).
+    'rrhh_tardanzas_por_falta' => (int) env('SIREX_RRHH_TARDANZAS_POR_FALTA', 3),
+    // Situaciones laborales de mitiv que son contratados (locación de obra / de servicios): no les corresponden
+    // vacaciones por antigüedad; solo los días que RRHH carga por resolución.
+    'rrhh_situaciones_contratado' => array_map('intval', array_filter(explode(',', (string) env('SIREX_RRHH_SITUACIONES_CONTRATADO', '2,4')))),
+    // Justificaciones de faltas desde Mi RRHH y días de vacaciones otorgados a contratados (tablas de SiRex).
+    'rrhh_justificaciones' => (bool) env('SIREX_RRHH_JUSTIFICACIONES', false),
 
     // Minutos sin latido ni fichadas (solo en horario laboral) para avisar que el lector de relojes
     // no carga. Debe superar el período del latido (30 min) más los cortes normales (hasta 60 min).

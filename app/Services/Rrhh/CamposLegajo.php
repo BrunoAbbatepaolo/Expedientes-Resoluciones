@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
  */
 final class CamposLegajo
 {
-    /** @return list<array{titulo: string, sensible: bool, campos: array<string, string|null>}> */
+    /** @return list<array{titulo: string, sensible: bool, oculto: bool, campos: array<string, string|null>}> */
     public static function grupos(Empleado $e, NivelDatoRrhh $nivel): array
     {
         $fecha = fn ($v) => $v ? Carbon::parse($v)->format('d/m/Y') : null;
@@ -66,6 +66,8 @@ final class CamposLegajo
         return array_map(fn ($g) => [
             'titulo' => $g[1],
             'sensible' => $g[0] === NivelDatoRrhh::Sensible,
+            // Personales y sensibles salen ocultos: se muestran con el ojo (que no se vean por encima del hombro).
+            'oculto' => $g[0] !== NivelDatoRrhh::Basico,
             'campos' => array_map(fn ($v) => filled($v) ? (string) $v : null, $g[2]),
         ], $grupos);
     }
