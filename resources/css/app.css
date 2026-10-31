@@ -563,14 +563,14 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.875rem 0.75rem 0.375rem;
-        font-size: 0.65625rem;
+        font-size: 0.75rem;
         font-weight: 700;
         letter-spacing: 0.09em;
         text-transform: uppercase;
-        color: rgba(31, 41, 55, 0.42);
+        color: rgba(31, 41, 55, 0.6);
     }
     .sirex-nav-seccion::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(0, 81, 158, 0.16), transparent); }
-    .dark .sirex-nav-seccion { color: rgba(229, 233, 238, 0.42); }
+    .dark .sirex-nav-seccion { color: rgba(229, 233, 238, 0.6); }
     .dark .sirex-nav-seccion::after { background: linear-gradient(90deg, rgba(255, 255, 255, 0.14), transparent); }
 
     .sirex-nav-item {
@@ -597,7 +597,7 @@
         width: 2.125rem;
         height: 2.125rem;
         border-radius: 0.75rem;
-        transition: background-color 200ms, color 200ms, transform 260ms cubic-bezier(0.3, 1.6, 0.5, 1);
+        transition: background-color 200ms, color 200ms, transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
     .sirex-nav-icono svg { width: 1.125rem; height: 1.125rem; }
     .sirex-nav-item:hover .sirex-nav-icono { transform: scale(1.1) rotate(-5deg); background: rgba(0, 81, 158, 0.1); }
@@ -749,7 +749,7 @@
     .sirex-falta-dia { animation: sirex-tiembla 500ms ease-out 400ms; }
 
     /* Ícono de acción rápida / tarjetas del panel */
-    .sirex-icono-vivo { transition: transform 260ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+    .sirex-icono-vivo { transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
     .group:hover .sirex-icono-vivo { transform: translateY(-2px) scale(1.12) rotate(-5deg); }
 }
 

@@ -57,7 +57,6 @@ class DashboardPanel extends Component
             // Últimos 5 expedientes ingresados a la oficina
             $recientes = Expediente::deOficina($oficina)
                 ->whereNull('deleted_at')
-                ->with('oficinaById')
                 ->orderByDesc('fecha_ingreso')
                 ->limit(5)
                 ->get();

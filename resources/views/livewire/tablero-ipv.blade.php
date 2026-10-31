@@ -3,11 +3,11 @@
         <div class="flex items-end justify-between gap-2">
             <div>
                 <h2 id="tablero-ipv" class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">Mi oficina en el IPV</h2>
-                <p class="text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">{{ $oficinaIpv ?? 'Oficina no vinculada' }} · según el sistema de expedientes</p>
+                <p class="text-xs text-ipv-ink/60 dark:text-ipv-ink-dark/60">{{ $oficinaIpv ?? 'Oficina no vinculada' }} · según el sistema de expedientes</p>
             </div>
             @if ($oficinaIpvId)
                 <a href="{{ route('expedientes.ipv', ['oficina' => $oficinaIpvId]) }}" wire:navigate.hover
-                    class="text-sm font-medium text-ipv-blue hover:underline dark:text-ipv-blue-light">Ver todos →</a>
+                    class="whitespace-nowrap text-sm font-medium text-ipv-blue hover:underline dark:text-ipv-blue-light">Ver todos →</a>
             @endif
         </div>
 
@@ -25,17 +25,17 @@
                 @endif
             </div>
         @else
-            <div class="grid grid-cols-3 gap-3">
+            <div class="grid gap-3 sm:grid-cols-3">
                 @foreach ([
                     ['Activos en mi oficina', $resumen['activos'], 'text-ipv-blue dark:text-ipv-blue-light', 'llegaron en el último año · '.number_format($resumen['en_oficina'] - $resumen['activos'], 0, ',', '.').' más en archivo'],
                     ['Demorados', $resumen['demorados'], $resumen['demorados'] ? 'text-ipv-magenta dark:text-ipv-magenta-light' : 'text-ipv-ink dark:text-ipv-ink-dark', 'activos con más de '.$diasDemora.' días sin pase'],
                     ['Recibidos', $resumen['recibidos_30d'], 'text-ipv-ink dark:text-ipv-ink-dark', 'en los últimos 30 días'],
                 ] as [$etiqueta, $valor, $color, $ayuda])
                     <div wire:key="kpi-{{ $loop->index }}"
-                        class="sirex-glass-card group rounded-[14px] p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                        <p class="text-xs font-medium text-ipv-ink/55 dark:text-ipv-ink-dark/55">{{ $etiqueta }}</p>
+                        class="sirex-glass-card rounded-[14px] p-4">
+                        <p class="text-xs font-semibold text-ipv-ink/65 dark:text-ipv-ink-dark/65">{{ $etiqueta }}</p>
                         <p class="mt-1 text-2xl font-bold tabular-nums {{ $color }}">{{ number_format($valor, 0, ',', '.') }}</p>
-                        <p class="mt-0.5 text-[11px] leading-tight text-ipv-ink/45 dark:text-ipv-ink-dark/45">{{ $ayuda }}</p>
+                        <p class="mt-1 text-xs leading-snug text-ipv-ink/60 dark:text-ipv-ink-dark/60">{{ $ayuda }}</p>
                     </div>
                 @endforeach
             </div>
@@ -57,7 +57,7 @@
                             </a>
                         </li>
                     @empty
-                        <li class="px-4 py-6 text-center text-sm text-ipv-ink/55 dark:text-ipv-ink-dark/55">Nada demorado. 🎉</li>
+                        <li class="px-4 py-6 text-center text-sm text-ipv-ink/55 dark:text-ipv-ink-dark/55">Nada demorado: todo se movió a tiempo.</li>
                     @endforelse
                 </ul>
             </div>
@@ -84,12 +84,14 @@
                         </div>
                         @if ($s->se_movio)
                             <button type="button" wire:click="marcarVisto({{ $s->id }})" title="Marcar como visto"
-                                class="shrink-0 rounded-full bg-ipv-gold/30 px-2 py-0.5 text-[11px] font-bold uppercase text-ipv-gold-ink transition hover:bg-ipv-gold/50 dark:text-ipv-gold-light">
+                                class="shrink-0 rounded-full bg-ipv-gold/30 px-2.5 py-1 text-xs font-bold text-ipv-gold-ink transition hover:bg-ipv-gold/50 dark:text-ipv-gold-light">
                                 Se movió
                             </button>
                         @else
-                            <button type="button" wire:click="dejarDeSeguir({{ $s->id }})" aria-label="Dejar de seguir {{ $s->numero_exp }}"
-                                class="shrink-0 text-ipv-ink/35 transition hover:text-ipv-magenta dark:text-ipv-ink-dark/35">&times;</button>
+                            <button type="button" wire:click="dejarDeSeguir({{ $s->id }})" aria-label="Dejar de seguir {{ $s->numero_exp }}" title="Dejar de seguir"
+                                class="-mr-1.5 grid size-8 shrink-0 place-items-center rounded-lg text-ipv-ink/50 transition hover:bg-ipv-magenta/10 hover:text-ipv-magenta dark:text-ipv-ink-dark/50 dark:hover:text-ipv-magenta-light">
+                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12" /></svg>
+                            </button>
                         @endif
                     </div>
                 </li>

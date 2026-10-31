@@ -11,6 +11,11 @@ Hecho el 2026-10-29 (segunda tanda):
   "Corregir documento" = `CrearResolucion` con `?corregir=id` (plantilla completa o personalizada con diseño;
   las viejas sin tipo solo admiten "Modificar datos"). Historial lista versiones; `resoluciones/{id}/versiones/{v}` las muestra.
   **Cambio de comportamiento**: mientras otra oficina la tiene (enviada o aceptada) no se puede modificar.
+- 6/9/10 (critique 22, 25 y 21/40, corregido todo P0-P2): Panel con el tablero IPV primero, KPIs de SiRex renombrados
+  ("Registro de mi oficina en SiRex"), sin accesos rápidos ni animación de conteo, tabla sin cortes y con link por teclado;
+  Expedientes IPV con fechas etiquetadas, filtros plegables y tarjetas en celular, texto sin contradicción, insignia de días
+  neutra/dorada/magenta; Calendario con "Próximo", mes actual marcado, día de la semana, pasados legibles y botones de año.
+  General: rótulos del menú a 12 px y sin animación con rebote. DESIGN.md: el ítem activo del menú queda en dorado (excepción).
 - Demo: migraciones corridas (respaldo `~/sirex-demo/main.sqlite.bak-2026-10-29`). Producción: falta `php artisan migrate`.
 
 Decisiones del 2026-10-29:

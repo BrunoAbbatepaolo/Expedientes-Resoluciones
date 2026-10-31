@@ -132,7 +132,7 @@ Paleta institucional del IPV con tres acentos de rol fijo sobre neutros tinta y 
 - **Noche** (night) y **Panel noche** (night-panel): fondo del modo oscuro y de listas desplegables nativas.
 
 ### Named Rules
-**The Three Voices Rule.** Azul = podés hacer algo; dorado = algo te espera; magenta = algo salió mal o es peligroso. Ningún otro color de acento entra sin un rol nuevo acordado.
+**The Three Voices Rule.** Azul = podés hacer algo; dorado = algo te espera; magenta = algo salió mal o es peligroso. Ningún otro color de acento entra sin un rol nuevo acordado. Única excepción: el ítem activo del menú lateral va en dorado (marca "estás acá" y es identidad del menú).
 
 **The Ink Opacity Rule.** Los grises son la tinta con opacidad (75/60/55/45 %), no grises nuevos. Así el texto secundario hereda el matiz azulado del sistema.
 

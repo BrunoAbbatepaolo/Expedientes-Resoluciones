@@ -230,9 +230,9 @@ new class extends Component
         </h3>
 
         <div class="flex items-center justify-between">
-            <button wire:click="prevMonth" type="button"
-                class="rounded-md p-1 text-ipv-blue hover:bg-black/[0.03] dark:text-ipv-blue-light dark:hover:bg-white/5">
-                <svg class="size-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <button wire:click="prevMonth" type="button" aria-label="Mes anterior" title="Mes anterior"
+                class="grid size-9 place-items-center rounded-lg text-ipv-blue hover:bg-black/[0.03] dark:text-ipv-blue-light dark:hover:bg-white/5">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M15 6l-6 6 6 6" />
                 </svg>
@@ -240,9 +240,9 @@ new class extends Component
             <span class="whitespace-nowrap text-xs font-semibold capitalize text-ipv-ink/80 dark:text-ipv-ink-dark/85">
                 {{ \Carbon\Carbon::create()->month($currentMonth)->locale('es')->translatedFormat('F') }} {{ $currentYear }}
             </span>
-            <button wire:click="nextMonth" type="button"
-                class="rounded-md p-1 text-ipv-blue hover:bg-black/[0.03] dark:text-ipv-blue-light dark:hover:bg-white/5">
-                <svg class="size-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <button wire:click="nextMonth" type="button" aria-label="Mes siguiente" title="Mes siguiente"
+                class="grid size-9 place-items-center rounded-lg text-ipv-blue hover:bg-black/[0.03] dark:text-ipv-blue-light dark:hover:bg-white/5">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M9 6l6 6-6 6" />
                 </svg>
