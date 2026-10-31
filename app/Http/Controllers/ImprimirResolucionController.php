@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Resolucion;
 use App\Models\ResolucionPase;
+use App\Models\ResolucionVersion;
+use App\Services\Resoluciones\CircuitoPases;
 use App\Services\Resoluciones\Documento;
 use App\Traits\AuthorizesOficina;
 use Illuminate\Contracts\View\View;
@@ -21,6 +23,42 @@ class ImprimirResolucionController extends Controller
     {
         $this->autorizarResolucion($resolucion, 'resolucion_ver');
 
+        [$html, $conPrototipo] = $this->documento($resolucion);
+
+        return view('resoluciones.imprimir', [
+            'resolucion' => $resolucion,
+            'html' => $html,
+            'conPrototipo' => $conPrototipo,
+            'pase' => $this->paseParaAtender($resolucion),
+        ]);
+    }
+
+    /** Una versión anterior (Historial → versiones): solo lectura, sin los botones del pase. */
+    public function version(Resolucion $resolucion, ResolucionVersion $version): View
+    {
+        abort_unless((int) $version->resolucion_id === (int) $resolucion->id, 404);
+        $this->autorizarResolucion($resolucion, 'resolucion_ver');
+
+        // Se muestra como la resolución con los datos de esa versión (el documento se arma igual que el actual).
+        $anterior = (clone $resolucion)->forceFill($version->only(ResolucionVersion::CAMPOS));
+        [$html, $conPrototipo] = $this->documento($anterior);
+
+        return view('resoluciones.imprimir', [
+            'resolucion' => $anterior,
+            'html' => $html,
+            'conPrototipo' => $conPrototipo,
+            'pase' => null,
+            'version' => $version,
+        ]);
+    }
+
+    /**
+     * El HTML a imprimir y si lleva el diseño del prototipo.
+     *
+     * @return array{0: string, 1: bool}
+     */
+    private function documento(Resolucion $resolucion): array
+    {
         /** @var array{campos?: array<string, mixed>, articulos_quitados?: list<int>, personalizado?: bool}|null $datos cast 'array' del modelo */
         $datos = $resolucion->datos;
         $conPrototipo = $resolucion->tipo && is_array($datos) && Documento::existe($resolucion->tipo);
@@ -36,22 +74,14 @@ class ImprimirResolucionController extends Controller
             default => Purifier::clean((string) $resolucion->plantilla),
         };
 
-        return view('resoluciones.imprimir', [
-            'resolucion' => $resolucion,
-            'html' => $html,
-            'conPrototipo' => $conPrototipo,
-            'pase' => $this->paseParaAtender($resolucion),
-        ]);
+        return [$html, $conPrototipo];
     }
 
     /** Si se la pasaron a la oficina y falta recibirla o resolverla, la hoja muestra esos botones. */
     private function paseParaAtender(Resolucion $resolucion): ?ResolucionPase
     {
         $usuario = auth()->user();
-        if (! config('sirex.pases_resoluciones') || ! $usuario->permiso('resolucion_editar')) {
-            return null;
-        }
-        $oficinaId = $usuario->oficinaIdPara('resolucion_editar');
+        $oficinaId = config('sirex.pases_resoluciones') ? CircuitoPases::oficinaReceptoraDe($usuario) : null;
 
         return $oficinaId ? ResolucionPase::query()->where('resolucion_id', $resolucion->id)
             ->porAtenderDe($oficinaId)->with('oficinaOrigen')->latest('id')->first() : null;

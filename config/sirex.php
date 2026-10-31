@@ -97,4 +97,9 @@ return [
     // Cada tecla de una búsqueda en vivo cuenta como un pedido: no bajarlo de ~120.
     'limite_peticiones' => (int) env('SIREX_LIMITE_PETICIONES', 300),
 
+    // Proxies de confianza (Nginx/Apache delante de la app): IP o rangos separados por coma. Solo de ellos se
+    // toma X-Forwarded-For para saber la IP real (auditoría, límites por IP). Vacío: se usa la IP de la conexión.
+    // Nunca '*': cualquiera podría falsificar su IP y saltear los límites de ingreso.
+    'proxies_confiables' => array_values(array_filter(array_map('trim', explode(',', (string) env('SIREX_PROXIES_CONFIABLES', ''))))),
+
 ];

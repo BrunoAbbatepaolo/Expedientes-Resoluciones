@@ -89,7 +89,7 @@ final class CircuitoPases
     public function finalizar(ResolucionPase $pase, User $usuario): void
     {
         $this->bloqueado($pase, function (ResolucionPase $pase) use ($usuario) {
-            if ((int) $pase->oficina_destino_id !== $this->oficinaDe($usuario)) {
+            if ((int) $pase->oficina_destino_id !== $this->oficinaReceptora($usuario)) {
                 throw new \DomainException('Solo la oficina que la recibió puede finalizarla.');
             }
             if ($pase->estado !== ResolucionPase::ACEPTADO || $pase->finalizado_at) {
@@ -125,7 +125,7 @@ final class CircuitoPases
     private function recibir(ResolucionPase $pase, User $usuario, string $estado, ?string $observacion): void
     {
         $this->bloqueado($pase, function (ResolucionPase $pase) use ($usuario, $estado, $observacion) {
-            if ((int) $pase->oficina_destino_id !== $this->oficinaDe($usuario)) {
+            if ((int) $pase->oficina_destino_id !== $this->oficinaReceptora($usuario)) {
                 throw new \DomainException('Este pase no es para tu oficina.');
             }
             if ($pase->estado !== ResolucionPase::ENVIADO) {
@@ -150,7 +150,7 @@ final class CircuitoPases
         $pase->refresh();
     }
 
-    /** Oficina de quien actúa, que además tiene que poder editar resoluciones. */
+    /** Oficina de quien envía, cancela o marca la copia: tiene que poder editar resoluciones. */
     private function oficinaDe(User $usuario): int
     {
         $oficinaId = $usuario->permiso('resolucion_editar') ? $usuario->oficinaIdPara('resolucion_editar') : null;
@@ -159,6 +159,21 @@ final class CircuitoPases
         }
 
         return $oficinaId;
+    }
+
+    /**
+     * Oficina de quien recibe (acepta, rechaza o finaliza): alcanza con ver resoluciones, sin editarlas.
+     * Queda constancia de quién fue en usuario_recibe_id / finalizado_por_user_id (y en la auditoría del pase).
+     */
+    public static function oficinaReceptoraDe(?User $usuario): ?int
+    {
+        return $usuario?->permiso('resolucion_ver') ? $usuario->oficinaIdPara('resolucion_ver') : null;
+    }
+
+    private function oficinaReceptora(User $usuario): int
+    {
+        return self::oficinaReceptoraDe($usuario)
+            ?? throw new \DomainException('No tenés permiso para recibir resoluciones.');
     }
 
     private function texto(?string $texto): ?string

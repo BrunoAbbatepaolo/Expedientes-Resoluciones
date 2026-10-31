@@ -1,5 +1,13 @@
 <div class="space-y-4">
-    <x-expedientes-tabs activo="ipv" />
+    @if ($desdeOficinas)
+        <a href="{{ route('oficinas') }}" wire:navigate.hover
+            class="inline-flex items-center gap-1 text-sm font-medium text-ipv-blue hover:underline dark:text-ipv-blue-light">
+            <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+            Volver a Oficinas
+        </a>
+    @else
+        <x-expedientes-tabs activo="ipv" />
+    @endif
 
     <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-ipv-ink dark:text-ipv-ink-dark">Expedientes del IPV</h1>

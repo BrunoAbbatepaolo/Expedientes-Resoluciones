@@ -89,3 +89,16 @@ test('vincular oficinas requiere permiso de edición de usuarios', function () {
         ->call('vincular', $this->oficina->id)
         ->assertForbidden();
 });
+
+test('"Expedientes ahí" solo aparece con permiso de ver expedientes y abre la consulta sin pestañas', function () {
+    $this->oficina->update(['mitiv_oficina_id' => $this->legalIpv]);
+    $link = route('expedientes.ipv', ['oficina' => $this->legalIpv, 'origen' => 'oficinas']);
+
+    Livewire::actingAs($this->user)->test(Oficinas::class)
+        ->assertSee('Expedientes ahí')->assertSeeHtml('href="'.e($link).'"');
+
+    Permiso::where('user_id', $this->user->id)->where('nombre', 'expediente_ver')->delete();
+    Livewire::actingAs($this->user->fresh())->test(Oficinas::class)
+        ->assertDontSee('Expedientes ahí')
+        ->assertSee('Ver personal');
+});

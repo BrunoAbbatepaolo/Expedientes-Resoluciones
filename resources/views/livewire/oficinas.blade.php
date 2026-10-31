@@ -36,10 +36,12 @@
                     </div>
                     <div class="flex shrink-0 gap-2">
                         @if ($oficina->mitiv_oficina_id)
-                            <a href="{{ route('expedientes.ipv', ['oficina' => $oficina->mitiv_oficina_id]) }}" wire:navigate.hover
-                                class="sirex-btn rounded-lg border border-ipv-blue/20 px-3 py-1.5 text-xs font-medium text-ipv-ink/75 transition hover:bg-white dark:border-white/15 dark:text-ipv-ink-dark/80 dark:hover:bg-white/[0.08]">
-                                Expedientes ahí
-                            </a>
+                            @if ($puedeVerExpedientes)
+                                <a href="{{ route('expedientes.ipv', ['oficina' => $oficina->mitiv_oficina_id, 'origen' => 'oficinas']) }}" wire:navigate.hover
+                                    class="sirex-btn rounded-lg border border-ipv-blue/20 px-3 py-1.5 text-xs font-medium text-ipv-ink/75 transition hover:bg-white dark:border-white/15 dark:text-ipv-ink-dark/80 dark:hover:bg-white/[0.08]">
+                                    Expedientes ahí
+                                </a>
+                            @endif
                             <button type="button" wire:click="alternarPersonal({{ $oficina->id }})" aria-expanded="{{ $expandida === $oficina->id ? 'true' : 'false' }}"
                                 class="sirex-btn rounded-lg border border-ipv-blue/20 px-3 py-1.5 text-xs font-medium text-ipv-ink/75 transition hover:bg-white dark:border-white/15 dark:text-ipv-ink-dark/80 dark:hover:bg-white/[0.08]">
                                 {{ $expandida === $oficina->id ? 'Ocultar personal' : 'Ver personal' }}

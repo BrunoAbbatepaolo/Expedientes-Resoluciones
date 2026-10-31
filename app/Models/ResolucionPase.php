@@ -85,6 +85,11 @@ class ResolucionPase extends Model
         return $this->belongsTo(User::class, 'usuario_recibe_id');
     }
 
+    public function finalizadoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'finalizado_por_user_id');
+    }
+
     public function asignadoA(): BelongsTo
     {
         return $this->belongsTo(User::class, 'asignado_a_user_id');
@@ -108,6 +113,19 @@ class ResolucionPase extends Model
     public function scopePendientesDe(Builder $query, int $oficinaId): Builder
     {
         return $query->where('oficina_destino_id', $oficinaId)->where('estado', self::ACEPTADO)->whereNull('finalizado_at');
+    }
+
+    /**
+     * Rechazos que la oficina que envió todavía tiene que atender: el rechazo es el último pase de la resolución
+     * (deja de estarlo al reenviarla) y la resolución no se eliminó.
+     */
+    public function scopeRechazadasDe(Builder $query, int $oficinaId): Builder
+    {
+        return $query->where('oficina_origen_id', $oficinaId)->where('estado', self::RECHAZADO)
+            ->whereHas('resolucion')
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('resolucion_pases as posterior')
+                ->whereColumn('posterior.resolucion_id', 'resolucion_pases.resolucion_id')
+                ->whereColumn('posterior.id', '>', 'resolucion_pases.id'));
     }
 
     /** Constancia de la oficina que envió: todos sus pases, en cualquier estado. */

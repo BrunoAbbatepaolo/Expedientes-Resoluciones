@@ -122,3 +122,17 @@ test('los pases internos quedan desactivados del lado del servidor', function ()
         ->call('abrirPase', $exp->id)
         ->assertNotFound();
 });
+
+test('desde Oficinas la consulta IPV no muestra las pestañas y ofrece volver', function () {
+    Livewire::withoutLazyLoading()->actingAs($this->user)
+        ->test(ConsultaIpv::class)
+        ->assertDontSee('Volver a Oficinas')
+        ->assertSee('Secciones de expedientes');
+
+    Livewire::withoutLazyLoading()->actingAs($this->user)
+        ->withQueryParams(['oficina' => $this->legal, 'origen' => 'oficinas'])
+        ->test(ConsultaIpv::class)
+        ->assertSet('oficinaId', $this->legal)
+        ->assertSee('Volver a Oficinas')
+        ->assertDontSee('Secciones de expedientes');
+});

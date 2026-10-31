@@ -120,7 +120,12 @@
                     </button>
 
                     <div x-show="open" x-cloak x-collapse.duration.220ms class="sirex-subnav">
-                        @foreach (['expedientes' => ['Mi oficina', ['expedientes', 'expedientes.ingresados', 'expedientes.egresados', 'expedientes.detalle']], 'expedientes.ipv' => ['Expedientes IPV', ['expedientes.ipv', 'expedientes.ipv.ficha']], 'expedientes.ipv.ingresos' => ['Ingresos a oficina', ['expedientes.ipv.ingresos*']], 'expedientes.ipv.pases' => ['Pases emitidos', ['expedientes.ipv.pases*']]] as $ruta => [$etiqueta, $activas])
+                        @php
+                            // Los informes (Ingresos a oficina, Pases emitidos) piden además el permiso de listados.
+                            $subitems = ['expedientes' => ['Mi oficina', ['expedientes', 'expedientes.ingresados', 'expedientes.egresados', 'expedientes.detalle']], 'expedientes.ipv' => ['Expedientes IPV', ['expedientes.ipv', 'expedientes.ipv.ficha']]]
+                                + ($usuario->puedeVerListados() ? ['expedientes.ipv.ingresos' => ['Ingresos a oficina', ['expedientes.ipv.ingresos*']], 'expedientes.ipv.pases' => ['Pases emitidos', ['expedientes.ipv.pases*']]] : []);
+                        @endphp
+                        @foreach ($subitems as $ruta => [$etiqueta, $activas])
                             <a href="{{ route($ruta) }}" wire:navigate.hover
                                 @if (request()->routeIs(...$activas)) aria-current="page" @endif
                                 class="sirex-subitem">{{ $etiqueta }}</a>

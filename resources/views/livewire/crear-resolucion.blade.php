@@ -14,7 +14,7 @@
                 <svg class="size-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $iconoTipo }}" /></svg>
             </span>
             <div class="min-w-0">
-                <p class="text-xs font-semibold uppercase tracking-wider text-ipv-ink/50 dark:text-ipv-ink-dark/50">Nueva resolución</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-ipv-ink/50 dark:text-ipv-ink-dark/50">{{ $corrigiendoId ? 'Corregir resolución' : 'Nueva resolución' }}</p>
                 <h1 class="text-xl font-bold leading-tight text-ipv-ink sm:text-2xl dark:text-ipv-ink-dark">{{ $this->displayName }}</h1>
             </div>
         </div>

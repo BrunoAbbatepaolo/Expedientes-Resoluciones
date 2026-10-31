@@ -131,8 +131,11 @@ test('solo el destino acepta, solo el origen cancela, y un pase ya recibido no s
     expect(fn () => $this->circuito->cancelar($pase, $this->enDespacho))->toThrow(DomainException::class, 'no se puede cancelar')
         ->and(fn () => $this->circuito->rechazar($pase, 'Motivo largo', $this->enDestino))->toThrow(DomainException::class, 'ya fue recibido');
 
+    // Recibir no exige editar: alguien que solo ve resoluciones en el destino la finaliza y queda registrado.
     $soloVer = usuarioCircuito($this->destino, ['resolucion_ver']);
-    expect(fn () => $this->circuito->finalizar($pase, $soloVer))->toThrow(DomainException::class, 'permiso');
+    $this->circuito->finalizar($pase, $soloVer);
+    expect($pase->fresh()->finalizado_por_user_id)->toBe($soloVer->id)
+        ->and(fn () => $this->circuito->finalizar($pase, usuarioCircuito($this->destino, [])))->toThrow(DomainException::class, 'permiso');
 
     $otro = $this->circuito->enviar(resolucionCircuito($this->despacho, ['numero_resolucion' => '502/2026']), $this->destino->id, 'cumplimiento', null, $this->enDespacho);
     $this->circuito->cancelar($otro, $this->enDespacho);
@@ -161,6 +164,11 @@ test('número: sugiere el siguiente del año aunque haya formatos viejos, exige 
         ->and(Numeracion::error('0000123/2026', $this->enDespacho))->toContain('sin ceros adelante')
         ->and(Numeracion::error('2110/2025', $this->enDespacho, null, '2026-10-20'))->toContain('fecha de la resolución (2026)')
         ->and(Numeracion::error('2110/2026', $this->enDespacho, null, '2026-10-20'))->toBeNull()
+        // Año corto o completo: los dos valen y son el mismo número.
+        ->and(Numeracion::error('2110/26', $this->enDespacho, null, '2026-10-20'))->toBeNull()
+        ->and(Numeracion::error('2110/25', $this->enDespacho, null, '2026-10-20'))->toContain('fecha de la resolución (2026)')
+        ->and(Numeracion::error('600/26', $this->enDespacho))->toContain('Ya hay')
+        ->and(Numeracion::error('2110/202', $this->enDespacho))->toContain('sin ceros adelante')
         ->and(Numeracion::error('600/2026', $this->enDespacho))->toContain('Ya hay')
         ->and(Numeracion::error('2108/2026', $this->enDespacho))->toContain('Ya hay')
         ->and(Numeracion::error('2110/2026', $this->enDespacho))->toBeNull();
@@ -233,18 +241,21 @@ test('desde la hoja de la resolución: el destino la recibe y después la marca 
     $this->actingAs($this->enDestino)->get(route('resoluciones.imprimir', $res))->assertDontSee('Marcar resuelta');
 });
 
-test('desde la hoja: recibir y marcar resuelta de una vez; sin pase o sin permiso no hace nada', function () {
+test('desde la hoja: recibir y marcar resuelta de una vez, con solo ver resoluciones; sin pase o sin permiso no hace nada', function () {
     $res = resolucionCircuito($this->despacho);
     $pase = $this->circuito->enviar($res, $this->destino->id, 'cumplimiento', null, $this->enDespacho);
 
-    // Solo lectura en la oficina destino: ve la hoja pero no los botones, y el POST no mueve el pase.
-    $soloVer = usuarioCircuito($this->destino, ['resolucion_ver']);
-    $this->actingAs($soloVer)->get(route('resoluciones.imprimir', $res))->assertOk()->assertDontSee('Recibir y marcar resuelta');
-    $this->actingAs($soloVer)->post(route('resoluciones.pase', [$res, 'recibir-resolver']))->assertSessionHas('pase_error');
+    // Sin permiso de resoluciones no ve la hoja ni mueve el pase.
+    $sinPermiso = usuarioCircuito($this->destino, []);
+    $this->actingAs($sinPermiso)->post(route('resoluciones.pase', [$res, 'recibir-resolver']))->assertForbidden();
     expect($pase->fresh()->estado)->toBe('enviado');
 
-    $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'recibir-resolver']))->assertSessionHas('pase_ok');
-    expect($pase->fresh())->estado->toBe('aceptado')->finalizado_at->not->toBeNull();
+    // Solo lectura en la oficina destino: alcanza para recibir y marcar resuelta, y queda quién lo hizo.
+    $soloVer = usuarioCircuito($this->destino, ['resolucion_ver']);
+    $this->actingAs($soloVer)->get(route('resoluciones.imprimir', $res))->assertOk()->assertSee('Recibir y marcar resuelta');
+    $this->actingAs($soloVer)->post(route('resoluciones.pase', [$res, 'recibir-resolver']))->assertSessionHas('pase_ok');
+    expect($pase->fresh())->estado->toBe('aceptado')->finalizado_at->not->toBeNull()
+        ->usuario_recibe_id->toBe($soloVer->id)->finalizado_por_user_id->toBe($soloVer->id);
 
     // Ya resuelta: no queda nada por atender.
     $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'resolver']))->assertSessionHas('pase_error');
@@ -263,4 +274,25 @@ test('el ítem Resoluciones del menú muestra las entrantes y avisa con un toast
 
     // Ya avisado: el siguiente sondeo no repite el toast.
     $badge->call('actualizar')->assertNotDispatched('toast');
+});
+
+test('bandeja: quien solo ve resoluciones acepta y rechaza en su oficina, pero no envía ni cancela', function () {
+    $soloVer = usuarioCircuito($this->destino, ['resolucion_ver']);
+    $aceptar = $this->circuito->enviar(resolucionCircuito($this->despacho), $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+    $rechazar = $this->circuito->enviar(resolucionCircuito($this->despacho, ['numero_resolucion' => '502/2026']), $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+
+    Livewire::actingAs($soloVer)->test(Bandeja::class)
+        ->assertSee('Aceptar')->assertSee('Rechazar')
+        ->call('aceptar', $aceptar->id)
+        ->call('abrirRechazo', $rechazar->id)->set('motivoRechazo', 'Falta la firma')->call('rechazar')->assertHasNoErrors();
+
+    expect($aceptar->fresh())->estado->toBe('aceptado')->usuario_recibe_id->toBe($soloVer->id)
+        ->and($rechazar->fresh())->estado->toBe('rechazado')->usuario_recibe_id->toBe($soloVer->id);
+
+    $propia = resolucionCircuito($this->destino, ['numero_resolucion' => '503/2026']);
+    expect(fn () => $this->circuito->enviar($propia, $this->otra->id, 'cumplimiento', null, $soloVer))->toThrow(DomainException::class, 'permiso');
+
+    $enviado = $this->circuito->enviar($propia, $this->otra->id, 'cumplimiento', null, $this->enDestino);
+    Livewire::actingAs($soloVer)->test(Bandeja::class)->set('tab', 'enviados')->assertDontSee('Cancelar pase');
+    expect(fn () => $this->circuito->cancelar($enviado, $soloVer))->toThrow(DomainException::class, 'permiso');
 });

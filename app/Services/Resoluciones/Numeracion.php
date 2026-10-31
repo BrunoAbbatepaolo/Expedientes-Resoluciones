@@ -7,14 +7,14 @@ use App\Models\Resolucion;
 use App\Models\User;
 
 /**
- * Número de resolución: nnnnnnn/aaaa (hasta 7 dígitos, sin ceros adelante, y el año de la fecha de la resolución),
- * correlativo por año. Lo lleva una sola oficina
- * (oficinas.numera_resoluciones). Las reglas se aplican solo a números nuevos o cambiados: los viejos ("2108/26")
- * se siguen pudiendo editar sin tocarlos.
+ * Número de resolución: nnnnnnn/aaaa o nnnnnnn/aa (hasta 7 dígitos, sin ceros adelante, y el año de la fecha de la
+ * resolución, completo o corto), correlativo por año: "2108/26" y "2108/2026" son el mismo número. Lo lleva una sola
+ * oficina (oficinas.numera_resoluciones). Las reglas se aplican solo a números nuevos o cambiados: los viejos
+ * ("0000600/2026") se siguen pudiendo editar sin tocarlos.
  */
 final class Numeracion
 {
-    public const FORMATO = '#^[1-9]\d{0,6}/\d{4}$#';
+    public const FORMATO = '#^[1-9]\d{0,6}/(\d{4}|\d{2})$#';
 
     /** "0000123/2026", "123/2026" o "123/26" → [123, 2026]; null si no es un número de resolución reconocible. */
     public static function partes(?string $numero): ?array
@@ -53,7 +53,7 @@ final class Numeracion
         $numero = trim($numero);
         $anioFecha = self::anioDe($fecha);
         if (! preg_match(self::FORMATO, $numero)) {
-            return 'El número de resolución tiene que ser el número y el año, sin ceros adelante (por ejemplo '.self::siguiente($anioFecha).').';
+            return 'El número de resolución tiene que ser el número y el año, sin ceros adelante (por ejemplo '.self::siguiente($anioFecha).' o con el año corto).';
         }
 
         if ($error = self::errorDeAnio($numero, $anioFecha)) {

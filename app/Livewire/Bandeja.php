@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Resolucion;
 use App\Models\ResolucionPase;
 use App\Services\Resoluciones\CircuitoPases;
 use App\Traits\AuthorizesOficina;
@@ -15,7 +16,8 @@ use Livewire\WithPagination;
 
 /**
  * Bandeja de resoluciones de la oficina (docs/plan-pases-resoluciones-expedientes.md):
- * Entrantes (aceptar / rechazar), Pendientes (aceptadas, por trabajar) y Enviados (constancia de lo que salió).
+ * Entrantes (aceptar / rechazar), Pendientes (aceptadas, por trabajar), Rechazadas (las que envió la oficina y
+ * le devolvieron: corregir y reenviar) y Enviados (constancia de lo que salió).
  */
 #[Title('Bandeja de resoluciones')]
 class Bandeja extends Component
@@ -24,7 +26,7 @@ class Bandeja extends Component
     use NotificaUi;
     use WithPagination;
 
-    private const TABS = ['entrantes', 'pendientes', 'enviados'];
+    private const TABS = ['entrantes', 'pendientes', 'rechazadas', 'enviados'];
 
     #[Url(except: 'entrantes')]
     public string $tab = 'entrantes';
@@ -92,6 +94,20 @@ class Bandeja extends Component
         $this->accion(fn () => $circuito->cancelar($this->pase($id), auth()->user()), 'Pase cancelado.');
     }
 
+    /** Rechazada: se vuelve a enviar a la misma oficina, con el mismo motivo (antes se puede corregir). */
+    public function reenviar(int $id, CircuitoPases $circuito): void
+    {
+        $this->accion(function () use ($id, $circuito) {
+            $pase = $this->pase($id);
+            /** @var Resolucion|null $resolucion */
+            $resolucion = $pase->resolucion;
+            if (! $resolucion) {
+                throw new \DomainException('La resolución fue eliminada.');
+            }
+            $circuito->enviar($resolucion, (int) $pase->oficina_destino_id, $pase->motivo, $pase->observacion, auth()->user());
+        }, 'Reenviada: está de nuevo en camino.');
+    }
+
     public function finalizar(int $id, CircuitoPases $circuito): void
     {
         $this->accion(fn () => $circuito->finalizar($this->pase($id), auth()->user()), 'Listo: salió de tus pendientes.');
@@ -134,12 +150,13 @@ class Bandeja extends Component
 
         $consulta = match ($this->tab) {
             'pendientes' => ResolucionPase::query()->pendientesDe($oficinaId)->latest('fecha_recepcion'),
+            'rechazadas' => ResolucionPase::query()->rechazadasDe($oficinaId)->latest('fecha_recepcion'),
             'enviados' => ResolucionPase::query()->enviadosPor($oficinaId)->latest('fecha_envio'),
             default => ResolucionPase::query()->entrantesDe($oficinaId)->latest('fecha_envio'),
         };
 
         $pases = $consulta->latest('id')
-            ->with(['resolucion' => fn ($q) => $q->withTrashed(), 'oficinaOrigen', 'oficinaDestino', 'usuarioEnvia', 'usuarioRecibe'])
+            ->with(['resolucion' => fn ($q) => $q->withTrashed(), 'oficinaOrigen', 'oficinaDestino', 'usuarioEnvia', 'usuarioRecibe', 'finalizadoPor'])
             ->paginate(15);
 
         return view('livewire.bandeja', [
@@ -147,8 +164,11 @@ class Bandeja extends Component
             'conteos' => [
                 'entrantes' => ResolucionPase::query()->entrantesDe($oficinaId)->count(),
                 'pendientes' => ResolucionPase::query()->pendientesDe($oficinaId)->count(),
+                'rechazadas' => ResolucionPase::query()->rechazadasDe($oficinaId)->count(),
             ],
-            'puedeActuar' => (bool) auth()->user()->permiso('resolucion_editar'),
+            // Recibir (aceptar, rechazar, finalizar) alcanza con ver; cancelar un pase enviado exige editar.
+            'puedeRecibir' => CircuitoPases::oficinaReceptoraDe(auth()->user()) !== null,
+            'puedeEnviar' => (bool) auth()->user()->permiso('resolucion_editar'),
         ]);
     }
 }

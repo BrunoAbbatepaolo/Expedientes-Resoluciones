@@ -34,6 +34,7 @@ class Resolucion extends Model
         'fecha_ingreso',
         'cod_barrio',
         'cod_casa',
+        'barrio',
         'pdf',
         'tipo',
         'datos',
@@ -97,7 +98,8 @@ class Resolucion extends Model
             $query->where(fn (Builder $q) => $q->where('numero_exp', 'like', $termino)
                 ->orWhere('numero_resolucion', 'like', $termino)
                 ->orWhere('cod_barrio', 'like', $termino)
-                ->orWhere('cod_casa', 'like', $termino));
+                ->orWhere('cod_casa', 'like', $termino)
+                ->orWhere('barrio', 'like', $termino));
         }
 
         return $query;
@@ -165,6 +167,16 @@ class Resolucion extends Model
     public function pases(): HasMany
     {
         return $this->hasMany(ResolucionPase::class);
+    }
+
+    /**
+     * Copias de cómo estaba antes de cada modificación (ver Services\Resoluciones\Versiones).
+     *
+     * @return HasMany<ResolucionVersion, $this>
+     */
+    public function versiones(): HasMany
+    {
+        return $this->hasMany(ResolucionVersion::class);
     }
 
     /** El último pase (para mostrar en la lista dónde está). */

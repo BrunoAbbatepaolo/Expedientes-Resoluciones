@@ -120,6 +120,7 @@ class Oficinas extends Component
             'personal' => $expandidaIpv ? rescue(fn () => $ipv->personal($expandidaIpv), collect()) : collect(),
             'sugerencias' => $this->vinculando ? rescue(fn () => $this->sugerenciasIpv($ipv), collect()) : collect(),
             'puedeEditar' => (bool) auth()->user()->permiso('lista_usuario_editar'),
+            'puedeVerExpedientes' => (bool) auth()->user()->permiso('expediente_ver'),
         ]);
     }
 }

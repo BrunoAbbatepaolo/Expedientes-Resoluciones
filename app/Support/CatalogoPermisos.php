@@ -70,7 +70,7 @@ final class CatalogoPermisos
                 'niveles' => [['clave' => 'exportar_listados', 'titulo' => 'Sí']],
                 'extras' => [],
                 'permisos' => [
-                    ['clave' => 'exportar_listados', 'titulo' => 'Exportar listados', 'descripcion' => 'Bajar listados en CSV/Excel (resoluciones, ingresos y pases de expedientes, reportes de RRHH). Sin este permiso el botón no aparece.', 'requiere' => null],
+                    ['clave' => 'exportar_listados', 'titulo' => 'Exportar listados', 'descripcion' => 'Ver los informes Ingresos a oficina y Pases emitidos (junto con Ver expedientes) y bajar listados en CSV/Excel (resoluciones, ingresos y pases de expedientes, reportes de RRHH). Sin este permiso el botón no aparece.', 'requiere' => null],
                 ],
             ],
             [

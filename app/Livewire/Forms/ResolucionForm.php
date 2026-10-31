@@ -5,6 +5,7 @@ namespace App\Livewire\Forms;
 use App\Models\Resolucion;
 use App\Services\ExpedientesIpv;
 use App\Services\Resoluciones\Numeracion;
+use App\Services\Resoluciones\Versiones;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Validate;
 use Livewire\Form;
@@ -27,11 +28,11 @@ class ResolucionForm extends Form
     #[Validate('nullable|date')]
     public $fecha_ingreso;
 
-    // Columnas integer nullable: muchos tipos de resolución no tienen barrio/casa.
-    #[Validate('nullable|integer|min:0')]
+    // Texto nullable: muchos tipos de resolución no tienen barrio/casa, y hay manzanas y lotes con letra ("B", "6A").
+    #[Validate('nullable|string|max:20')]
     public $cod_barrio;
 
-    #[Validate('nullable|integer|min:0')]
+    #[Validate('nullable|string|max:20')]
     public $cod_casa;
 
     #[Validate('nullable|file|mimes:pdf,jpg,jpeg|max:2048')]
@@ -103,7 +104,10 @@ class ResolucionForm extends Form
             $datos['datos'] = $guardados;
         }
 
-        $this->resolucion->update($datos);
-        $this->resolucion->regenerarDocumento();
+        // Queda la versión anterior; si otra oficina la tiene, no se modifica (\DomainException).
+        Versiones::modificar($this->resolucion, auth()->user(), function (Resolucion $resolucion) use ($datos) {
+            $resolucion->update($datos);
+            $resolucion->regenerarDocumento();
+        });
     }
 }

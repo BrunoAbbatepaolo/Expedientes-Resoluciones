@@ -13,7 +13,7 @@ class IngresosOficinaCsvController extends Controller
 {
     public function __invoke(Request $request, ExpedientesIpv $ipv): Response
     {
-        abort_unless($request->user()?->permiso('expediente_ver') && $request->user()->permiso('exportar_listados'), 403);
+        abort_unless((bool) $request->user()?->puedeVerListados(), 403);
 
         $oficinaId = $request->query('oficina');
         abort_unless(is_string($oficinaId) && ctype_digit($oficinaId), 404);

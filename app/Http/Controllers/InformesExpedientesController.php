@@ -74,7 +74,7 @@ class InformesExpedientesController extends Controller
 
     private function exigirPermiso(Request $request): void
     {
-        abort_unless((bool) $request->user()?->permiso('expediente_ver'), 403);
+        abort_unless((bool) $request->user()?->puedeVerListados(), 403);
     }
 
     /** @return array{0: string, 1: string} */

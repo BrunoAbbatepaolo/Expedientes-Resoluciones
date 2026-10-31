@@ -99,8 +99,9 @@
                         $esMia = $resolucion->oficina_id === null || (int) $resolucion->oficina_id === (int) $miOficina;
                         $pase = $circuito ? $resolucion->ultimoPase : null;
                         $esNota = \App\Services\Resoluciones\Tipos::esNota($resolucion->tipo);
-                        $sePuedeEnviar = $circuito && $esMia && $resolucion->oficina_id && ($resolucion->numero_resolucion || $esNota)
-                            && ! ($pase && in_array($pase->estado, \App\Models\ResolucionPase::ACTIVOS, true));
+                        // Mientras otra oficina la tiene (en camino o aceptada) no se modifica ni se vuelve a enviar.
+                        $enOtraOficina = $resolucion->ultimoPase && in_array($resolucion->ultimoPase->estado, \App\Models\ResolucionPase::ACTIVOS, true);
+                        $sePuedeEnviar = $circuito && $esMia && $resolucion->oficina_id && ($resolucion->numero_resolucion || $esNota) && ! $enOtraOficina;
                     @endphp
                     <li wire:key="res-{{ $resolucion->id }}" class="sirex-res-fila group relative" style="--i: {{ min($loop->index, 14) }}" data-acento="{{ $acento($resolucion->tipo) }}">
                         {{-- Toda la fila abre el PDF (los enlaces y botones internos van por encima). --}}
@@ -169,10 +170,17 @@
                                 </span>
                             </div>
 
-                            {{-- Vivienda --}}
-                            <div class="hidden text-sm text-ipv-ink/70 lg:block dark:text-ipv-ink-dark/70">
-                                @if ($resolucion->cod_barrio || $resolucion->cod_casa)
-                                    Mz. {{ $resolucion->cod_barrio ?? '—' }} · Lote {{ $resolucion->cod_casa ?? '—' }}
+                            {{-- Vivienda (en celular, en una línea debajo; sin datos no se muestra) --}}
+                            @php
+                                $vivienda = collect([
+                                    $resolucion->barrio,
+                                    filled($resolucion->cod_barrio) ? 'Mz. '.$resolucion->cod_barrio : null,
+                                    filled($resolucion->cod_casa) ? 'Lote '.$resolucion->cod_casa : null,
+                                ])->filter(fn ($parte) => filled($parte))->implode(' · ');
+                            @endphp
+                            <div class="col-start-1 row-start-4 min-w-0 text-xs text-ipv-ink/70 lg:col-start-auto lg:row-start-auto lg:text-sm dark:text-ipv-ink-dark/70 {{ $vivienda === '' ? 'hidden lg:block' : '' }}">
+                                @if ($vivienda !== '')
+                                    <span class="block truncate" title="{{ $vivienda }}">{{ $vivienda }}</span>
                                 @else
                                     <span class="text-ipv-ink/35 dark:text-ipv-ink-dark/35">—</span>
                                 @endif
@@ -259,11 +267,20 @@
                                                     Usar como base
                                                 </a>
                                             @endif
+                                            @unless ($enOtraOficina)
+                                            @if (\App\Services\Resoluciones\Versiones::documentoCorregible($resolucion))
+                                                <a href="{{ route('resoluciones.crear', ['tipo' => $resolucion->tipo, 'corregir' => $resolucion->id]) }}" wire:navigate @click="open = false"
+                                                    class="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-ipv-ink/85 transition hover:bg-ipv-blue/[0.08] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.06]">
+                                                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5zM14 3v5h5M9 15l2 2 4-4" /></svg>
+                                                    Corregir documento
+                                                </a>
+                                            @endif
                                             <button type="button" wire:click="cargarResolucion({{ $resolucion->id }})" @click="open = false; showEditar = true"
                                                 class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ipv-ink/85 transition hover:bg-ipv-blue/[0.08] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.06]">
                                                 <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                                                 {{ $resolucion->numero_resolucion || $esNota || ! $puedeNumerar ? 'Modificar datos' : 'Asignar número' }}
                                             </button>
+                                            @endunless
                                             <div class="my-1 border-t border-ipv-blue/10 dark:border-white/10"></div>
                                             <button type="button" wire:click="confirmarBorrado({{ $resolucion->id }})" @click="open = false; showBorrar = true"
                                                 class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ipv-magenta transition hover:bg-ipv-magenta/10">
@@ -420,6 +437,22 @@
                     </button>
                 </div>
                 <div class="sirex-modal-cuerpo max-h-[60vh] space-y-3 overflow-y-auto">
+                    @if ($this->versiones)
+                        <div class="space-y-1.5 rounded-xl bg-ipv-blue/[0.05] p-3 dark:bg-white/[0.04]">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-ipv-ink/55 dark:text-ipv-ink-dark/55">Versiones anteriores</p>
+                            @foreach ($this->versiones as $v)
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="text-sm text-ipv-ink dark:text-ipv-ink-dark">Versión {{ $v['numero'] }} · reemplazada por {{ $v['quien'] }} el {{ $v['cuando'] }}</p>
+                                        @if ($v['motivo'])
+                                            <p class="text-xs text-ipv-magenta dark:text-ipv-magenta-light">Rechazo: {{ $v['motivo'] }}</p>
+                                        @endif
+                                    </div>
+                                    <a href="{{ $v['url'] }}" target="_blank" rel="noopener" class="shrink-0 text-sm font-semibold text-ipv-blue hover:underline dark:text-ipv-blue-light">Ver</a>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                     @forelse ($this->historial as $h)
                         <div class="border-l-2 border-ipv-blue/25 pl-3">
                             <p class="text-sm font-semibold text-ipv-ink dark:text-ipv-ink-dark">{{ $h['que'] }}</p>

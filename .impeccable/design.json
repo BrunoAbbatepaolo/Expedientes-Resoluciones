@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-29T12:00:00-03:00",
+  "title": "Design System: SiRex",
+  "extensions": {
+    "colorMeta": {
+      "ipv-blue": { "role": "primary", "displayName": "Azul IPV", "canonical": "#00519e", "tonalRamp": ["#001a33", "#002b54", "#003d7a", "#00519e", "#2a72b8", "#5a95cf", "#8fc1ee", "#d6e8f8"] },
+      "ipv-gold": { "role": "secondary", "displayName": "Dorado IPV", "canonical": "#ffb81a", "tonalRamp": ["#3d2600", "#5a3d00", "#7a5200", "#b37a00", "#ffb81a", "#ffc44d", "#ffce63", "#fff1cc"] },
+      "ipv-magenta": { "role": "tertiary", "displayName": "Magenta IPV", "canonical": "#cf2972", "tonalRamp": ["#3a0b20", "#5e1235", "#a8215d", "#cf2972", "#e0558f", "#f07ba9", "#ff9dc0", "#ffe0ec"] },
+      "ink": { "role": "neutral", "displayName": "Tinta", "canonical": "#1f2937" },
+      "paper": { "role": "neutral", "displayName": "Papel", "canonical": "#ffffff" },
+      "night": { "role": "neutral", "displayName": "Noche", "canonical": "#0f1720" }
+    },
+    "shadows": [
+      { "name": "vidrio-tarjeta", "value": "0 8px 32px rgba(0, 81, 158, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.5)", "purpose": "Paneles y listas de vidrio esmerilado." },
+      { "name": "ventana", "value": "0 24px 60px -12px rgba(0, 20, 40, 0.45), 0 4px 14px rgba(0, 20, 40, 0.12)", "purpose": "Modales y confirmaciones." },
+      { "name": "boton-solido", "value": "0 1px 2px rgba(0, 61, 122, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18)", "purpose": "Botón primario y de peligro." }
+    ],
+    "motion": [
+      { "name": "entrada-pagina", "value": "220ms cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Entrada de cada pantalla." },
+      { "name": "entrada-ventana", "value": "240ms cubic-bezier(0.2, 0.9, 0.3, 1.1)", "purpose": "Aparición de modales." },
+      { "name": "estado", "value": "150ms", "purpose": "Hover, foco y presión de botones y campos." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "2xl", "value": "1536px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal de la pantalla o la ventana.",
+      "html": "<button class=\"ds-boton ds-boton-primario\">Guardar</button>",
+      "css": ".ds-boton { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1.125rem; border-radius: 0.625rem; border: 1px solid transparent; font: 600 0.875rem/1.25rem 'Instrument Sans', system-ui, sans-serif; cursor: pointer; transition: background-color 150ms, transform 150ms; } .ds-boton:active { transform: scale(0.97); } .ds-boton:focus-visible { outline: 2px solid #00519e; outline-offset: 2px; } .ds-boton-primario { background: #00519e; color: #fff; box-shadow: 0 1px 2px rgba(0, 61, 122, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18); } .ds-boton-primario:hover { background: #003d7a; }"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Acciones que acompañan a la principal (Volver, Ver PDF).",
+      "html": "<button class=\"ds-boton-sec\">Volver</button>",
+      "css": ".ds-boton-sec { display: inline-flex; align-items: center; padding: 0.5rem 1.125rem; border-radius: 0.625rem; border: 1px solid rgba(0, 81, 158, 0.22); background: transparent; color: rgba(31, 41, 55, 0.8); font: 600 0.875rem/1.25rem 'Instrument Sans', system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; } .ds-boton-sec:hover { background: rgba(0, 0, 0, 0.04); } .ds-boton-sec:focus-visible { outline: 2px solid #00519e; outline-offset: 2px; }"
+    },
+    {
+      "name": "Botón de peligro",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Rechazar, eliminar: acciones sin vuelta atrás.",
+      "html": "<button class=\"ds-boton-peligro\">Rechazar</button>",
+      "css": ".ds-boton-peligro { display: inline-flex; align-items: center; padding: 0.5rem 1.125rem; border-radius: 0.625rem; border: 0; background: #cf2972; color: #fff; font: 600 0.875rem/1.25rem 'Instrument Sans', system-ui, sans-serif; cursor: pointer; box-shadow: 0 1px 2px rgba(168, 33, 93, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2); transition: background-color 150ms; } .ds-boton-peligro:hover { background: #a8215d; } .ds-boton-peligro:focus-visible { outline: 2px solid #cf2972; outline-offset: 2px; }"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Campo de texto de formularios y ventanas.",
+      "html": "<label class=\"ds-etiqueta\">Motivo<input class=\"ds-campo\" placeholder=\"Ej.: falta la firma\"></label>",
+      "css": ".ds-etiqueta { display: block; font: 600 0.75rem 'Instrument Sans', system-ui, sans-serif; letter-spacing: 0.01em; color: rgba(31, 41, 55, 0.75); } .ds-campo { display: block; width: 100%; margin-top: 0.3125rem; padding: 0.5rem 0.75rem; border-radius: 0.625rem; border: 1px solid rgba(0, 81, 158, 0.2); background: rgba(255, 255, 255, 0.9); font: 400 0.875rem 'Instrument Sans', system-ui, sans-serif; color: #1f2937; transition: border-color 150ms, box-shadow 150ms; } .ds-campo:hover { border-color: rgba(0, 81, 158, 0.4); } .ds-campo:focus { outline: none; border-color: #00519e; box-shadow: 0 0 0 3px rgba(0, 81, 158, 0.18); }"
+    },
+    {
+      "name": "Chip de pestaña",
+      "kind": "chip",
+      "refersTo": "chip-on",
+      "description": "Pestañas y filtros; activo en azul sólido, contador dorado si hay pendientes.",
+      "html": "<span class=\"ds-chip\">Entrantes</span> <span class=\"ds-chip is-on\">Rechazadas <span class=\"ds-contador\">1</span></span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.375rem 0.8rem; border-radius: 999px; border: 1px solid rgba(0, 81, 158, 0.15); background: rgba(255, 255, 255, 0.7); color: rgba(31, 41, 55, 0.8); font: 500 0.8125rem 'Instrument Sans', system-ui, sans-serif; transition: all 160ms; cursor: pointer; } .ds-chip:hover { border-color: rgba(0, 81, 158, 0.35); } .ds-chip.is-on { background: #00519e; border-color: #00519e; color: #fff; } .ds-contador { border-radius: 999px; background: #ffb81a; padding: 0 0.375rem; font-size: 0.6875rem; font-weight: 800; color: #7a5200; }"
+    },
+    {
+      "name": "Tarjeta de vidrio",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Panel esmerilado que contiene listas y formularios.",
+      "html": "<div class=\"ds-fondo\"><div class=\"ds-vidrio\"><strong>Resolución 999/2026</strong><p>Expte. 7780/440-2026 · Cómputos → Área Legal</p></div></div>",
+      "css": ".ds-fondo { padding: 1.5rem; background-color: #fff; background-image: radial-gradient(circle at 12% 15%, rgba(0, 81, 158, 0.16), transparent 55%); } .ds-vidrio { padding: 1rem 1.25rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.45); backdrop-filter: blur(24px) saturate(180%); box-shadow: 0 8px 32px rgba(0, 81, 158, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.5); font: 400 0.875rem/1.45 'Instrument Sans', system-ui, sans-serif; color: #1f2937; } .ds-vidrio p { margin: 0.25rem 0 0; color: rgba(31, 41, 55, 0.75); }"
+    },
+    {
+      "name": "Ventana",
+      "kind": "custom",
+      "refersTo": "modal",
+      "description": "Modal con filo institucional dorado a azul.",
+      "html": "<div class=\"ds-ventana\"><h3>Rechazar resolución</h3><p>Vuelve a la oficina que la envió, con este motivo.</p></div>",
+      "css": ".ds-ventana { position: relative; max-width: 28rem; padding: 1.375rem 1.5rem; border-radius: 1.125rem; border: 1px solid rgba(0, 81, 158, 0.16); background: rgba(255, 255, 255, 0.97); box-shadow: 0 24px 60px -12px rgba(0, 20, 40, 0.45), 0 4px 14px rgba(0, 20, 40, 0.12); overflow: hidden; font-family: 'Instrument Sans', system-ui, sans-serif; } .ds-ventana::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, #ffb81a, #00519e 70%); } .ds-ventana h3 { margin: 0; font-size: 1.0625rem; font-weight: 700; color: #1f2937; } .ds-ventana p { margin: 0.25rem 0 0; font-size: 0.8125rem; color: rgba(31, 41, 55, 0.6); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "La oficina luminosa",
+    "overview": "SiRex es una oficina pública moderna: clara, ordenada y amable para pasar la jornada entera adentro. La luz la pone un fondo blanco con dos manchas azules muy suaves; sobre él flotan paneles de vidrio esmerilado que dejan adivinar el fondo sin competir con el contenido. El azul institucional del IPV ordena todo lo que se puede tocar; el dorado avisa que algo espera; el magenta marca lo que salió mal o no tiene vuelta atrás. Es una herramienta de trabajo (modo Operate): la densidad es media, la tipografía es una sola sans neutra y la jerarquía sale del peso y del tamaño, no de colores nuevos. Los componentes son firmes y claros: botones sólidos, bordes visibles, estados evidentes.",
+    "keyCharacteristics": [
+      "Paneles de vidrio esmerilado sobre fondo luminoso, en claro y en oscuro.",
+      "Azul IPV para acciones; dorado solo para \"algo te espera\"; magenta solo para error, rechazo o peligro.",
+      "Una sola familia tipográfica (Instrument Sans), jerarquía por peso.",
+      "Filo institucional dorado → azul en ventanas y avisos destacados.",
+      "Movimiento corto y funcional (entradas de 180–240 ms), respetando reduced-motion."
+    ],
+    "rules": [
+      { "name": "The Three Voices Rule", "body": "Azul = podés hacer algo; dorado = algo te espera; magenta = algo salió mal o es peligroso. Ningún otro color de acento entra sin un rol nuevo acordado.", "section": "colors" },
+      { "name": "The Ink Opacity Rule", "body": "Los grises son la tinta con opacidad (75/60/55/45 %), no grises nuevos.", "section": "colors" },
+      { "name": "The Number Is Data Rule", "body": "Los números de expediente van en monoespaciada; todo lo demás, en Instrument Sans.", "section": "typography" },
+      { "name": "The Glass Stays Rule", "body": "El vidrio esmerilado es identidad: las correcciones lo conservan. Lo que se ajusta para legibilidad es la opacidad del panel, nunca se reemplaza por bloques opacos.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do usar azul IPV para la acción principal de cada pantalla y dejar el resto en secundario.",
+      "Do reservar el dorado para contadores y avisos de \"por atender\", con texto en tinta dorada.",
+      "Do mostrar errores, rechazos y acciones destructivas en magenta, con texto que explique qué pasó.",
+      "Do mantener el vidrio esmerilado en tarjetas, menú y paneles, en claro y en oscuro.",
+      "Do escribir en voseo, corto y sin tecnicismos (\"Corregila y reenviala\").",
+      "Do respetar prefers-reduced-motion en toda animación nueva."
+    ],
+    "donts": [
+      "Don't sumar acentos fuera de azul, dorado, magenta y verde de confirmación.",
+      "Don't poner texto blanco sobre dorado.",
+      "Don't reemplazar el vidrio por bloques opacos para \"limpiar\" una pantalla.",
+      "Don't mostrar botones o datos que el permiso del usuario no habilita.",
+      "Don't usar una segunda familia tipográfica en la interfaz."
+    ]
+  }
+}

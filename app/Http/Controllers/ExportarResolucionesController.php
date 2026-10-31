@@ -26,7 +26,7 @@ class ExportarResolucionesController extends Controller
         return response()->streamDownload(function () use ($consulta) {
             $salida = fopen('php://output', 'w');
             fwrite($salida, "\xEF\xBB\xBF");
-            fputcsv($salida, ['Expediente', 'N° de resolución', 'Tipo', 'Fecha', 'Manzana/Barrio', 'Casa/Lote'], ';');
+            fputcsv($salida, ['Expediente', 'N° de resolución', 'Tipo', 'Fecha', 'Manzana/Barrio', 'Casa/Lote', 'Barrio'], ';');
 
             $consulta->lazyById(500)->each(function (Resolucion $r) use ($salida) {
                 fputcsv($salida, Csv::fila([
@@ -36,6 +36,7 @@ class ExportarResolucionesController extends Controller
                     $r->fecha ? Carbon::parse($r->fecha)->format('d/m/Y') : '',
                     $r->cod_barrio ?? '',
                     $r->cod_casa ?? '',
+                    $r->barrio ?? '',
                 ]), ';');
             });
 

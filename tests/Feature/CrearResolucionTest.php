@@ -785,10 +785,15 @@ test('Cancelación Ley 8042: acepta manzana y lote con letra y arma el documento
     $res = Resolucion::sole();
     $html = textoPlano($res->documento_html);
 
-    expect($res->cod_barrio)->toBeNull()
+    // La vivienda se guarda como texto (con letra) y se ve en la lista y en la búsqueda.
+    expect($res)->cod_barrio->toBe('B')->cod_casa->toBe('6A')->barrio->toBe('16 de Junio')
         ->and($html)->toContain('MANZANA B - LOTE 6A DEL BARRIO 16 DE JUNIO')
         ->and($html)->toContain('Ley N° 8042/2008; Decreto Nº 1933/01')
         ->and($html)->toContain('los Señores MARIA ELENA BRIZUELA DNI N° 16.784.569 y JUAN CARLOS GUAITIMA');
+
+    Permiso::create(['user_id' => $user->id, 'nombre' => 'resolucion_ver']);
+    Livewire::actingAs($user->fresh())->test(Resoluciones::class)->assertSee('16 de Junio · Mz. B · Lote 6A')
+        ->set('buscar', 'Junio')->assertSee('1234/440-2026');
 });
 
 test('Cancelaciones: se elige Plan/Barrio y Casa/Lote, y la resolución de transferencia es opcional', function () {

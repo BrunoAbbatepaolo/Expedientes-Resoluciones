@@ -101,6 +101,9 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Route::get('/resoluciones/{resolucion}/imprimir', ImprimirResolucionController::class)
         ->whereNumber('resolucion')
         ->name('resoluciones.imprimir');
+    Route::get('/resoluciones/{resolucion}/versiones/{version}', [ImprimirResolucionController::class, 'version'])
+        ->whereNumber(['resolucion', 'version'])
+        ->name('resoluciones.version');
     Route::post('/resoluciones/{resolucion}/pase/{accion}', PaseResolucionController::class)
         ->whereNumber('resolucion')
         ->name('resoluciones.pase');

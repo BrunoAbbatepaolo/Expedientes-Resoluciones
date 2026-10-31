@@ -72,6 +72,20 @@
         <button type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
     </div>
 
+    @isset($version)
+        <div class="pase">
+            <div class="pase-caja">
+                <div class="pase-texto">
+                    <div class="pase-titulo">Versión anterior n.º {{ $version->version }}: no es la vigente</div>
+                    <div class="pase-detalle">
+                        Reemplazada el {{ $version->created_at?->format('d/m/Y H:i') }} por {{ $version->user?->name ?? '—' }}
+                        @if ($version->rechazo?->observacion_recepcion) · Motivo del rechazo: {{ $version->rechazo->observacion_recepcion }} @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endisset
+
     @if ($pase || session('pase_ok') || session('pase_error'))
         <div class="pase">
             @if ($pase)

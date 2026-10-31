@@ -3,6 +3,7 @@
         $tabs = [
             'entrantes' => ['Entrantes', 'Te las enviaron: aceptalas o rechazalas.', 'M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'],
             'pendientes' => ['Pendientes', 'Aceptadas por tu oficina, para trabajar.', 'M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11'],
+            'rechazadas' => ['Rechazadas', 'Las que enviaste y te devolvieron: corregilas y reenvialas.', 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11'],
             'enviados' => ['Enviados', 'Constancia de lo que salió de tu oficina.', 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z'],
         ];
         $estadoChip = [
@@ -46,7 +47,7 @@
                         <p class="flex flex-wrap items-center gap-2">
                             <span class="font-semibold text-ipv-ink dark:text-ipv-ink-dark">{{ $titulo }}</span>
                             <span class="text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">{{ $res?->tipo ? \App\Services\Resoluciones\Tipos::nombre($res->tipo) : '' }}</span>
-                            @if ($tab === 'enviados')
+                            @if (in_array($tab, ['enviados', 'rechazadas'], true))
                                 <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $estadoClase }}">{{ $estadoTexto }}</span>
                             @endif
                         </p>
@@ -61,7 +62,7 @@
                                 · {{ $pase->estado === 'rechazado' ? 'Rechazó' : 'Recibió' }} {{ $pase->usuarioRecibe?->name ?? '—' }} el {{ $fecha($pase->fecha_recepcion) }}
                             @endif
                             @if ($pase->finalizado_at)
-                                · Finalizada el {{ $fecha($pase->finalizado_at) }}
+                                · Finalizó {{ $pase->finalizadoPor?->name ?? '—' }} el {{ $fecha($pase->finalizado_at) }}
                             @endif
                             @if ($tab === 'pendientes')
                                 · Asignada a: {{ $pase->asignadoA?->name ?? 'nadie todavía' }}
@@ -79,24 +80,28 @@
                         @if ($res)
                             <a href="{{ $res->urlPdf() ?? route('resoluciones.imprimir', $res) }}" target="_blank" rel="noopener" class="sirex-boton sirex-boton-secundario sirex-boton-chico">Ver PDF</a>
                         @endif
-                        @if ($puedeActuar)
-                            @if ($tab === 'entrantes')
-                                <button type="button" wire:click="aceptar({{ $pase->id }})" wire:loading.attr="disabled" class="sirex-boton sirex-boton-primario sirex-boton-chico">Aceptar</button>
-                                <button type="button" wire:click="abrirRechazo({{ $pase->id }})" class="sirex-boton sirex-boton-peligro sirex-boton-chico">Rechazar</button>
-                            @elseif ($tab === 'pendientes')
-                                <button type="button" wire:click="finalizar({{ $pase->id }})" data-confirmar="¿Marcar como finalizada?" data-confirmar-texto="Sale de los pendientes de la oficina." data-confirmar-boton="Finalizar"
-                                    class="sirex-boton sirex-boton-primario sirex-boton-chico">Finalizar</button>
-                            @elseif ($pase->estado === 'enviado')
-                                <button type="button" wire:click="cancelar({{ $pase->id }})" data-confirmar="¿Cancelar el pase?" data-confirmar-texto="La oficina destino deja de verla." data-confirmar-boton="Cancelar pase" data-confirmar-tono="peligro"
-                                    class="sirex-boton sirex-boton-secundario sirex-boton-chico">Cancelar pase</button>
+                        @if ($puedeRecibir && $tab === 'entrantes')
+                            <button type="button" wire:click="aceptar({{ $pase->id }})" wire:loading.attr="disabled" class="sirex-boton sirex-boton-primario sirex-boton-chico">Aceptar</button>
+                            <button type="button" wire:click="abrirRechazo({{ $pase->id }})" class="sirex-boton sirex-boton-peligro sirex-boton-chico">Rechazar</button>
+                        @elseif ($puedeRecibir && $tab === 'pendientes')
+                            <button type="button" wire:click="finalizar({{ $pase->id }})" data-confirmar="¿Marcar como finalizada?" data-confirmar-texto="Sale de los pendientes de la oficina." data-confirmar-boton="Finalizar"
+                                class="sirex-boton sirex-boton-primario sirex-boton-chico">Finalizar</button>
+                        @elseif ($puedeEnviar && $tab === 'rechazadas' && $res)
+                            @if (\App\Services\Resoluciones\Versiones::documentoCorregible($res))
+                                <a href="{{ route('resoluciones.crear', ['tipo' => $res->tipo, 'corregir' => $res->id]) }}" wire:navigate class="sirex-boton sirex-boton-secundario sirex-boton-chico">Corregir</a>
                             @endif
+                            <button type="button" wire:click="reenviar({{ $pase->id }})" data-confirmar="¿Reenviar a {{ $pase->oficinaDestino?->nombre ?? 'la misma oficina' }}?" data-confirmar-texto="Va de nuevo a la misma oficina, con el mismo motivo." data-confirmar-boton="Reenviar"
+                                class="sirex-boton sirex-boton-primario sirex-boton-chico">Reenviar</button>
+                        @elseif ($puedeEnviar && $tab === 'enviados' && $pase->estado === 'enviado')
+                            <button type="button" wire:click="cancelar({{ $pase->id }})" data-confirmar="¿Cancelar el pase?" data-confirmar-texto="La oficina destino deja de verla." data-confirmar-boton="Cancelar pase" data-confirmar-tono="peligro"
+                                class="sirex-boton sirex-boton-secundario sirex-boton-chico">Cancelar pase</button>
                         @endif
                     </div>
                 </li>
             @empty
                 <li class="py-8">
                     <x-vacio icono="buscar">
-                        {{ match ($tab) { 'pendientes' => 'No hay resoluciones pendientes en tu oficina.', 'enviados' => 'Tu oficina todavía no envió resoluciones.', default => 'No hay resoluciones por recibir.' } }}
+                        {{ match ($tab) { 'pendientes' => 'No hay resoluciones pendientes en tu oficina.', 'enviados' => 'Tu oficina todavía no envió resoluciones.', 'rechazadas' => 'No te rechazaron resoluciones.', default => 'No hay resoluciones por recibir.' } }}
                     </x-vacio>
                 </li>
             @endforelse

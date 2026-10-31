@@ -76,8 +76,13 @@ class Resoluciones extends Component
     {
         $this->autorizarResolucion($this->resolucionForm->resolucion, 'resolucion_editar');
 
-        // Ejecuta el método update de tu Form Object
-        $this->resolucionForm->update();
+        try {
+            $this->resolucionForm->update();
+        } catch (\DomainException $e) {
+            $this->toast('error', $e->getMessage(), 4500);
+
+            return;
+        }
 
         // Cerramos el modal de edición
         $this->cerrarModal('edit-profile');
@@ -244,12 +249,36 @@ class Resoluciones extends Component
         })->all();
     }
 
+    /**
+     * Versiones anteriores (cómo estaba antes de cada modificación), de la más nueva a la más vieja.
+     *
+     * @return list<array{numero: int, cuando: string, quien: string, motivo: ?string, url: string}>
+     */
+    #[Computed]
+    public function versiones(): array
+    {
+        if (! $this->historialId) {
+            return [];
+        }
+
+        $resolucion = Resolucion::findOrFail($this->historialId);
+        $this->autorizarResolucion($resolucion, 'resolucion_ver');
+
+        return $resolucion->versiones()->with(['user', 'rechazo'])->latest('version')->limit(50)->get()->map(fn ($v) => [
+            'numero' => $v->version,
+            'cuando' => $v->created_at?->format('d/m/Y H:i') ?? '',
+            'quien' => $v->user->name ?? 'Sistema',
+            'motivo' => $v->rechazo?->observacion_recepcion,
+            'url' => route('resoluciones.version', [$resolucion, $v]),
+        ])->all();
+    }
+
     public function verHistorial(int $id): void
     {
         $resolucion = Resolucion::findOrFail($id);
         $this->autorizarResolucion($resolucion, 'resolucion_ver');
         $this->historialId = $id;
-        unset($this->historial);
+        unset($this->historial, $this->versiones);
     }
 
     public function render()

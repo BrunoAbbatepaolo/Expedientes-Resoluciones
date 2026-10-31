@@ -95,13 +95,30 @@ test('el CSV rechaza oficina o fechas inválidas', function () {
     $this->actingAs($this->user)->get(route('expedientes.ipv.ingresos.csv', ['oficina' => 9999, 'desde' => '2026-09-01', 'hasta' => '2026-09-30']))->assertNotFound();
 });
 
-test('sin exportar_listados no aparece el botón de CSV y el CSV se rechaza', function () {
-    MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->legal, '2026-09-10 10:00']]);
+test('sin exportar_listados no se abre el informe y el CSV se rechaza', function () {
     $soloVer = User::factory()->create();
     Permiso::create(['user_id' => $soloVer->id, 'nombre' => 'expediente_ver']);
 
-    Livewire::actingAs($soloVer)->test(IngresosOficina::class)
-        ->set('oficinaId', $this->legal)->set('desde', '2026-09-01')->set('hasta', '2026-09-30')
-        ->assertSee('1/440-2026')->assertDontSee('Exportar CSV');
+    Livewire::actingAs($soloVer)->test(IngresosOficina::class)->assertForbidden();
     $this->actingAs($soloVer)->get(route('expedientes.ipv.ingresos.csv', ['oficina' => $this->legal, 'desde' => '2026-09-01', 'hasta' => '2026-09-30']))->assertForbidden();
+});
+
+test('los informes piden ver expedientes y además exportar_listados; sin listados no aparecen en el menú ni en las pestañas', function () {
+    $periodo = ['oficina' => $this->legal, 'desde' => '2026-09-01', 'hasta' => '2026-09-30'];
+
+    $soloVer = User::factory()->create();
+    Permiso::create(['user_id' => $soloVer->id, 'nombre' => 'expediente_ver']);
+    $this->actingAs($soloVer)->get(route('expedientes.ipv.ingresos'))->assertForbidden();
+    $this->actingAs($soloVer)->get(route('expedientes.ipv.pases'))->assertForbidden();
+    $this->actingAs($soloVer)->get(route('expedientes.ipv.ingresos.imprimir', $periodo))->assertForbidden();
+    $this->actingAs($soloVer)->get(route('expedientes'))->assertOk()
+        ->assertDontSee(route('expedientes.ipv.ingresos'), false)->assertDontSee(route('expedientes.ipv.pases'), false);
+
+    $soloListados = User::factory()->create();
+    Permiso::create(['user_id' => $soloListados->id, 'nombre' => 'exportar_listados']);
+    $this->actingAs($soloListados)->get(route('expedientes.ipv.ingresos'))->assertForbidden();
+    $this->actingAs($soloListados)->get(route('expedientes.ipv.ingresos.csv', $periodo))->assertForbidden();
+
+    $this->actingAs($this->user)->get(route('expedientes.ipv.ingresos'))->assertOk()
+        ->assertSee(route('expedientes.ipv.pases'), false);
 });

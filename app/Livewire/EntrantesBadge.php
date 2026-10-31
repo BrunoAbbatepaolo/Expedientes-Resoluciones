@@ -24,34 +24,30 @@ class EntrantesBadge extends Component
     public function render()
     {
         $usuario = auth()->user();
-        $count = match (true) {
-            $usuario === null => 0,
-            $this->de === 'resoluciones' => $usuario->resolucionesEntrantesCount(),
-            default => $usuario->pasesPendientesCount(),
+        // En resoluciones también cuentan las rechazadas: la oficina que las envió tiene que corregirlas o reenviarlas.
+        ['entrantes' => $entrantes, 'rechazadas' => $rechazadas] = match (true) {
+            $usuario === null => ['entrantes' => 0, 'rechazadas' => 0],
+            $this->de === 'resoluciones' => $usuario->resolucionesPorAtender(),
+            default => ['entrantes' => $usuario->pasesPendientesCount(), 'rechazadas' => 0],
         };
 
         if ($this->variante === 'grupo') {
-            $this->avisarSiLlegoAlgo($count);
+            $this->avisarEntrantes($entrantes);
+            if ($this->de === 'resoluciones') {
+                $this->avisarRechazadas($rechazadas);
+            }
         }
 
-        return view('livewire.entrantes-badge', ['count' => $count]);
+        return view('livewire.entrantes-badge', ['count' => $entrantes + $rechazadas]);
     }
 
-    /**
-     * Compara con lo último que vio en esta sesión (sobrevive a la navegación entre pantallas): si subió, toast.
-     * La primera vez solo se anota, para no avisar al entrar de lo que ya estaba.
-     */
-    private function avisarSiLlegoAlgo(int $count): void
+    private function avisarEntrantes(int $count): void
     {
-        $clave = "entrantes_vistos.{$this->de}";
-        $antes = session($clave);
-        session([$clave => $count]);
-
-        if ($antes === null || $count <= $antes) {
+        $nuevas = $this->nuevasDesdeLaUltimaVez($this->de, $count);
+        if ($nuevas === 0) {
             return;
         }
 
-        $nuevas = $count - $antes;
         $resoluciones = $this->de === 'resoluciones';
         $this->dispatch('toast',
             type: 'aviso',
@@ -63,5 +59,35 @@ class EntrantesBadge extends Component
             accion: $resoluciones ? 'Ver bandeja' : 'Ver entrantes',
             timer: 9000,
         );
+    }
+
+    private function avisarRechazadas(int $count): void
+    {
+        $nuevas = $this->nuevasDesdeLaUltimaVez('rechazadas', $count);
+        if ($nuevas === 0) {
+            return;
+        }
+
+        $this->dispatch('toast',
+            type: 'warning',
+            titulo: $nuevas === 1 ? 'Te rechazaron una resolución' : "Te rechazaron {$nuevas} resoluciones",
+            message: 'Mirá el motivo en tu bandeja: corregila y reenviala.',
+            url: route('resoluciones.bandeja', ['tab' => 'rechazadas']),
+            accion: 'Ver rechazadas',
+            timer: 12000,
+        );
+    }
+
+    /**
+     * Compara con lo último que vio en esta sesión (sobrevive a la navegación entre pantallas) y devuelve cuántas
+     * hay de más. La primera vez solo se anota, para no avisar al entrar de lo que ya estaba.
+     */
+    private function nuevasDesdeLaUltimaVez(string $clave, int $count): int
+    {
+        $clave = "entrantes_vistos.{$clave}";
+        $antes = session($clave);
+        session([$clave => $count]);
+
+        return $antes === null || $count <= $antes ? 0 : $count - $antes;
     }
 }

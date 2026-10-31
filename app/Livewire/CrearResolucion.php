@@ -11,6 +11,7 @@ use App\Services\Resoluciones\Documento;
 use App\Services\Resoluciones\LectorDocumento;
 use App\Services\Resoluciones\Numeracion;
 use App\Services\Resoluciones\Tipos;
+use App\Services\Resoluciones\Versiones;
 use App\Traits\AuthorizesOficina;
 use App\Traits\NotificaUi;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,14 @@ class CrearResolucion extends Component
     /** Id de la resolución a copiar ("Usar como base" en la lista); se usa solo al abrir la pantalla. */
     #[Url]
     public ?int $base = null;
+
+    /** Id de la resolución a corregir ("Corregir documento", p. ej. tras un rechazo); se usa solo al abrir. */
+    #[Url]
+    public ?int $corregir = null;
+
+    /** La resolución que se está corrigiendo: al guardar se actualiza (con su versión anterior) en vez de crear otra. */
+    #[Locked]
+    public ?int $corrigiendoId = null;
 
     public string $modo = ''; // 'plantilla' (datos editados en el documento) o 'personalizado' (editor libre)
 
@@ -87,6 +96,11 @@ class CrearResolucion extends Component
             $this->base = null;
         }
 
+        if ($this->corregir) {
+            $this->cargarCorreccion($this->corregir);
+            $this->corregir = null;
+        }
+
         // Viene de "Autocompletar": precarga los datos del documento y abre el formulario.
         $sugerida = session('sugerencia_resolucion');
         if (is_array($sugerida) && ($sugerida['tipo'] ?? null) === $tipo) {
@@ -118,6 +132,44 @@ class CrearResolucion extends Component
         $this->articulosQuitados = array_map('intval', $guardados['articulos_quitados'] ?? []);
         $this->modo = 'plantilla';
         $this->toast('info', 'Copié los datos de la resolución '.($base->numero_resolucion ?: 'sin número').'. Revisalos y cambiá lo que corresponda.', 8000);
+    }
+
+    /**
+     * "Corregir documento": abre la resolución guardada para editarla, con su número y su fecha. Solo la oficina
+     * que la creó y mientras ninguna otra oficina la tenga (Versiones::modificar lo vuelve a comprobar al guardar).
+     */
+    private function cargarCorreccion(int $id): void
+    {
+        $resolucion = Resolucion::findOrFail($id);
+        $this->autorizarResolucion($resolucion, 'resolucion_editar');
+        abort_unless($resolucion->tipo === $this->tipo && Versiones::documentoCorregible($resolucion), 404);
+
+        if ($resolucion->paseActivo()) {
+            $this->toast('error', 'Está enviada a otra oficina: no se puede corregir hasta que la rechacen o se cancele el pase.', 6000);
+
+            return;
+        }
+
+        $this->corrigiendoId = $resolucion->id;
+
+        /** @var array{campos?: array<string, mixed>, articulos_quitados?: list<int>} $guardados */
+        $guardados = $resolucion->datos;
+        if ($resolucion->esPlantillaCompleta()) {
+            foreach ($guardados['campos'] as $campo => $valor) {
+                if (array_key_exists($campo, $this->datos)) {
+                    $this->datos[$campo] = $valor;
+                }
+            }
+            $this->articulosQuitados = array_map('intval', $guardados['articulos_quitados'] ?? []);
+            $this->modo = 'plantilla';
+        } else {
+            $this->plantilla = Documento::rutasRelativas((string) $resolucion->plantilla);
+            $this->modo = 'personalizado';
+        }
+
+        $this->datos['num_exp'] = (string) $resolucion->numero_exp;
+        $this->datos['num_res'] = (string) $resolucion->numero_resolucion;
+        $this->datos['fecha_res'] = (string) $resolucion->fecha;
     }
 
     public function usarPlantilla(): void
@@ -187,6 +239,7 @@ class CrearResolucion extends Component
                 fecha: $this->datos['fecha_res'],
                 codBarrio: $this->datos['manzana'] ?? null,
                 codCasa: $this->datos['lote'] ?? null,
+                barrio: $this->datos['nombre_barrio'] ?? null,
                 plantilla: Documento::html($this->tipo, $this->datos, $this->articulosQuitados),
                 tipo: $this->tipo,
                 datos: ['campos' => $this->datos, 'articulos_quitados' => $this->articulosQuitados],
@@ -201,7 +254,7 @@ class CrearResolucion extends Component
         $this->resolucionGuardadaId = $resolucion->id;
         // La lista lo muestra con el enlace para imprimir (por si el navegador bloqueó la pestaña nueva).
         session()->put('resolucion_guardada', ['id' => $resolucion->id, 'numero_exp' => $resolucion->numero_exp]);
-        $this->toast('success', 'Resolución guardada. Abriendo el PDF…', 4000);
+        $this->toast('success', $this->corrigiendoId ? 'Resolución corregida (quedó la versión anterior). Abriendo el PDF…' : 'Resolución guardada. Abriendo el PDF…', 4000);
 
         return route('resoluciones.imprimir', $resolucion);
     }
@@ -216,6 +269,7 @@ class CrearResolucion extends Component
         string $fecha,
         ?string $codBarrio,
         ?string $codCasa,
+        ?string $barrio,
         string $plantilla,
         ?string $tipo = null,
         ?array $datos = null,
@@ -229,46 +283,39 @@ class CrearResolucion extends Component
         }
 
         $rutasGuardadas = [];
+        $atributos = [
+            'numero_exp' => $numeroExp,
+            'numero_resolucion' => $numeroResolucion !== null && trim($numeroResolucion) !== '' ? trim($numeroResolucion) : null,
+            'fecha' => $fecha,
+            // Vivienda (manzana, lote y barrio) como texto: hay manzanas y lotes con letra ("B", "6A").
+            // Los tipos que no la usan llegan como '' y se guardan null.
+            'cod_barrio' => self::textoONull($codBarrio),
+            'cod_casa' => self::textoONull($codCasa),
+            'barrio' => self::textoONull($barrio),
+            // Sanitizado antes de guardar: en modo personalizado 'plantilla' es HTML editado a mano
+            // en el navegador y podría contener HTML/JS malicioso si se muestra a otros usuarios.
+            'plantilla' => Purifier::clean($plantilla, $purificador),
+            'tipo' => $tipo,
+            'datos' => $datos,
+        ];
 
         try {
-            $resolucion = DB::transaction(function () use ($oficinaId, $numeroExp, $numeroResolucion, $fecha, $codBarrio, $codCasa, $plantilla, $tipo, $datos, $purificador, &$rutasGuardadas) {
-                $resolucion = Resolucion::create([
-                    'oficina_id' => $oficinaId,
-                    'numero_exp' => $numeroExp,
-                    'numero_resolucion' => $numeroResolucion !== null && trim($numeroResolucion) !== '' ? trim($numeroResolucion) : null,
-                    'fecha' => $fecha,
-                    // cod_barrio/cod_casa son integer: los tipos que no usan manzana/lote llegan como '' y
-                    // las manzanas o lotes con letra ("B", "6A") no entran: en MySQL estricto romperían el insert.
-                    'cod_barrio' => ctype_digit((string) $codBarrio) ? $codBarrio : null,
-                    'cod_casa' => ctype_digit((string) $codCasa) ? $codCasa : null,
-                    // Sanitizado antes de guardar: en modo personalizado 'plantilla' es HTML editado a mano
-                    // en el navegador y podría contener HTML/JS malicioso si se muestra a otros usuarios.
-                    'plantilla' => Purifier::clean($plantilla, $purificador),
-                    'tipo' => $tipo,
-                    'datos' => $datos,
-                ]);
+            if ($this->corrigiendoId) {
+                // Corrección: se actualiza la misma (conserva oficina, pases y adjuntos) y queda la versión anterior.
+                $resolucion = Resolucion::findOrFail($this->corrigiendoId);
+                $this->autorizarResolucion($resolucion, 'resolucion_editar');
+                Versiones::modificar($resolucion, auth()->user(), function (Resolucion $resolucion) use ($atributos, &$rutasGuardadas) {
+                    $resolucion->update($atributos);
+                    $this->guardarAdjuntos($resolucion, $rutasGuardadas);
+                });
+            } else {
+                $resolucion = DB::transaction(function () use ($oficinaId, $atributos, &$rutasGuardadas) {
+                    $resolucion = Resolucion::create(['oficina_id' => $oficinaId] + $atributos);
+                    $this->guardarAdjuntos($resolucion, $rutasGuardadas);
 
-                foreach ($this->archivosPDF as $archivo) {
-                    // Nombre generado a partir de la extensión, no del nombre original del
-                    // cliente (ver updatedTempArchivos(): mismo riesgo de path traversal).
-                    // Disco privado ('local'): los PDFs tienen DNI y datos personales; se
-                    // sirven solo por la ruta autorizada 'resoluciones.archivo'.
-                    $nombreArchivo = uniqid('resolucion_').'.'.$archivo->getClientOriginalExtension();
-                    $ruta = $archivo->storeAs('resoluciones', $nombreArchivo, 'local');
-                    $rutasGuardadas[] = $ruta;
-
-                    ResolucionArchivo::create([
-                        'resolucion_id' => $resolucion->id,
-                        'nombre_original' => $archivo->getClientOriginalName(),
-                        'nombre_archivo' => $nombreArchivo,
-                        'ruta' => $ruta,
-                        'tipo' => $archivo->getMimeType(),
-                        'tamano' => $archivo->getSize(),
-                    ]);
-                }
-
-                return $resolucion;
-            });
+                    return $resolucion;
+                });
+            }
         } catch (\Throwable $e) {
             // La transacción deshace la base, pero no los archivos ya copiados.
             Storage::disk('local')->delete($rutasGuardadas);
@@ -279,6 +326,29 @@ class CrearResolucion extends Component
         $this->limpiarArchivosTemporales();
 
         return $resolucion;
+    }
+
+    /** @param  array<int, mixed>  $rutasGuardadas  se van anotando para borrarlas si falla el guardado */
+    private function guardarAdjuntos(Resolucion $resolucion, array &$rutasGuardadas): void
+    {
+        foreach ($this->archivosPDF as $archivo) {
+            // Nombre generado a partir de la extensión, no del nombre original del
+            // cliente (ver updatedTempArchivos(): mismo riesgo de path traversal).
+            // Disco privado ('local'): los PDFs tienen DNI y datos personales; se
+            // sirven solo por la ruta autorizada 'resoluciones.archivo'.
+            $nombreArchivo = uniqid('resolucion_').'.'.$archivo->getClientOriginalExtension();
+            $ruta = $archivo->storeAs('resoluciones', $nombreArchivo, 'local');
+            $rutasGuardadas[] = $ruta;
+
+            ResolucionArchivo::create([
+                'resolucion_id' => $resolucion->id,
+                'nombre_original' => $archivo->getClientOriginalName(),
+                'nombre_archivo' => $nombreArchivo,
+                'ruta' => $ruta,
+                'tipo' => $archivo->getMimeType(),
+                'tamano' => $archivo->getSize(),
+            ]);
+        }
     }
 
     private function limpiarArchivosTemporales(): void
@@ -441,7 +511,7 @@ class CrearResolucion extends Component
 
         $this->validarConAviso([
             'datos.num_exp' => ['required', 'string', 'max:50', $this->reglaExpedienteExiste()],
-            'datos.num_res' => ['nullable', 'string', 'max:50', Numeracion::regla(fecha: ($this->datos['fecha_res'] ?? '') ?: now()->toDateString())],
+            'datos.num_res' => ['nullable', 'string', 'max:50', $this->reglaNumero(($this->datos['fecha_res'] ?? '') ?: now()->toDateString())],
             'plantilla' => [
                 'required',
                 function (string $atributo, mixed $valor, \Closure $fallar) {
@@ -471,6 +541,7 @@ class CrearResolucion extends Component
                 fecha: ($this->datos['fecha_res'] ?? '') ?: now()->toDateString(),
                 codBarrio: $this->datos['manzana'] ?? null,
                 codCasa: $this->datos['lote'] ?? null,
+                barrio: $this->datos['nombre_barrio'] ?? null,
                 plantilla: $conDiseno ? Documento::rutasRelativas($this->plantilla) : $this->plantilla,
                 tipo: $conDiseno ? $this->tipo : null,
                 datos: $conDiseno ? ['personalizado' => true] : null,
@@ -484,7 +555,7 @@ class CrearResolucion extends Component
 
         $this->resolucionGuardadaId = $resolucion->id;
         session()->put('resolucion_guardada', ['id' => $resolucion->id, 'numero_exp' => $resolucion->numero_exp]);
-        $this->toast('success', 'Resolución guardada. Abriendo el PDF…', 4000);
+        $this->toast('success', $this->corrigiendoId ? 'Resolución corregida (quedó la versión anterior). Abriendo el PDF…' : 'Resolución guardada. Abriendo el PDF…', 4000);
         // Vuelve al selector: evita guardar la misma resolución dos veces con otro clic.
         $this->plantilla = '';
         $this->modo = '';
@@ -655,9 +726,17 @@ class CrearResolucion extends Component
     {
         $reglas = Tipos::reglas($this->tipo, $this->reglaExpedienteExiste());
         // Número nuevo: formato nnnnnnn/aaaa, lo pone la oficina que numera y no se repite.
-        $reglas['datos.num_res'] = ['nullable', 'string', 'max:50', Numeracion::regla(fecha: $this->datos['fecha_res'] ?? null)];
+        $reglas['datos.num_res'] = ['nullable', 'string', 'max:50', $this->reglaNumero($this->datos['fecha_res'] ?? null)];
 
         return $reglas;
+    }
+
+    /** Al corregir, su propio número no cuenta como repetido (y si no cambió, no se vuelve a validar). */
+    private function reglaNumero(?string $fecha): \Closure
+    {
+        $original = $this->corrigiendoId ? Resolucion::find($this->corrigiendoId) : null;
+
+        return Numeracion::regla($original?->id, $original?->numero_resolucion, $fecha, $original ? (string) $original->fecha : null);
     }
 
     /** El siguiente número de resolución del año de la fecha de la resolución, para sugerirlo en el editor. */
@@ -672,6 +751,13 @@ class CrearResolucion extends Component
     public function puedeNumerar(): bool
     {
         return Numeracion::puedeNumerar(auth()->user());
+    }
+
+    private static function textoONull(?string $texto): ?string
+    {
+        $texto = trim((string) $texto);
+
+        return $texto === '' ? null : $texto;
     }
 
     protected function messages(): array

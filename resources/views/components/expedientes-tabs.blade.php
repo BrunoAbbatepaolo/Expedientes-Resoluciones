@@ -8,6 +8,10 @@
         'ingresos' => ['label' => 'Ingresos a oficina', 'ruta' => route('expedientes.ipv.ingresos'), 'detalle' => 'Qué entró a una oficina en un período'],
         'pases' => ['label' => 'Pases emitidos', 'ruta' => route('expedientes.ipv.pases'), 'detalle' => 'Qué salió de una oficina y a dónde'],
     ];
+    // Los informes piden además el permiso de listados.
+    if (! auth()->user()?->puedeVerListados()) {
+        unset($tabs['ingresos'], $tabs['pases']);
+    }
 @endphp
 
 <nav class="flex gap-1 rounded-xl border border-ipv-blue/15 bg-white/50 p-1 dark:border-white/10 dark:bg-white/[0.04]"

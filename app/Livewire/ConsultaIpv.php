@@ -34,6 +34,10 @@ class ConsultaIpv extends Component
     #[Url(except: '')]
     public string $hasta = '';
 
+    /** "oficinas" cuando se llega desde el directorio de Oficinas: sin pestañas y con link para volver. */
+    #[Url(except: '')]
+    public string $origen = '';
+
     public function mount(): void
     {
         $this->autorizarPermiso('expediente_ver');
@@ -41,7 +45,7 @@ class ConsultaIpv extends Component
 
     public function placeholder(): View
     {
-        return view('livewire.consulta-ipv-placeholder');
+        return view('livewire.consulta-ipv-placeholder', ['desdeOficinas' => request()->query('origen') === 'oficinas']);
     }
 
     public function updated(string $propiedad): void
@@ -76,6 +80,6 @@ class ConsultaIpv extends Component
             $error = true;
         }
 
-        return view('livewire.consulta-ipv', compact('expedientes', 'oficinas', 'error'));
+        return view('livewire.consulta-ipv', compact('expedientes', 'oficinas', 'error') + ['desdeOficinas' => $this->origen === 'oficinas']);
     }
 }

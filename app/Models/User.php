@@ -67,6 +67,12 @@ class User extends Authenticatable
         return $this->permisosCargados()->contains('nombre', $permiso);
     }
 
+    /** Informes "Ingresos a oficina" y "Pases emitidos": ver expedientes y además el permiso de listados. */
+    public function puedeVerListados(): bool
+    {
+        return $this->permiso('expediente_ver') && $this->permiso('exportar_listados');
+    }
+
     /**
      * Devuelve la oficina asignada desde el permiso 'oficina_asignada'.
      */
@@ -112,6 +118,32 @@ class User extends Authenticatable
         $oficinaId = $this->permiso('resolucion_ver') ? $this->oficinaIdPara('resolucion_ver') : null;
 
         return $oficinaId ? ResolucionPase::query()->entrantesDe($oficinaId)->count() : 0;
+    }
+
+    /** Resoluciones que mi oficina envió y le rechazaron (Bandeja → Rechazadas), hasta que las reenvíe. */
+    public function resolucionesRechazadasCount(): int
+    {
+        return $this->resolucionesPorAtender()['rechazadas'];
+    }
+
+    /**
+     * Entrantes y rechazadas de la bandeja de mi oficina en una sola consulta (el menú lo pide en cada pantalla).
+     *
+     * @return array{entrantes: int, rechazadas: int}
+     */
+    public function resolucionesPorAtender(): array
+    {
+        $oficinaId = $this->permiso('resolucion_ver') ? $this->oficinaIdPara('resolucion_ver') : null;
+        if (! $oficinaId) {
+            return ['entrantes' => 0, 'rechazadas' => 0];
+        }
+
+        $fila = ResolucionPase::query()->getQuery()->newQuery()
+            ->selectSub(ResolucionPase::query()->entrantesDe($oficinaId)->selectRaw('count(*)'), 'entrantes')
+            ->selectSub(ResolucionPase::query()->rechazadasDe($oficinaId)->selectRaw('count(*)'), 'rechazadas')
+            ->first();
+
+        return ['entrantes' => (int) ($fila->entrantes ?? 0), 'rechazadas' => (int) ($fila->rechazadas ?? 0)];
     }
 
     /**

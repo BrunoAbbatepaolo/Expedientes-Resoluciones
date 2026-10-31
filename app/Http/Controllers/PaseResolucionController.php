@@ -28,7 +28,7 @@ class PaseResolucionController extends Controller
         $this->autorizarResolucion($resolucion, 'resolucion_ver');
 
         $usuario = auth()->user();
-        $oficinaId = $usuario->oficinaIdPara('resolucion_editar');
+        $oficinaId = CircuitoPases::oficinaReceptoraDe($usuario);
         $pase = $oficinaId ? ResolucionPase::query()->where('resolucion_id', $resolucion->id)->porAtenderDe($oficinaId)->latest('id')->first() : null;
 
         $volver = redirect()->route('resoluciones.imprimir', $resolucion);

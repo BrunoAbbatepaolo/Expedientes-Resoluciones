@@ -3,7 +3,6 @@
 namespace App\Livewire;
 
 use App\Services\ExpedientesIpv;
-use App\Traits\AuthorizesOficina;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Title;
@@ -18,7 +17,6 @@ use Livewire\WithPagination;
 #[Title('Pases emitidos')]
 class PasesEmitidos extends Component
 {
-    use AuthorizesOficina;
     use WithPagination;
 
     #[Url(as: 'origen', except: null)]
@@ -32,7 +30,7 @@ class PasesEmitidos extends Component
 
     public function mount(): void
     {
-        $this->autorizarPermiso('expediente_ver');
+        abort_unless((bool) auth()->user()?->puedeVerListados(), 403);
 
         if ($this->desde === '' && $this->hasta === '') {
             $this->desde = now()->startOfMonth()->toDateString();
@@ -49,7 +47,7 @@ class PasesEmitidos extends Component
 
     public function render(ExpedientesIpv $ipv): View
     {
-        $this->autorizarPermiso('expediente_ver');
+        abort_unless((bool) auth()->user()?->puedeVerListados(), 403);
 
         $oficinas = collect();
         $filas = null;
