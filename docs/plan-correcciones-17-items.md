@@ -28,6 +28,15 @@ Hecho el 2026-10-29 (segunda tanda):
   - 3 y 17 (cargas) detrás de SIREX_RRHH_JUSTIFICACIONES=false; las reglas de tardanzas y de egreso aplican siempre.
   - 11: RRHH con niveles Ver/Editar + extra "Imprimir y reportes" (`rrhh_imprimir`). Migración `2026_10_31_100000`
     se lo da a quien tiene `rrhh_ver` (correr ANTES de desplegar o RRHH pierde Reportes).
+- 2 (2026-11-01, rama `feature/multi-oficina`): membresías = filas `oficina_asignada` (la más vieja es la principal);
+  permisos con `oficina_id` = solo en esa oficina, null = en todas (`User::permiso()`). Oficina activa en sesión
+  (`oficina_activa`, validada contra las membresías; solo para el usuario logueado). Selector "Trabajando en" en el menú
+  (POST `oficina.activa`, auditado). Usuarios: agregar/quitar oficinas; permisos con "Aplica a" (por oficina solo
+  expediente_*, resolucion_*, exportar_listados). Migración `2026_11_01_100000` normaliza filas viejas y cambia el índice único.
+- Expedientes IPV: barra compacta (búsqueda + botones Oficina/Fecha con paneles) y chips de filtros activos.
+- Errores: componente `x-pagina-error` (403/404/419/429) y `errors/minimo` sin layout ni base (500/503). 419 de Livewire con cartel propio.
+- Rendimiento: `inasistencias` (352 mil filas) y `ausencias` de mitiv sin índice → cada consulta ~70 ms (seq scan).
+  Recomendado (lo decide quien administra mitiv): índices (empleado_id, fecha) y (empleado_id, desde).
 - Demo: migraciones corridas (respaldo `~/sirex-demo/main.sqlite.bak-2026-10-29`). Producción: falta `php artisan migrate`.
 
 Decisiones del 2026-10-29:

@@ -68,6 +68,23 @@ window.mostrarToast = mostrarToast
 
 document.addEventListener('livewire:init', () => {
     Livewire.on('toast', (datos) => mostrarToast(datos))
+
+    // Sesión vencida (419) en una acción de Livewire: en vez del confirm() en inglés de Livewire, el cartel propio.
+    let avisado = false
+    Livewire.interceptRequest(({ onError }) => {
+        onError(({ response, preventDefault }) => {
+            if (response.status !== 419) return
+            preventDefault()
+            if (avisado) return
+            avisado = true
+            window.confirmar({
+                titulo: 'Tu sesión venció',
+                texto: 'Pasó mucho tiempo sin actividad. Volvé a cargar la página; lo que no llegaste a guardar hay que cargarlo otra vez.',
+                boton: 'Volver a cargar',
+                cancelar: 'Ahora no',
+            }).then((ok) => { avisado = false; if (ok) window.location.reload() })
+        })
+    })
 })
 
 // Luz que sigue al mouse sobre las tarjetas (.sirex-glass-card). Un solo listener
