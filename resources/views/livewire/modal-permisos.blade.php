@@ -30,6 +30,22 @@
             </button>
         </div>
 
+        {{-- Multi-oficina: a qué oficina se aplican los permisos que se editan. --}}
+        @if (count($oficinasSeleccionado) > 1)
+            <div class="px-6 pb-3">
+                <label for="alcance-permisos" class="sirex-etiqueta">Aplica a</label>
+                <select id="alcance-permisos" wire:model.live="alcancePermisos" class="sirex-campo">
+                    <option value="">Todas sus oficinas</option>
+                    @foreach ($oficinasSeleccionado as $idOficina => $nombreOficina)
+                        <option value="{{ $idOficina }}">Solo {{ $nombreOficina }}</option>
+                    @endforeach
+                </select>
+                <p class="sirex-ayuda mt-1" x-show="enUnaOficina" x-cloak>
+                    Se suman a los que tiene en todas sus oficinas (tildados y bloqueados). RRHH, Usuarios y Administración valen siempre en todas.
+                </p>
+            </div>
+        @endif
+
         {{-- Plantillas de rol: un clic y queda armado --}}
         <div class="px-6 pb-2">
             <div class="mb-1.5 flex items-center justify-between">

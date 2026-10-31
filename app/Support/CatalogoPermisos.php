@@ -210,9 +210,21 @@ final class CatalogoPermisos
     }
 
     /** Lo que necesita la pantalla en el navegador. */
+    /**
+     * Permisos que se pueden dar para una sola oficina (multi-oficina: ej. editar expedientes en su oficina y solo
+     * verlos en el archivo). El resto (RRHH, usuarios, administración) vale para todas sus oficinas.
+     *
+     * @return list<string>
+     */
+    public static function porOficina(): array
+    {
+        return ['expediente_ver', 'expediente_editar', 'resolucion_ver', 'resolucion_editar', 'exportar_listados'];
+    }
+
     public static function paraPantalla(): array
     {
         return [
+            'porOficina' => self::porOficina(),
             'modulos' => self::modulos(),
             'dependencias' => self::dependencias(),
             'roles' => self::roles(),

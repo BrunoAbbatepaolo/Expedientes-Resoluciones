@@ -296,8 +296,8 @@
                         </svg>
                     </div>
                     <div>
-                        <h3 id="titulo-asignar-oficina" class="sirex-modal-titulo">Asignar oficina</h3>
-                        <p class="sirex-modal-subtitulo">Elegí la oficina del usuario.</p>
+                        <h3 id="titulo-asignar-oficina" class="sirex-modal-titulo">Oficinas del usuario</h3>
+                        <p class="sirex-modal-subtitulo">La principal y, si trabaja en más de una, las demás.</p>
                     </div>
                     <button type="button" @click="showOficina = false" class="sirex-modal-cerrar" aria-label="Cerrar">
                         <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6l12 12" /></svg>
@@ -306,7 +306,7 @@
 
                 <div class="sirex-modal-cuerpo">
                     <div>
-                        <label for="oficina_id" class="sirex-etiqueta">Oficina</label>
+                        <label for="oficina_id" class="sirex-etiqueta">Oficina principal</label>
                         <select id="oficina_id" wire:model="oficina_id" class="sirex-campo">
                             <option value="">Seleccione oficina…</option>
                             @foreach ($oficinas as $ofi)
@@ -314,6 +314,39 @@
                             @endforeach
                         </select>
                         @error('oficina_id') <p class="sirex-error">{{ $message }}</p> @enderror
+                    </div>
+
+                    @if (count($oficinasUsuario) > 1)
+                        <div class="mt-4">
+                            <p class="sirex-etiqueta">Todas sus oficinas</p>
+                            <ul class="divide-y divide-ipv-blue/10 rounded-lg border border-ipv-blue/15 text-sm dark:divide-white/10 dark:border-white/10">
+                                @foreach ($oficinasUsuario as $o)
+                                    <li wire:key="ofu-{{ $o['id'] }}" class="flex items-center justify-between gap-2 px-3 py-2">
+                                        <span class="truncate text-ipv-ink dark:text-ipv-ink-dark">{{ $o['nombre'] }}@if ($o['principal']) <span class="text-xs font-semibold text-ipv-blue dark:text-ipv-blue-light">· principal</span>@endif</span>
+                                        <button type="button" wire:click="quitarOficinaDe({{ $o['id'] }})"
+                                            data-confirmar="¿Quitar {{ $o['nombre'] }}?" data-confirmar-texto="También se quitan los permisos propios de esa oficina." data-confirmar-boton="Quitar" data-confirmar-tono="peligro"
+                                            class="shrink-0 text-xs font-semibold text-ipv-magenta hover:underline dark:text-ipv-magenta-light">Quitar</button>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    <div class="mt-4">
+                        <label for="oficina_extra" class="sirex-etiqueta">Agregar otra oficina</label>
+                        <div class="flex gap-2">
+                            <select id="oficina_extra" wire:model="oficinaExtra" class="sirex-campo">
+                                <option value="">Ej.: el archivo de su oficina…</option>
+                                @foreach ($oficinas as $ofi)
+                                    @unless (collect($oficinasUsuario)->contains('id', $ofi['id']))
+                                        <option value="{{ $ofi['id'] }}">{{ $ofi['nombre'] }}</option>
+                                    @endunless
+                                @endforeach
+                            </select>
+                            <button type="button" wire:click="agregarOficinaExtra" class="sirex-boton sirex-boton-secundario shrink-0">Agregar</button>
+                        </div>
+                        @error('oficinaExtra') <p class="sirex-error">{{ $message }}</p> @enderror
+                        <p class="sirex-ayuda mt-1">Con más de una oficina, el usuario elige desde cuál trabaja en el menú; lo que puede hacer en cada oficina se ajusta en sus accesos.</p>
                     </div>
                 </div>
 
