@@ -56,10 +56,17 @@ class Permiso extends Model
             return static::query()->create(['user_id' => $userId, 'nombre' => 'oficina_asignada', 'oficina_id' => $oficinaId]);
         }
 
-        // Si ya pertenecía a esa oficina como secundaria, esa fila sobra (queda una sola membresía por oficina).
-        static::query()->where('user_id', $userId)->where('nombre', 'oficina_asignada')->where('oficina_id', $oficinaId)
-            ->whereKeyNot($principal->id)->delete();
-        $principal->update(['oficina_id' => $oficinaId]);
+        // Si ya pertenecía a esa oficina como secundaria, se intercambian: la vieja principal queda como secundaria.
+        // La secundaria pasa por null para no chocar con el índice único (user_id, nombre, oficina_id).
+        $secundaria = static::query()->where('user_id', $userId)->where('nombre', 'oficina_asignada')->where('oficina_id', $oficinaId)
+            ->whereKeyNot($principal->id)->first();
+        $anterior = $principal->oficina_id;
+
+        static::query()->getConnection()->transaction(function () use ($principal, $secundaria, $oficinaId, $anterior) {
+            $secundaria?->update(['oficina_id' => null]);
+            $principal->update(['oficina_id' => $oficinaId]);
+            $secundaria?->update(['oficina_id' => $anterior]);
+        });
 
         return $principal;
     }

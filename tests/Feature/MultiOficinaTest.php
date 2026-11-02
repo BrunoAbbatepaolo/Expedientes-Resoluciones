@@ -108,6 +108,41 @@ test('Usuarios: se agregan y quitan oficinas, la lista las muestra todas y los p
         ->and(Permiso::where('user_id', $beto->id)->where('nombre', 'expediente_editar')->exists())->toBeFalse();
 });
 
+test('Usuarios: elegir como principal una de sus otras oficinas las intercambia sin perder ninguna', function () {
+    $admin = User::factory()->create();
+    Permiso::setOficinaAsignada($admin->id, $this->otra->id);
+    foreach (['lista_usuario_ver', 'lista_usuario_editar'] as $p) {
+        Permiso::create(['user_id' => $admin->id, 'nombre' => $p]);
+    }
+
+    Livewire::actingAs($admin)->test(ListaUsuario::class)
+        ->call('editarOficina', $this->ana->id)
+        ->set('oficina_id', $this->archivo->id)
+        ->assertSee('Al guardar se intercambian: MESA DE ENTRADAS queda como otra de sus oficinas.')
+        ->call('guardarOficina');
+
+    expect($this->ana->fresh()->oficinasIds())->toBe([$this->archivo->id, $this->mesa->id])
+        ->and(Permiso::where('user_id', $this->ana->id)->where('nombre', 'expediente_editar')->value('oficina_id'))->toBe($this->mesa->id);
+});
+
+test('Usuarios: la lista para agregar no ofrece la oficina elegida como principal', function () {
+    $admin = User::factory()->create();
+    Permiso::setOficinaAsignada($admin->id, $this->otra->id);
+    foreach (['lista_usuario_ver', 'lista_usuario_editar'] as $p) {
+        Permiso::create(['user_id' => $admin->id, 'nombre' => $p]);
+    }
+    $beto = User::factory()->create();
+    Permiso::setOficinaAsignada($beto->id, $this->mesa->id);
+
+    // La opción aparece en varios selectores de la página; al elegirla como principal sale solo de "agregar".
+    $opcion = '<option value="'.$this->otra->id.'">CONTADURIA</option>';
+    $lista = Livewire::actingAs($admin)->test(ListaUsuario::class)->call('editarOficina', $beto->id);
+    $antes = substr_count($lista->html(), $opcion);
+
+    $lista->set('oficina_id', $this->otra->id);
+    expect(substr_count($lista->html(), $opcion))->toBe($antes - 1);
+});
+
 test('la migración pasa a "todas sus oficinas" los permisos viejos con oficina y crea la membresía si faltaba', function () {
     $viejo = User::factory()->create();
     DB::connection('mysql_admin')->table('permisos')->insert([

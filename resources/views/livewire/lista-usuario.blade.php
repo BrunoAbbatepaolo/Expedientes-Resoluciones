@@ -307,13 +307,17 @@
                 <div class="sirex-modal-cuerpo">
                     <div>
                         <label for="oficina_id" class="sirex-etiqueta">Oficina principal</label>
-                        <select id="oficina_id" wire:model="oficina_id" class="sirex-campo">
+                        <select id="oficina_id" wire:model.live="oficina_id" class="sirex-campo">
                             <option value="">Seleccione oficina…</option>
                             @foreach ($oficinas as $ofi)
                                 <option value="{{ $ofi['id'] }}">{{ $ofi['nombre'] }}</option>
                             @endforeach
                         </select>
                         @error('oficina_id') <p class="sirex-error">{{ $message }}</p> @enderror
+                        @php($actual = $oficinasUsuario[0] ?? null)
+                        @if ($actual && $oficina_id && (int) $oficina_id !== $actual['id'] && collect($oficinasUsuario)->contains('id', (int) $oficina_id))
+                            <p class="sirex-ayuda mt-1">Al guardar se intercambian: {{ $actual['nombre'] }} queda como otra de sus oficinas.</p>
+                        @endif
                     </div>
 
                     @if (count($oficinasUsuario) > 1)
@@ -338,7 +342,7 @@
                             <select id="oficina_extra" wire:model="oficinaExtra" class="sirex-campo">
                                 <option value="">Ej.: el archivo de su oficina…</option>
                                 @foreach ($oficinas as $ofi)
-                                    @unless (collect($oficinasUsuario)->contains('id', $ofi['id']))
+                                    @unless (collect($oficinasUsuario)->contains('id', $ofi['id']) || (int) $oficina_id === (int) $ofi['id'])
                                         <option value="{{ $ofi['id'] }}">{{ $ofi['nombre'] }}</option>
                                     @endunless
                                 @endforeach
