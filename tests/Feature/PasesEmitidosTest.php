@@ -37,6 +37,26 @@ test('lista los pases que salieron de la oficina, con destino, y no cuenta el al
     expect($this->servicio->pasesEmitidos(null, '2026-09-01', '2026-09-30')['filas'])->toHaveCount(2);
 });
 
+test('el origen es la oficina del pase anterior por fecha, aunque los pases se hayan cargado fuera de orden', function () {
+    // Caso real (5191/440-2026): un pase se cargó después con fecha atrasada. Por fecha el recorrido es
+    // MESA (01/09) → CONTADURIA (05/09, cargado último) → LEGAL (12/09) → CONTADURIA (13/09).
+    // Por orden de carga el pase del 13/09 "venía" de CONTADURIA y no salía en la planilla de LEGAL.
+    $id = MitivFalso::expediente('5191/440-2026', 'GARCIA, ANA', [[$this->mesa, '2026-09-01 09:00'], [$this->legal, '2026-09-12 09:00'], [$this->conta, '2026-09-13 09:00']]);
+    DB::connection('pgsql_mitiv')->table('expediente_pases')->insert(
+        ['expediente_id' => $id, 'oficina_id' => $this->conta, 'fecha_hora' => '2026-09-05 09:00', 'habilitado' => true],
+    );
+
+    $deLegal = $this->servicio->pasesEmitidos($this->legal, '2026-09-01', '2026-09-30')['filas'];
+    expect($deLegal)->toHaveCount(1)
+        ->and($deLegal[0]->destino)->toBe('CONTADURIA')
+        ->and(substr((string) $deLegal[0]->fecha_hora, 0, 10))->toBe('2026-09-13');
+
+    expect($this->servicio->pasesEmitidos($this->mesa, '2026-09-01', '2026-09-30')['filas']->pluck('destino')->all())
+        ->toBe(['CONTADURIA'])
+        ->and($this->servicio->pasesEmitidos($this->conta, '2026-09-01', '2026-09-30')['filas']->pluck('destino')->all())
+        ->toBe(['DIRECCION AREA LEGAL']);
+});
+
 test('respeta el período, incluido el último día', function () {
     MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->mesa, '2026-08-01 09:00'], [$this->legal, '2026-09-30 23:30']]);
     MitivFalso::expediente('2/440-2026', 'LOPEZ, PEDRO', [[$this->mesa, '2026-08-01 09:00'], [$this->legal, '2026-08-15 09:00']]);

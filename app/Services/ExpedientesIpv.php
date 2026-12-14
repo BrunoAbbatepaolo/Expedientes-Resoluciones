@@ -483,14 +483,33 @@ class ExpedientesIpv
 
     /**
      * Pases que SALIERON de una oficina (o de todas) entre dos fechas: de dónde a dónde, quién y cuándo.
-     * Usa la vista `expediente_pases_origen` de mitivdb (origen = oficina del pase anterior del expediente);
-     * el alta del expediente no cuenta porque no tiene origen.
+     * Origen = oficina del pase habilitado anterior por fecha y hora (como la ficha). No se usa la vista
+     * `expediente_pases_origen` de mitivdb porque ordena por id: un pase cargado tarde con fecha atrasada
+     * le cambiaba el origen al siguiente y el pase no salía en la planilla de la oficina que lo emitió.
+     * El alta del expediente no cuenta porque no tiene origen.
      *
      * @return array{filas: Collection<int, \stdClass>, truncado: bool}
      */
     public function pasesEmitidos(?int $origenId, string $desde, string $hasta): array
     {
-        $filas = $this->db()->table('expediente_pases_origen as p')
+        $origen = $this->db()->table('expediente_pases as pa')
+            ->select('pa.oficina_id')
+            ->whereColumn('pa.expediente_id', 'pr.expediente_id')
+            ->where('pa.habilitado', true)
+            ->where(function ($w) {
+                $w->whereColumn('pa.fecha_hora', '<', 'pr.fecha_hora')
+                    ->orWhere(fn ($x) => $x->whereColumn('pa.fecha_hora', 'pr.fecha_hora')->whereColumn('pa.id', '<', 'pr.id'));
+            })
+            ->orderByDesc('pa.fecha_hora')->orderByDesc('pa.id')
+            ->limit(1);
+
+        $pasesConOrigen = $this->db()->table('expediente_pases as pr')
+            ->select('pr.id', 'pr.expediente_id', 'pr.oficina_id', 'pr.empleado_id', 'pr.fecha_hora', 'pr.observacion', 'pr.habilitado')
+            ->selectSub($origen, 'origen_id')
+            ->where('pr.habilitado', true)
+            ->whereBetween('pr.fecha_hora', [$desde.' 00:00:00', $hasta.' 23:59:59']);
+
+        $filas = $this->db()->query()->fromSub($pasesConOrigen, 'p')
             ->join('expedientes as e', 'e.id', '=', 'p.expediente_id')
             ->join('causantes as c', 'c.id', '=', 'e.causante_id')
             ->join('expediente_oficinas as o', 'o.id', '=', 'p.origen_id')
