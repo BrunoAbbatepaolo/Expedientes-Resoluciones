@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Oficina;
 use App\Services\ExpedientesIpv;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -32,9 +33,10 @@ class PasesEmitidos extends Component
     {
         abort_unless((bool) auth()->user()?->puedeVerListados(), 403);
 
+        // Sin filtros en la URL abre como la planilla del día: hoy y la oficina activa del usuario.
         if ($this->desde === '' && $this->hasta === '') {
-            $this->desde = now()->startOfMonth()->toDateString();
-            $this->hasta = now()->toDateString();
+            $this->desde = $this->hasta = now()->toDateString();
+            $this->origenId ??= Oficina::whereKey(auth()->user()->oficinaAsignadaId())->value('mitiv_oficina_id');
         }
     }
 

@@ -515,8 +515,9 @@ class ExpedientesIpv
             ->join('expediente_oficinas as o', 'o.id', '=', 'p.origen_id')
             ->leftJoin('expediente_oficinas as d', 'd.id', '=', 'p.oficina_id')
             ->leftJoin('empleados as em', 'em.id', '=', 'p.empleado_id')
+            ->leftJoin('oficinas as ar', 'ar.id', '=', 'em.oficina_id')
             ->select('e.id', 'e.numero', 'e.asunto', 'c.nombre as causante', 'p.fecha_hora', 'p.observacion',
-                'o.nombre as origen', 'd.nombre as destino', 'em.apellido', 'em.nombre as nombre_empleado')
+                'o.nombre as origen', 'd.nombre as destino', 'em.apellido', 'em.nombre as nombre_empleado', 'ar.nombre as area')
             ->where('p.habilitado', true)
             ->where('e.habilitado', true)
             ->when($origenId, fn ($q) => $q->where('p.origen_id', $origenId))

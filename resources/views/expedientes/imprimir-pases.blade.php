@@ -1,21 +1,33 @@
+{{-- Mismo formato que la planilla de mitiv: A4 apaisado, ordenada por destino, fecha y hora, con columna para la firma de quien recibe. --}}
 <x-documento titulo="Pases emitidos" tipo="Informe" orientacion="landscape"
-    :subtitulo="($origen ? 'Desde '.$origen->nombre : 'Todas las oficinas de origen').' · '.\Carbon\Carbon::parse($desde)->format('d/m/Y').' al '.\Carbon\Carbon::parse($hasta)->format('d/m/Y')">
-    <table>
-        <thead><tr><th>Fecha</th><th>Expediente</th><th>Causante</th><th>Origen</th><th>Destino</th><th>Lo pasó</th></tr></thead>
+    :subtitulo="($origen ? 'Oficina origen: '.$origen->nombre : 'Todas las oficinas de origen').' · '.($desde === $hasta ? \Carbon\Carbon::parse($desde)->format('d/m/Y') : \Carbon\Carbon::parse($desde)->format('d/m/Y').' al '.\Carbon\Carbon::parse($hasta)->format('d/m/Y'))">
+    <style>
+        .planilla td { vertical-align: top; }
+        .planilla tbody tr { height: 11mm; }
+        .planilla .firma { width: 30mm; }
+        .planilla .asunto { width: 26%; }
+        .planilla .nro { white-space: nowrap; }
+    </style>
+    <table class="planilla">
+        <thead><tr><th>Origen</th><th>Fecha</th><th>Hora</th><th>Nro. expediente</th><th class="asunto">Asunto</th><th>Destino</th><th>Realizado por</th><th>Área</th><th class="firma">Firma</th></tr></thead>
         <tbody>
-            @forelse ($filas as $f)
+            @forelse ($filas->sortBy(fn ($f) => [$f->destino ?? '', $f->fecha_hora])->values() as $f)
+                @php($momento = \Carbon\Carbon::parse($f->fecha_hora))
                 <tr>
-                    <td>{{ \Carbon\Carbon::parse($f->fecha_hora)->format('d/m/Y H:i') }}</td>
-                    <td>{{ $f->numero }}</td>
-                    <td>{{ $f->causante }}</td>
                     <td>{{ $f->origen }}</td>
+                    <td>{{ $momento->format('d/m/Y') }}</td>
+                    <td>{{ $momento->format('H:i') }}</td>
+                    <td class="nro">{{ $f->numero }}</td>
+                    <td>{{ $f->asunto }}</td>
                     <td>{{ $f->destino ?? 'Sin especificar' }}</td>
                     <td>{{ trim(($f->apellido ?? '').' '.($f->nombre_empleado ?? '')) ?: '—' }}</td>
+                    <td>{{ $f->area ?? '—' }}</td>
+                    <td></td>
                 </tr>
             @empty
-                <tr><td colspan="6">No hubo pases en el período.</td></tr>
+                <tr><td colspan="9">No hubo pases en el período.</td></tr>
             @endforelse
         </tbody>
     </table>
-    <p class="nota">{{ number_format($filas->count(), 0, ',', '.') }} pases. No incluye el alta de los expedientes.@if ($truncado) La lista quedó cortada por exceso de pases: achicá el período.@endif</p>
+    <p class="nota">{{ number_format($filas->count(), 0, ',', '.') }} {{ $filas->count() === 1 ? 'pase' : 'pases' }}. No incluye el alta de los expedientes.@if ($truncado) La lista quedó cortada por exceso de pases: achicá el período.@endif</p>
 </x-documento>

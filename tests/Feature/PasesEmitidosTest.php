@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\PasesEmitidos;
+use App\Models\Oficina;
 use App\Models\Permiso;
 use App\Models\User;
 use App\Services\ExpedientesIpv;
@@ -65,13 +66,23 @@ test('respeta el período, incluido el último día', function () {
 });
 
 test('la pantalla muestra los pases y exige expediente_ver', function () {
-    MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->mesa, now()->startOfMonth()->addDay()->format('Y-m-d').' 09:00'], [$this->legal, now()->startOfMonth()->addDay()->format('Y-m-d').' 10:00']]);
+    MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->mesa, now()->format('Y-m-d').' 00:01'], [$this->legal, now()->format('Y-m-d').' 00:02']]);
 
     Livewire::actingAs($this->user)->test(PasesEmitidos::class)
         ->assertSee('1/440-2026')->assertSee('MESA DE ENTRADAS')->assertSee('DIRECCION AREA LEGAL');
 
     $sin = User::factory()->create();
     $this->actingAs($sin)->get(route('expedientes.ipv.pases'))->assertForbidden();
+});
+
+test('sin filtros abre como la planilla del día de la oficina activa', function () {
+    $oficina = Oficina::factory()->create(['nombre' => 'LEGAL', 'mitiv_oficina_id' => $this->legal]);
+    Permiso::setOficinaAsignada($this->user->id, $oficina->id);
+
+    Livewire::actingAs($this->user)->test(PasesEmitidos::class)
+        ->assertSet('origenId', $this->legal)
+        ->assertSet('desde', now()->toDateString())
+        ->assertSet('hasta', now()->toDateString());
 });
 
 test('el CSV baja con cabecera y datos, y la impresión sale en A4', function () {
@@ -82,7 +93,8 @@ test('el CSV baja con cabecera y datos, y la impresión sale en A4', function ()
     expect($csv)->toStartWith("\xEF\xBB\xBFFecha;Expediente")->toContain('1/440-2026')->toContain("'=CMD|calc")->not->toContain(';=CMD');
 
     $this->actingAs($this->user)->get(route('expedientes.ipv.pases.imprimir', $q + ['origen' => $this->mesa]))
-        ->assertOk()->assertSee('Pases emitidos')->assertSee('1/440-2026');
+        ->assertOk()->assertSee('Pases emitidos')->assertSee('1/440-2026')
+        ->assertSeeInOrder(['Origen', 'Fecha', 'Hora', 'Nro. expediente', 'Asunto', 'Destino', 'Realizado por', 'Área', 'Firma']);
 
     $this->actingAs($this->user)->get(route('expedientes.ipv.pases.csv', ['desde' => 'x', 'hasta' => 'y']))->assertStatus(422);
     $this->actingAs($this->user)->get(route('expedientes.ipv.pases.csv', $q + ['origen' => 99999]))->assertNotFound();
