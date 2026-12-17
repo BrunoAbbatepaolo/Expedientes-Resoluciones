@@ -262,6 +262,22 @@ test('desde la hoja: recibir y marcar resuelta de una vez, con solo ver resoluci
     $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'otra']))->assertNotFound();
 });
 
+test('desde la hoja: ni otra oficina ni la que la envió mueven el pase llamando a la ruta directo', function () {
+    $res = resolucionCircuito($this->despacho);
+    $pase = $this->circuito->enviar($res, $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+    $enOtra = usuarioCircuito($this->otra);
+
+    foreach (['recibir', 'resolver', 'recibir-resolver'] as $accion) {
+        // Una tercera oficina, aun con permisos de resoluciones, no ve la resolución.
+        $this->actingAs($enOtra)->post(route('resoluciones.pase', [$res, $accion]))->assertForbidden();
+        // La oficina que la envió la ve, pero el pase no es para ella.
+        $this->actingAs($this->enDespacho)->post(route('resoluciones.pase', [$res, $accion]))
+            ->assertSessionHas('pase_error')->assertSessionMissing('pase_ok');
+    }
+
+    expect($pase->fresh())->estado->toBe('enviado')->usuario_recibe_id->toBeNull()->finalizado_at->toBeNull();
+});
+
 test('el ítem Resoluciones del menú muestra las entrantes y avisa con un toast cuando llega una nueva', function () {
     $badge = Livewire::actingAs($this->enDestino)->test(EntrantesBadge::class, ['de' => 'resoluciones', 'variante' => 'grupo'])
         ->assertNotDispatched('toast')->assertDontSeeHtml('sirex-grupo-contador');
