@@ -374,3 +374,28 @@ test('a numerar: no se cierra sin número, ni la numera otra oficina ni con un n
     $this->circuito->numerarYDevolver($pase->fresh(), '60/2026', $this->enDespacho);
     expect($res->fresh()->numero_resolucion)->toBe('60/2026')->and($pase->fresh()->finalizado_at)->not->toBeNull();
 });
+
+test('a numerar una personalizada: el número queda en los datos y la dueña ve el aviso hasta corregir el texto', function () {
+    $this->despacho->update(['numera_resoluciones' => true]);
+    $res = resolucionCircuito($this->destino, ['numero_resolucion' => null, 'tipo' => 'Cancelaciones', 'datos' => ['personalizado' => true]]);
+    $pase = $this->circuito->enviar($res, $this->despacho->id, 'cumplimiento', null, $this->enDestino);
+    $this->circuito->numerarYDevolver($pase, '61/2026', $this->enDespacho);
+
+    expect($res->fresh()->numero_falta_en_texto_at)->not->toBeNull();
+    Livewire::actingAs($this->enDestino)->test(Resoluciones::class)
+        ->assertSee('Falta el número 61/2026 en el texto')->assertSee('Ya lo corregí')
+        ->call('quitarAvisoNumero', $res->id)
+        ->assertDontSee('Falta el número 61/2026 en el texto');
+    expect($res->fresh()->numero_falta_en_texto_at)->toBeNull();
+
+    // Despacho (no es la dueña) no ve el aviso ni lo puede quitar.
+    $res->forceFill(['numero_falta_en_texto_at' => now()])->save();
+    Livewire::actingAs($this->enDespacho)->test(Resoluciones::class)->call('quitarAvisoNumero', $res->id)->assertForbidden();
+
+    // De plantilla completa el documento se arma con el número: sin aviso.
+    $plantilla = resolucionCircuito($this->destino, ['numero_resolucion' => null, 'tipo' => 'Cancelaciones', 'datos' => ['campos' => ['num_exp' => '100/440-2026']]]);
+    $pase = $this->circuito->enviar($plantilla, $this->despacho->id, 'cumplimiento', null, $this->enDestino);
+    $this->circuito->numerarYDevolver($pase, '62/2026', $this->enDespacho);
+    expect($plantilla->fresh())->numero_falta_en_texto_at->toBeNull()
+        ->and($plantilla->fresh()->datos['campos']['num_res'])->toBe('62/2026');
+});

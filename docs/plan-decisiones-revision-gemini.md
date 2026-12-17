@@ -27,8 +27,8 @@ Cambios:
 
 - Turno tarde sin fichar: queda "Incompleto" (sin cambios).
 - **Horas devueltas (contratados):** un contratado puede quedarse después de su horario para devolver horas.
-  - Cuenta el tiempo entre el fin del horario y la última fichada, en días presentes o tarde, desde 15 min por día
-    (`SIREX_RRHH_DEVOLUCION_MINIMO_DIA`; supuesto a confirmar). Cada falta: 300 min (`SIREX_RRHH_DEVOLUCION_MINUTOS_POR_FALTA`).
+  - Cuenta el tiempo entre el fin del horario y la última fichada, en días presentes o tarde: **desde 1 h y como
+    mucho 2 h por día, en horas enteras** (confirmado 2026-12-17; `SIREX_RRHH_DEVOLUCION_MINIMO_DIA`/`_MAXIMO_DIA`). Cada falta: 300 min.
   - Solo contratados (`sirex.rrhh_situaciones_contratado`).
   - **Mismo mes:** las horas del mes solo compensan faltas de ese mes.
   - Solo faltas calculadas por SiRex (las registradas por RRHH en mitiv se corrigen allá, tipo COMPENSATORIO).
@@ -44,5 +44,6 @@ Sin cambios: se rehace con la migración de pases (docs/plan-migracion-expedient
 ## Estado (2026-12-17)
 
 Implementado 1, 2 (sin cambios de código) y 3, con tests (suite completa: 525 OK). Pendiente: commit, migración
-`rrhh_compensaciones_horas` en producción y `npm run build`. Limitación: en las "Personalizadas" el número asignado
-por Despacho queda en los datos, pero el texto del documento lo tiene que corregir la oficina dueña.
+`rrhh_compensaciones_horas` en producción y `npm run build`. Personalizadas y PDF subidos enviados a numerar
+(**opción b**, confirmada): el número queda en los datos y la oficina dueña ve "Falta el número en el texto" con
+Corregir (o subir el PDF desde Modificar datos) y "Ya lo corregí" (`resoluciones.numero_falta_en_texto_at`).

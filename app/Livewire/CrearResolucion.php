@@ -306,6 +306,8 @@ class CrearResolucion extends Component
                 $this->autorizarResolucion($resolucion, 'resolucion_editar');
                 Numeracion::reservar($atributos['numero_resolucion'], $resolucion->id, $resolucion->numero_resolucion,
                     fn () => Versiones::modificar($resolucion, auth()->user(), function (Resolucion $resolucion) use ($atributos, &$rutasGuardadas) {
+                        // Corregida: si esperaba el número en el texto, ya lo tiene.
+                        $resolucion->forceFill(['numero_falta_en_texto_at' => null]);
                         $resolucion->update($atributos);
                         $this->guardarAdjuntos($resolucion, $rutasGuardadas);
                     }));

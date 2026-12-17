@@ -161,6 +161,20 @@
                                             @endif
                                         </span>
                                     @endif
+                                    @if ($resolucion->numero_falta_en_texto_at && $esMia)
+                                        {{-- Despacho le asignó el número pero el documento no se arma solo: lo corrige la oficina dueña. --}}
+                                        <span class="pointer-events-auto relative z-10 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-900 dark:bg-amber-400/15 dark:text-amber-100" role="status">
+                                            Falta el número {{ $resolucion->numero_resolucion }} en el texto
+                                            @if ($puedeEditar && \App\Services\Resoluciones\Versiones::documentoCorregible($resolucion))
+                                                <a href="{{ route('resoluciones.crear', ['tipo' => $resolucion->tipo, 'corregir' => $resolucion->id]) }}" wire:navigate class="underline">Corregir</a>
+                                            @elseif ($puedeEditar)
+                                                <span class="font-normal">Subí el PDF con el número desde "Modificar datos".</span>
+                                            @endif
+                                            @if ($puedeEditar)
+                                                <button type="button" wire:click="quitarAvisoNumero({{ $resolucion->id }})" class="font-normal underline">Ya lo corregí</button>
+                                            @endif
+                                        </span>
+                                    @endif
                                 </span>
                             </div>
 

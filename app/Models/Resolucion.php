@@ -48,6 +48,7 @@ class Resolucion extends Model
         return [
             'datos' => 'array',
             'copia_expediente_at' => 'datetime',
+            'numero_falta_en_texto_at' => 'datetime',
         ];
     }
 

@@ -107,6 +107,10 @@ class ResolucionForm extends Form
         // Queda la versión anterior; si otra oficina la tiene, no se modifica (\DomainException).
         Numeracion::reservar($datos['numero_resolucion'] ?? null, $this->resolucion->id, $this->resolucion->numero_resolucion,
             fn () => Versiones::modificar($this->resolucion, auth()->user(), function (Resolucion $resolucion) use ($datos) {
+                // Subió el PDF nuevo (con el número): se quita el aviso.
+                if (isset($datos['pdf'])) {
+                    $resolucion->forceFill(['numero_falta_en_texto_at' => null]);
+                }
                 $resolucion->update($datos);
                 $resolucion->regenerarDocumento();
             }));

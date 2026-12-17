@@ -174,6 +174,15 @@ class Resoluciones extends Component
         $this->toast('success', 'Enviada a '.($pase->oficinaDestino->nombre ?? 'la oficina').'. Queda la constancia en Bandeja → Enviados.', 3500);
     }
 
+    /** La oficina dueña ya puso el número en el texto (p. ej. una resolución vieja que no se corrige desde SiRex). */
+    public function quitarAvisoNumero(int $id): void
+    {
+        $resolucion = Resolucion::findOrFail($id);
+        $this->autorizarResolucion($resolucion, 'resolucion_editar');
+        $resolucion->forceFill(['numero_falta_en_texto_at' => null])->save();
+        $this->toast('success', 'Listo: se quitó el aviso.');
+    }
+
     /** La copia que queda en el expediente: se marca (o desmarca) a mano. */
     public function marcarCopiaExpediente(int $id, bool $agregada, CircuitoPases $circuito): void
     {

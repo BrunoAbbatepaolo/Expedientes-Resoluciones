@@ -161,6 +161,8 @@ final class CircuitoPases
                 }
                 $resolucion->update(['numero_resolucion' => $numero, 'datos' => $datos]);
                 $resolucion->regenerarDocumento();
+                // Personalizada o PDF subido: el documento no se arma solo; la dueña ve el aviso hasta corregirlo.
+                $resolucion->forceFill(['numero_falta_en_texto_at' => $resolucion->esPlantillaCompleta() ? null : now()])->save();
             });
         }));
     }
