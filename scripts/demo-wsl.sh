@@ -23,6 +23,9 @@ entorno() {
   export LEGUI_DB_CONNECTION=sqlite LEGUI_DB_DATABASE=$DEMO/legui.sqlite
   export SESSION_DRIVER=file CACHE_STORE=file
   export SIREX_RELOJES_ESCRIBIR_MITIV=false SIREX_RELOJES_ACTIVO=true
+  # Doble escritura al sistema viejo (fichadas + latido): solo si existe $DEMO/escribir_mitiv.
+  # Requiere MITIV_WRITE_PG_* en $RUN/.env y el lector viejo APAGADO (si corren los dos, duplica fichadas).
+  [ -e "$DEMO/escribir_mitiv" ] && export SIREX_RELOJES_ESCRIBIR_MITIV=true
   export APP_URL=http://127.0.0.1:8012   # Storage::url() arma las URLs de las fotos con esto
   # Para entrar desde otra PC de la red: guardar la URL (ej. http://192.168.1.69:8012) en $DEMO/app_url
   [ -s "$DEMO/app_url" ] && export APP_URL="$(head -n1 "$DEMO/app_url" | tr -d '
