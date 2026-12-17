@@ -32,6 +32,11 @@ class ResolucionPase extends Model
         'conocimiento' => 'Para conocimiento',
     ];
 
+    /** Sin número: va a una oficina numeradora, que le asigna el número y la devuelve (no la edita). */
+    public const NUMERAR = 'numerar';
+
+    public const MOTIVO_NUMERAR = 'Para asignar número';
+
     protected $table = 'resolucion_pases';
 
     protected $fillable = [
@@ -134,8 +139,24 @@ class ResolucionPase extends Model
         return $query->where('oficina_origen_id', $oficinaId);
     }
 
+    /** ¿La tiene todavía la oficina destino (en camino o aceptada sin finalizar)? Finalizada vuelve a ser de su dueña. */
+    public function enCurso(): bool
+    {
+        return $this->estado === self::ENVIADO || ($this->estado === self::ACEPTADO && $this->finalizado_at === null);
+    }
+
+    public function scopeEnCurso(Builder $query): Builder
+    {
+        return $query->where(fn ($q) => $q->where('estado', self::ENVIADO)
+            ->orWhere(fn ($q) => $q->where('estado', self::ACEPTADO)->whereNull('finalizado_at')));
+    }
+
     public function motivoTexto(): string
     {
+        if ($this->motivo === self::NUMERAR) {
+            return self::MOTIVO_NUMERAR;
+        }
+
         return self::MOTIVOS[$this->motivo] ?? $this->motivo;
     }
 }

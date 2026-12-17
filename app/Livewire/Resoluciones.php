@@ -52,6 +52,10 @@ class Resoluciones extends Component
 
     public ?int $envioDestino = null;
 
+    /** Sin número (y no es nota): solo puede ir a una oficina que numera. */
+    #[Locked]
+    public bool $envioSinNumero = false;
+
     public string $envioMotivo = 'cumplimiento';
 
     public string $envioObservacion = '';
@@ -128,7 +132,10 @@ class Resoluciones extends Component
         $this->autorizarResolucion($resolucion, 'resolucion_editar');
 
         $this->envioId = $id;
-        $this->envioDestino = null;
+        $this->envioSinNumero = ! $resolucion->numero_resolucion && ! Tipos::esNota($resolucion->tipo);
+        unset($this->oficinasDestino);
+        $numeradoras = Oficina::numeradorasDeResoluciones();
+        $this->envioDestino = $this->envioSinNumero && count($numeradoras) === 1 ? $numeradoras[0] : null;
         $this->envioMotivo = 'cumplimiento';
         $this->envioObservacion = '';
         $this->resetErrorBag();
@@ -181,13 +188,15 @@ class Resoluciones extends Component
         }
     }
 
-    /** Oficinas a las que se puede enviar (todas menos la propia). */
+    /** Oficinas a las que se puede enviar (todas menos la propia; sin número, solo las que numeran). */
     #[Computed]
     public function oficinasDestino(): array
     {
         $propia = auth()->user()?->oficinaIdPara('resolucion_editar');
 
-        return Oficina::query()->when($propia, fn ($q) => $q->whereKeyNot($propia))->orderBy('nombre')->pluck('nombre', 'id')->all();
+        return Oficina::query()->when($propia, fn ($q) => $q->whereKeyNot($propia))
+            ->when($this->envioSinNumero, fn ($q) => $q->whereKey(Oficina::numeradorasDeResoluciones()))
+            ->orderBy('nombre')->pluck('nombre', 'id')->all();
     }
 
     public function limpiarFiltros(): void

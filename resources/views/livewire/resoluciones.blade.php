@@ -100,8 +100,9 @@
                         $pase = $circuito ? $resolucion->ultimoPase : null;
                         $esNota = \App\Services\Resoluciones\Tipos::esNota($resolucion->tipo);
                         // Mientras otra oficina la tiene (en camino o aceptada) no se modifica ni se vuelve a enviar.
-                        $enOtraOficina = $resolucion->ultimoPase && in_array($resolucion->ultimoPase->estado, \App\Models\ResolucionPase::ACTIVOS, true);
-                        $sePuedeEnviar = $circuito && $esMia && $resolucion->oficina_id && ($resolucion->numero_resolucion || $esNota) && ! $enOtraOficina;
+                        $enOtraOficina = (bool) $resolucion->ultimoPase?->enCurso();
+                        // Sin número: si no numera, la puede mandar a una numeradora para que se lo asigne.
+                        $sePuedeEnviar = $circuito && $esMia && $resolucion->oficina_id && ($resolucion->numero_resolucion || $esNota || ! $puedeNumerar) && ! $enOtraOficina;
                     @endphp
                     <li wire:key="res-{{ $resolucion->id }}" class="sirex-res-fila group relative" style="--i: {{ min($loop->index, 14) }}" data-acento="{{ $acento($resolucion->tipo) }}">
                         {{-- Toda la fila abre el PDF (los enlaces y botones internos van por encima). --}}
@@ -147,6 +148,7 @@
                                                     [$textoPase, $clasePase] = match (true) {
                                                         $pase->estado === 'enviado' => ['Enviada a '.$destino, 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200'],
                                                         $pase->estado === 'rechazado' => ['Rechazada por '.$destino, 'bg-ipv-magenta/10 text-ipv-magenta dark:text-ipv-magenta-light'],
+                                                        $pase->finalizado_at && $pase->motivo === 'numerar' => ['Numerada por '.$destino, 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200'],
                                                         (bool) $pase->finalizado_at => ['Finalizada en '.$destino, 'bg-black/[0.05] text-ipv-ink/65 dark:bg-white/[0.07] dark:text-ipv-ink-dark/65'],
                                                         default => ['Recibida por '.$destino, 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200'],
                                                     };
@@ -250,7 +252,7 @@
                                                 <button type="button" wire:click="abrirEnvio({{ $resolucion->id }})" @click="open = false"
                                                     class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ipv-ink/85 transition hover:bg-ipv-blue/[0.08] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.06]">
                                                     <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
-                                                    {{ $pase && $pase->estado === 'rechazado' ? 'Reenviar a una oficina' : 'Enviar a una oficina' }}
+                                                    {{ ! $resolucion->numero_resolucion && ! $esNota ? 'Enviar a numerar' : ($pase && $pase->estado === 'rechazado' ? 'Reenviar a una oficina' : 'Enviar a una oficina') }}
                                                 </button>
                                             @endif
                                             @if ($circuito && $resolucion->oficina_id)
@@ -384,8 +386,8 @@
                             <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" /></svg>
                         </div>
                         <div>
-                            <h3 id="titulo-enviar-resolucion" class="sirex-modal-titulo">Enviar a una oficina</h3>
-                            <p class="sirex-modal-subtitulo">La oficina destino la acepta o la rechaza desde su bandeja.</p>
+                            <h3 id="titulo-enviar-resolucion" class="sirex-modal-titulo">{{ $envioSinNumero ? 'Enviar a numerar' : 'Enviar a una oficina' }}</h3>
+                            <p class="sirex-modal-subtitulo">{{ $envioSinNumero ? 'La oficina que numera le asigna el número y te la devuelve.' : 'La oficina destino la acepta o la rechaza desde su bandeja.' }}</p>
                         </div>
                         <button type="button" wire:click="cerrarEnvio" class="sirex-modal-cerrar" aria-label="Cerrar">
                             <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6l12 12" /></svg>
@@ -402,14 +404,16 @@
                             </select>
                             @error('envioDestino') <p class="sirex-error">{{ $message }}</p> @enderror
                         </div>
-                        <div>
-                            <label class="sirex-etiqueta" for="envio-motivo">Motivo</label>
-                            <select id="envio-motivo" wire:model="envioMotivo" class="sirex-campo">
-                                @foreach ($motivos as $clave => $texto)
-                                    <option value="{{ $clave }}">{{ $texto }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                        @unless ($envioSinNumero)
+                            <div>
+                                <label class="sirex-etiqueta" for="envio-motivo">Motivo</label>
+                                <select id="envio-motivo" wire:model="envioMotivo" class="sirex-campo">
+                                    @foreach ($motivos as $clave => $texto)
+                                        <option value="{{ $clave }}">{{ $texto }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endunless
                         <div>
                             <label class="sirex-etiqueta" for="envio-obs">Observación <span class="font-normal opacity-60">(opcional)</span></label>
                             <textarea id="envio-obs" wire:model="envioObservacion" rows="2" maxlength="1000" class="sirex-campo"></textarea>

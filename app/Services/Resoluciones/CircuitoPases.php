@@ -22,16 +22,22 @@ final class CircuitoPases
         if ((int) $resolucion->oficina_id !== $oficinaId) {
             throw new \DomainException('Solo la oficina que creó la resolución la puede enviar.');
         }
-        if (! $resolucion->numero_resolucion && ! Tipos::esNota($resolucion->tipo)) {
-            throw new \DomainException('Asignale el número de resolución antes de enviarla.');
-        }
         if ($oficinaDestinoId === $oficinaId) {
             throw new \DomainException('Elegí una oficina distinta de la tuya.');
         }
         if (! Oficina::query()->whereKey($oficinaDestinoId)->exists()) {
             throw new \DomainException('La oficina de destino no existe.');
         }
-        if (! array_key_exists($motivo, ResolucionPase::MOTIVOS)) {
+        if (! $resolucion->numero_resolucion && ! Tipos::esNota($resolucion->tipo)) {
+            // Sin número solo viaja a una oficina que numera, para que se lo asigne y la devuelva.
+            if (Numeracion::puedeNumerar($usuario)) {
+                throw new \DomainException('Asignale el número de resolución antes de enviarla.');
+            }
+            if (! in_array($oficinaDestinoId, Oficina::numeradorasDeResoluciones(), true)) {
+                throw new \DomainException('Sin número solo se puede enviar a '.Numeracion::nombresNumeradoras().', para que le asigne el número.');
+            }
+            $motivo = ResolucionPase::NUMERAR;
+        } elseif (! array_key_exists($motivo, ResolucionPase::MOTIVOS)) {
             throw new \DomainException('Elegí el motivo del pase.');
         }
 
@@ -95,9 +101,68 @@ final class CircuitoPases
             if ($pase->estado !== ResolucionPase::ACEPTADO || $pase->finalizado_at) {
                 throw new \DomainException('Esta resolución no está en tus pendientes.');
             }
+            if ($pase->motivo === ResolucionPase::NUMERAR) {
+                throw new \DomainException('Está esperando número: se cierra al asignárselo.');
+            }
 
             $pase->update(['finalizado_at' => now(), 'finalizado_por_user_id' => $usuario->id]);
         });
+    }
+
+    /**
+     * La oficina numeradora le asigna el número a una resolución que le mandaron sin número y se la devuelve a la
+     * oficina que la creó: solo el número (y el documento regenerado con él), sin tocar el texto. El pase queda
+     * finalizado; la resolución vuelve a ser editable y enviable por su dueña. Pide editar en la numeradora.
+     */
+    public function numerarYDevolver(ResolucionPase $pase, string $numero, User $usuario): void
+    {
+        $numero = trim($numero);
+        $oficinaId = $this->oficinaDe($usuario);
+        if ((int) $pase->oficina_destino_id !== $oficinaId || ! Numeracion::puedeNumerar($usuario)) {
+            throw new \DomainException('Solo la oficina que numera, a la que se la enviaron, le puede asignar el número.');
+        }
+        if ($pase->motivo !== ResolucionPase::NUMERAR || ! $pase->enCurso()) {
+            throw new \DomainException('Esta resolución no está esperando número.');
+        }
+
+        /** @var Resolucion|null $resolucion */
+        $resolucion = $pase->resolucion;
+        if (! $resolucion) {
+            throw new \DomainException('La resolución fue eliminada.');
+        }
+        if ($resolucion->numero_resolucion) {
+            throw new \DomainException('La resolución ya tiene número.');
+        }
+        if ($error = Numeracion::error($numero, $usuario, $resolucion->id, $resolucion->fecha ? substr((string) $resolucion->fecha, 0, 10) : null)) {
+            throw new \DomainException($error);
+        }
+
+        Numeracion::reservar($numero, $resolucion->id, null, fn () => DB::transaction(function () use ($pase, $resolucion, $numero, $usuario) {
+            $this->bloqueado($pase, function (ResolucionPase $pase) use ($usuario) {
+                if ($pase->motivo !== ResolucionPase::NUMERAR || ! $pase->enCurso()) {
+                    throw new \DomainException('Esta resolución no está esperando número.');
+                }
+
+                $pase->update([
+                    'estado' => ResolucionPase::ACEPTADO,
+                    'usuario_recibe_id' => $pase->usuario_recibe_id ?? $usuario->id,
+                    'fecha_recepcion' => $pase->fecha_recepcion ?? now(),
+                    'finalizado_at' => now(),
+                    'finalizado_por_user_id' => $usuario->id,
+                ]);
+            });
+
+            // Con el pase finalizado ya no está "en otra oficina": queda la versión anterior, como todo cambio.
+            Versiones::modificar($resolucion, $usuario, function (Resolucion $resolucion) use ($numero) {
+                /** @var array{campos?: array<string, mixed>}|null $datos */
+                $datos = $resolucion->datos;
+                if (is_array($datos) && isset($datos['campos'])) {
+                    $datos['campos']['num_res'] = $numero;
+                }
+                $resolucion->update(['numero_resolucion' => $numero, 'datos' => $datos]);
+                $resolucion->regenerarDocumento();
+            });
+        }));
     }
 
     /** Recibir y dar por resuelta de una vez (lo que pedía ya se hizo al leerla): las dos cosas o ninguna. */

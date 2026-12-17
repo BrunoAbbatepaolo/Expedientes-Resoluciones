@@ -304,17 +304,19 @@ class CrearResolucion extends Component
                 // Corrección: se actualiza la misma (conserva oficina, pases y adjuntos) y queda la versión anterior.
                 $resolucion = Resolucion::findOrFail($this->corrigiendoId);
                 $this->autorizarResolucion($resolucion, 'resolucion_editar');
-                Versiones::modificar($resolucion, auth()->user(), function (Resolucion $resolucion) use ($atributos, &$rutasGuardadas) {
-                    $resolucion->update($atributos);
-                    $this->guardarAdjuntos($resolucion, $rutasGuardadas);
-                });
+                Numeracion::reservar($atributos['numero_resolucion'], $resolucion->id, $resolucion->numero_resolucion,
+                    fn () => Versiones::modificar($resolucion, auth()->user(), function (Resolucion $resolucion) use ($atributos, &$rutasGuardadas) {
+                        $resolucion->update($atributos);
+                        $this->guardarAdjuntos($resolucion, $rutasGuardadas);
+                    }));
             } else {
-                $resolucion = DB::transaction(function () use ($oficinaId, $atributos, &$rutasGuardadas) {
-                    $resolucion = Resolucion::create(['oficina_id' => $oficinaId] + $atributos);
-                    $this->guardarAdjuntos($resolucion, $rutasGuardadas);
+                $resolucion = Numeracion::reservar($atributos['numero_resolucion'], null, null,
+                    fn () => DB::transaction(function () use ($oficinaId, $atributos, &$rutasGuardadas) {
+                        $resolucion = Resolucion::create(['oficina_id' => $oficinaId] + $atributos);
+                        $this->guardarAdjuntos($resolucion, $rutasGuardadas);
 
-                    return $resolucion;
-                });
+                        return $resolucion;
+                    }));
             }
         } catch (\Throwable $e) {
             // La transacción deshace la base, pero no los archivos ya copiados.

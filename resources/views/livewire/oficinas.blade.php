@@ -49,7 +49,7 @@
                         @endif
                         @if ($puedeEditar && config('sirex.pases_resoluciones'))
                             <button type="button" wire:click="alternarNumeradora({{ $oficina->id }})"
-                                @if (! $oficina->numera_resoluciones) data-confirmar="¿{{ $oficina->nombre }} lleva el correlativo de resoluciones?" data-confirmar-texto="Si otra oficina numeraba, deja de hacerlo." data-confirmar-boton="Sí, numera" data-confirmar-tono="oro" @endif
+                                @if (! $oficina->numera_resoluciones) data-confirmar="¿{{ $oficina->nombre }} lleva el correlativo de resoluciones?" data-confirmar-texto="Comparte el correlativo con las otras oficinas que numeran." data-confirmar-boton="Sí, numera" data-confirmar-tono="oro" @endif
                                 class="sirex-btn rounded-lg border border-ipv-blue/20 px-3 py-1.5 text-xs font-medium text-ipv-ink/75 transition hover:bg-white dark:border-white/15 dark:text-ipv-ink-dark/80 dark:hover:bg-white/[0.08]">
                                 {{ $oficina->numera_resoluciones ? 'Dejar de numerar' : 'Numera resoluciones' }}
                             </button>

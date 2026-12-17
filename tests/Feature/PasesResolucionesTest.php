@@ -182,12 +182,16 @@ test('número: sugiere el siguiente del año aunque haya formatos viejos, exige 
         ->call('cargarResolucion', $vieja->id)->set('resolucionForm.fecha', '2025-12-30')->call('guardarEdicion')->assertHasErrors('resolucionForm.numero_resolucion');
 });
 
-test('con una oficina numeradora marcada, solo ella asigna números; se marca desde Oficinas y numera una sola', function () {
+test('con oficinas numeradoras marcadas, solo ellas asignan números; se marcan desde Oficinas y puede haber más de una', function () {
     $admin = User::factory()->create();
     Permiso::create(['user_id' => $admin->id, 'nombre' => 'lista_usuario_editar']);
     Permiso::create(['user_id' => $admin->id, 'nombre' => 'lista_usuario_ver']);
 
-    Livewire::actingAs($admin)->test(Oficinas::class)->call('alternarNumeradora', $this->destino->id)->call('alternarNumeradora', $this->despacho->id);
+    $pantalla = Livewire::actingAs($admin)->test(Oficinas::class)->call('alternarNumeradora', $this->destino->id)->call('alternarNumeradora', $this->despacho->id);
+    expect(Oficina::numeradorasDeResoluciones())->toEqualCanonicalizing([$this->despacho->id, $this->destino->id])
+        ->and(Numeracion::error('700/2026', $this->enDestino))->toBeNull();
+
+    $pantalla->call('alternarNumeradora', $this->destino->id);
     expect(Oficina::numeradorasDeResoluciones())->toBe([$this->despacho->id]);
 
     expect(Numeracion::error('700/2026', $this->enDestino))->toContain('DESPACHO')
@@ -295,4 +299,78 @@ test('bandeja: quien solo ve resoluciones acepta y rechaza en su oficina, pero n
     $enviado = $this->circuito->enviar($propia, $this->otra->id, 'cumplimiento', null, $this->enDestino);
     Livewire::actingAs($soloVer)->test(Bandeja::class)->set('tab', 'enviados')->assertDontSee('Cancelar pase');
     expect(fn () => $this->circuito->cancelar($enviado, $soloVer))->toThrow(DomainException::class, 'permiso');
+});
+
+test('sin número una oficina que no numera la envía a numerar; Despacho asigna el número y vuelve editable a su dueña', function () {
+    $this->despacho->update(['numera_resoluciones' => true]);
+    $res = resolucionCircuito($this->destino, ['numero_resolucion' => null, 'tipo' => 'Cancelaciones']);
+
+    // Solo a una numeradora, y el motivo queda "para asignar número".
+    expect(fn () => $this->circuito->enviar($res, $this->otra->id, 'cumplimiento', null, $this->enDestino))
+        ->toThrow(DomainException::class, 'DESPACHO');
+    Livewire::actingAs($this->enDestino)->test(Resoluciones::class)
+        ->assertSee('Enviar a numerar')
+        ->call('abrirEnvio', $res->id)->assertSet('envioSinNumero', true)->assertSet('envioDestino', $this->despacho->id)
+        ->call('enviar')->assertHasNoErrors();
+    $pase = ResolucionPase::sole();
+    expect($pase->motivo)->toBe(ResolucionPase::NUMERAR);
+
+    // Quien solo ve en Despacho no numera.
+    $soloVe = usuarioCircuito($this->despacho, ['resolucion_ver']);
+    expect(fn () => $this->circuito->numerarYDevolver($pase, '900/2026', $soloVe))->toThrow(DomainException::class);
+
+    Livewire::actingAs($this->enDespacho)->test(Bandeja::class)
+        ->assertSee('Asignar número')
+        ->call('abrirNumerar', $pase->id)->assertSet('numeroAsignado', '1/2026')
+        ->set('numeroAsignado', '900/26x')->call('numerar')->assertHasErrors('numeroAsignado')
+        ->set('numeroAsignado', '900/2026')->call('numerar')->assertHasNoErrors();
+
+    expect($res->fresh()->numero_resolucion)->toBe('900/2026')
+        ->and($pase->fresh())->estado->toBe('aceptado')->finalizado_at->not->toBeNull()
+        ->and($res->fresh()->paseActivo())->toBeNull()
+        ->and(ResolucionPase::count())->toBe(1);
+
+    // De vuelta en su oficina: la puede enviar a otra.
+    expect($this->circuito->enviar($res->fresh(), $this->otra->id, 'cumplimiento', null, $this->enDestino)->estado)->toBe('enviado');
+});
+
+test('una resolución finalizada en destino vuelve a ser de su dueña: se modifica y se envía de nuevo', function () {
+    $res = resolucionCircuito($this->despacho);
+    $pase = $this->circuito->enviar($res, $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+    $this->circuito->aceptarYFinalizar($pase, $this->enDestino);
+
+    expect($res->fresh()->paseActivo())->toBeNull();
+    // La oficina que la recibió la sigue viendo (constancia), pero no la edita.
+    expect(Resolucion::query()->visiblesPara($this->enDestino)->pluck('id')->all())->toBe([$res->id]);
+    expect($this->circuito->enviar($res->fresh(), $this->otra->id, 'conocimiento', null, $this->enDespacho)->estado)->toBe('enviado');
+});
+
+test('un número no se repite aunque dos guardados pasen la validación a la vez', function () {
+    resolucionCircuito($this->despacho, ['numero_resolucion' => '300/2026']);
+
+    expect(fn () => Numeracion::reservar('300/26', null, null, fn () => 'guardado'))->toThrow(DomainException::class, '300/26')
+        ->and(Numeracion::reservar('301/2026', null, null, fn () => 'guardado'))->toBe('guardado')
+        // Sin cambiar el número (aunque sea viejo o repetido) no se vuelve a mirar.
+        ->and(Numeracion::reservar('300/2026', 99, '300/2026', fn () => 'guardado'))->toBe('guardado');
+});
+
+test('a numerar: no se cierra sin número, ni la numera otra oficina ni con un número repetido', function () {
+    $this->despacho->update(['numera_resoluciones' => true]);
+    resolucionCircuito($this->otra, ['numero_resolucion' => '50/2026']);
+    $res = resolucionCircuito($this->destino, ['numero_resolucion' => null, 'tipo' => 'Cancelaciones']);
+    $pase = $this->circuito->enviar($res, $this->despacho->id, 'cumplimiento', null, $this->enDestino);
+
+    // Quien solo ve en Despacho la recibe, pero no la puede dar por resuelta sin número (tampoco de una vez).
+    $soloVe = usuarioCircuito($this->despacho, ['resolucion_ver']);
+    expect(fn () => $this->circuito->aceptarYFinalizar($pase, $soloVe))->toThrow(DomainException::class, 'esperando número')
+        ->and($pase->fresh()->estado)->toBe('enviado');
+    $this->circuito->aceptar($pase, null, $soloVe);
+    expect(fn () => $this->circuito->finalizar($pase->fresh(), $soloVe))->toThrow(DomainException::class, 'esperando número');
+    Livewire::actingAs($soloVe)->test(Bandeja::class, ['tab' => 'pendientes'])->assertDontSee('Finalizar')->assertDontSeeHtml('abrirNumerar(');
+
+    expect(fn () => $this->circuito->numerarYDevolver($pase->fresh(), '60/2026', usuarioCircuito($this->otra)))->toThrow(DomainException::class, 'oficina que numera')
+        ->and(fn () => $this->circuito->numerarYDevolver($pase->fresh(), '50/2026', $this->enDespacho))->toThrow(DomainException::class, 'Ya hay una resolución');
+
+    $this->circuito->numerarYDevolver($pase->fresh(), '60/2026', $this->enDespacho);
+    expect($res->fresh()->numero_resolucion)->toBe('60/2026')->and($pase->fresh()->finalizado_at)->not->toBeNull();
 });

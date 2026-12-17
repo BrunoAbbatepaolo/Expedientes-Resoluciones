@@ -108,7 +108,12 @@
                         </div>
                     </div>
                     <div class="pase-botones">
-                        @if ($entrante)
+                        @if ($pase->motivo === \App\Models\ResolucionPase::NUMERAR)
+                            {{-- Espera número: se lo asigna la numeradora desde su bandeja (no se marca resuelta sin número). --}}
+                            @if ($entrante)
+                                <form method="POST" action="{{ route('resoluciones.pase', [$resolucion, 'recibir']) }}">@csrf<button type="submit">Recibir</button></form>
+                            @endif
+                        @elseif ($entrante)
                             <form method="POST" action="{{ route('resoluciones.pase', [$resolucion, 'recibir']) }}">@csrf<button type="submit">Recibir</button></form>
                             <form method="POST" action="{{ route('resoluciones.pase', [$resolucion, 'recibir-resolver']) }}">@csrf<button type="submit" class="principal">Recibir y marcar resuelta</button></form>
                         @else

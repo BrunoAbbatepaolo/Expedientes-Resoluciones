@@ -52,8 +52,8 @@ class Oficinas extends Component
     }
 
     /**
-     * Marca la oficina que lleva el correlativo de resoluciones (DESPACHO o SECRETARÍA GENERAL). Numera una sola:
-     * al marcar una se desmarca la anterior. Sin ninguna marcada, numeran todas (como antes).
+     * Marca o desmarca una oficina que lleva el correlativo de resoluciones (Despacho y, si hace falta, otra más:
+     * comparten el mismo correlativo). Sin ninguna marcada, numeran todas (como antes).
      */
     public function alternarNumeradora(int $id): void
     {
@@ -62,9 +62,6 @@ class Oficinas extends Component
         $oficina = Oficina::findOrFail($id);
         $marcar = ! $oficina->numera_resoluciones;
 
-        if ($marcar) {
-            Oficina::query()->where('numera_resoluciones', true)->update(['numera_resoluciones' => false]);
-        }
         $oficina->update(['numera_resoluciones' => $marcar]);
 
         $this->toast('success', $marcar ? "{$oficina->nombre} numera las resoluciones." : "{$oficina->nombre} ya no numera las resoluciones.");

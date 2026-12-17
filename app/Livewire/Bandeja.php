@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Resolucion;
 use App\Models\ResolucionPase;
 use App\Services\Resoluciones\CircuitoPases;
+use App\Services\Resoluciones\Numeracion;
 use App\Traits\AuthorizesOficina;
 use App\Traits\NotificaUi;
 use Illuminate\Contracts\View\View;
@@ -36,6 +37,12 @@ class Bandeja extends Component
     public ?int $rechazandoId = null;
 
     public string $motivoRechazo = '';
+
+    /** Pase que la oficina numeradora está numerando (el modal pide el número). */
+    #[Locked]
+    public ?int $numerandoId = null;
+
+    public string $numeroAsignado = '';
 
     public function mount(): void
     {
@@ -108,6 +115,42 @@ class Bandeja extends Component
         }, 'Reenviada: está de nuevo en camino.');
     }
 
+    public function abrirNumerar(int $id): void
+    {
+        /** @var Resolucion|null $resolucion */
+        $resolucion = $this->pase($id)->resolucion;
+        $fecha = $resolucion?->fecha ? substr((string) $resolucion->fecha, 0, 10) : null;
+        $this->numerandoId = $id;
+        $this->numeroAsignado = Numeracion::siguiente(Numeracion::anioDe($fecha));
+        $this->resetErrorBag();
+    }
+
+    public function cerrarNumerar(): void
+    {
+        $this->numerandoId = null;
+    }
+
+    /** Numeradora: asigna el número y la devuelve a la oficina que la creó. */
+    public function numerar(CircuitoPases $circuito): void
+    {
+        if (! $this->numerandoId) {
+            return;
+        }
+
+        $this->resetErrorBag();
+        try {
+            $circuito->numerarYDevolver($this->pase($this->numerandoId), $this->numeroAsignado, auth()->user());
+        } catch (\DomainException $e) {
+            $this->addError('numeroAsignado', $e->getMessage());
+
+            return;
+        }
+
+        $this->numerandoId = null;
+        $this->dispatch('bandeja-actualizada');
+        $this->toast('success', 'Número asignado: la resolución volvió a la oficina que la creó.');
+    }
+
     public function finalizar(int $id, CircuitoPases $circuito): void
     {
         $this->accion(fn () => $circuito->finalizar($this->pase($id), auth()->user()), 'Listo: salió de tus pendientes.');
@@ -169,6 +212,8 @@ class Bandeja extends Component
             // Recibir (aceptar, rechazar, finalizar) alcanza con ver; cancelar un pase enviado exige editar.
             'puedeRecibir' => CircuitoPases::oficinaReceptoraDe(auth()->user()) !== null,
             'puedeEnviar' => (bool) auth()->user()->permiso('resolucion_editar'),
+            // Asignar número a las que llegan sin número: editar en una oficina que numera.
+            'puedeNumerar' => (bool) auth()->user()->permiso('resolucion_editar') && Numeracion::puedeNumerar(auth()->user()),
         ]);
     }
 }

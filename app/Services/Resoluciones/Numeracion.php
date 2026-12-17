@@ -5,11 +5,12 @@ namespace App\Services\Resoluciones;
 use App\Models\Oficina;
 use App\Models\Resolucion;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Número de resolución: nnnnnnn/aaaa o nnnnnnn/aa (hasta 7 dígitos, sin ceros adelante, y el año de la fecha de la
- * resolución, completo o corto), correlativo por año: "2108/26" y "2108/2026" son el mismo número. Lo lleva una sola
- * oficina (oficinas.numera_resoluciones). Las reglas se aplican solo a números nuevos o cambiados: los viejos
+ * resolución, completo o corto), correlativo por año: "2108/26" y "2108/2026" son el mismo número. Lo llevan las
+ * oficinas marcadas (oficinas.numera_resoluciones: Despacho y, si hace falta, otra más). Las reglas se aplican solo a números nuevos o cambiados: los viejos
  * ("0000600/2026") se siguen pudiendo editar sin tocarlos.
  */
 final class Numeracion
@@ -61,19 +62,54 @@ final class Numeracion
         }
 
         if (! self::puedeNumerar($usuario)) {
-            return 'Los números de resolución los asigna '.self::nombreNumeradora(Oficina::numeradorasDeResoluciones()[0]).'.';
+            return 'Los números de resolución los asigna '.self::nombresNumeradoras().'.';
         }
 
-        [$n, $anio] = self::partes($numero);
+        return self::repetida($numero, $exceptoId) ? "Ya hay una resolución con el número {$numero}." : null;
+    }
+
+    /** ¿Otra resolución ya tiene este número? También los viejos con año corto: "2108/26" es el mismo que "2108/2026". */
+    public static function repetida(string $numero, ?int $exceptoId = null): bool
+    {
+        $partes = self::partes($numero);
+        if ($partes === null) {
+            return false;
+        }
+
+        [$n, $anio] = $partes;
         $corto = substr((string) $anio, -2);
-        $repetida = Resolucion::query()
+
+        return Resolucion::query()
             ->when($exceptoId, fn ($q) => $q->whereKeyNot($exceptoId))
-            // También los viejos con año corto: "2108/26" es el mismo número que "2108/2026".
             ->where(fn ($q) => $q->where('numero_resolucion', 'like', "%/{$anio}")->orWhere('numero_resolucion', 'like', "%/{$corto}"))
             ->pluck('numero_resolucion')
             ->contains(fn ($otro) => self::partes($otro) === [$n, $anio]);
+    }
 
-        return $repetida ? "Ya hay una resolución con el número {$numero}." : null;
+    /**
+     * Guarda con el número reservado: la validación del formulario corre antes y dos personas podrían pasarla con
+     * el mismo número a la vez. Acá se vuelve a mirar dentro de un bloqueo que dura hasta que $guardar termina
+     * (y su transacción confirma). Sin número, o con el mismo que ya tenía, guarda directo.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $guardar
+     * @return T
+     */
+    public static function reservar(?string $numero, ?int $exceptoId, ?string $original, \Closure $guardar): mixed
+    {
+        $numero = trim((string) $numero);
+        if ($numero === '' || $numero === trim((string) $original)) {
+            return $guardar();
+        }
+
+        return Cache::lock('resoluciones:numeracion', 30)->block(10, function () use ($numero, $exceptoId, $guardar) {
+            if (self::repetida($numero, $exceptoId)) {
+                throw new \DomainException("Ya hay una resolución con el número {$numero}: alguien lo usó recién. Elegí otro.");
+            }
+
+            return $guardar();
+        });
     }
 
     /** ¿La oficina del usuario numera? Si ninguna está marcada como numeradora, numeran todas (como antes). */
@@ -127,8 +163,15 @@ final class Numeracion
         return "El año del número ({$partes[1]}) tiene que ser el de la fecha de la resolución ({$anioFecha}).";
     }
 
-    private static function nombreNumeradora(int $id): string
+    /** "DESPACHO" o "DESPACHO o SECRETARÍA GENERAL": las oficinas que numeran. */
+    public static function nombresNumeradoras(): string
     {
-        return Oficina::query()->whereKey($id)->value('nombre') ?? 'la oficina de despacho';
+        $nombres = Oficina::query()->whereKey(Oficina::numeradorasDeResoluciones())->orderBy('nombre')->pluck('nombre')->all();
+
+        return match (count($nombres)) {
+            0 => 'la oficina de despacho',
+            1 => $nombres[0],
+            default => implode(', ', array_slice($nombres, 0, -1)).' o '.end($nombres),
+        };
     }
 }

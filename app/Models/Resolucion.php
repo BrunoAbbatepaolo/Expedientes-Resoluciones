@@ -78,10 +78,10 @@ class Resolucion extends Model
         return $this->pases()->where('oficina_destino_id', $oficinaId)->whereIn('estado', ResolucionPase::ACTIVOS)->exists();
     }
 
-    /** El pase que todavía la tiene en camino o en la oficina destino (a lo sumo uno). */
+    /** El pase que todavía la tiene en camino o en la oficina destino (a lo sumo uno). Finalizado ya no cuenta. */
     public function paseActivo(): ?ResolucionPase
     {
-        return ResolucionPase::query()->where('resolucion_id', $this->id)->whereIn('estado', ResolucionPase::ACTIVOS)->latest('id')->first();
+        return ResolucionPase::query()->where('resolucion_id', $this->id)->enCurso()->latest('id')->first();
     }
 
     /** Filtro de la lista: $tipo es un tipo de Tipos::TODOS o 'otras' (sin tipo); $buscar, texto libre. */

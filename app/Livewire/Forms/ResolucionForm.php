@@ -105,9 +105,10 @@ class ResolucionForm extends Form
         }
 
         // Queda la versión anterior; si otra oficina la tiene, no se modifica (\DomainException).
-        Versiones::modificar($this->resolucion, auth()->user(), function (Resolucion $resolucion) use ($datos) {
-            $resolucion->update($datos);
-            $resolucion->regenerarDocumento();
-        });
+        Numeracion::reservar($datos['numero_resolucion'] ?? null, $this->resolucion->id, $this->resolucion->numero_resolucion,
+            fn () => Versiones::modificar($this->resolucion, auth()->user(), function (Resolucion $resolucion) use ($datos) {
+                $resolucion->update($datos);
+                $resolucion->regenerarDocumento();
+            }));
     }
 }

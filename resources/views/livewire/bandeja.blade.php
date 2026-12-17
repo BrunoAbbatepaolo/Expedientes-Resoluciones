@@ -80,10 +80,15 @@
                         @if ($res)
                             <a href="{{ $res->urlPdf() ?? route('resoluciones.imprimir', $res) }}" target="_blank" rel="noopener" class="sirex-boton sirex-boton-secundario sirex-boton-chico">Ver PDF</a>
                         @endif
-                        @if ($puedeRecibir && $tab === 'entrantes')
+                        @if ($puedeNumerar && $pase->motivo === 'numerar' && $res && ! $res->numero_resolucion && in_array($tab, ['entrantes', 'pendientes'], true))
+                            <button type="button" wire:click="abrirNumerar({{ $pase->id }})" class="sirex-boton sirex-boton-primario sirex-boton-chico">Asignar número</button>
+                            @if ($tab === 'entrantes')
+                                <button type="button" wire:click="abrirRechazo({{ $pase->id }})" class="sirex-boton sirex-boton-peligro sirex-boton-chico">Rechazar</button>
+                            @endif
+                        @elseif ($puedeRecibir && $tab === 'entrantes')
                             <button type="button" wire:click="aceptar({{ $pase->id }})" wire:loading.attr="disabled" class="sirex-boton sirex-boton-primario sirex-boton-chico">Aceptar</button>
                             <button type="button" wire:click="abrirRechazo({{ $pase->id }})" class="sirex-boton sirex-boton-peligro sirex-boton-chico">Rechazar</button>
-                        @elseif ($puedeRecibir && $tab === 'pendientes')
+                        @elseif ($puedeRecibir && $tab === 'pendientes' && $pase->motivo !== 'numerar')
                             <button type="button" wire:click="finalizar({{ $pase->id }})" data-confirmar="¿Marcar como finalizada?" data-confirmar-texto="Sale de los pendientes de la oficina." data-confirmar-boton="Finalizar"
                                 class="sirex-boton sirex-boton-primario sirex-boton-chico">Finalizar</button>
                         @elseif ($puedeEnviar && $tab === 'rechazadas' && $res)
@@ -111,6 +116,31 @@
     @if ($pases->hasPages())
         <div class="px-1">{{ $pases->links() }}</div>
     @endif
+
+    {{-- Asignar número (oficina numeradora): solo el número; la resolución vuelve a la oficina que la creó. --}}
+    <div x-data x-show="$wire.numerandoId !== null" x-cloak x-on:keydown.escape.window="$wire.cerrarNumerar()"
+        class="sirex-modal-fondo" x-on:click.self="$wire.cerrarNumerar()">
+        <div class="sirex-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-numerar">
+            <div class="sirex-modal-cabeza">
+                <div class="sirex-modal-icono">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 9h14M5 15h14M11 4 7 20M17 4l-4 16" /></svg>
+                </div>
+                <div>
+                    <h3 id="titulo-numerar" class="sirex-modal-titulo">Asignar número</h3>
+                    <p class="sirex-modal-subtitulo">Vuelve a la oficina que la creó, con el número. El texto no se modifica.</p>
+                </div>
+            </div>
+            <div class="sirex-modal-cuerpo">
+                <label class="sirex-etiqueta" for="numero-asignado">Número de resolución</label>
+                <input id="numero-asignado" wire:model="numeroAsignado" maxlength="20" class="sirex-campo font-mono" placeholder="Ej.: 124/2026" autocomplete="off">
+                @error('numeroAsignado') <p class="sirex-error">{{ $message }}</p> @enderror
+            </div>
+            <div class="sirex-modal-pie">
+                <button type="button" wire:click="cerrarNumerar" class="sirex-boton sirex-boton-secundario">Volver</button>
+                <button type="button" wire:click="numerar" wire:loading.attr="disabled" wire:target="numerar" class="sirex-boton sirex-boton-primario">Asignar y devolver</button>
+            </div>
+        </div>
+    </div>
 
     {{-- Rechazar: el motivo es obligatorio y lo ve la oficina que la envió. --}}
     <div x-data x-show="$wire.rechazandoId !== null" x-cloak x-on:keydown.escape.window="$wire.cerrarRechazo()"
