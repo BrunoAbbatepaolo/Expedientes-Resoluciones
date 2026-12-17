@@ -188,22 +188,22 @@ test('horas devueltas: un contratado junta las horas después de su horario y RR
     config(['sirex.rrhh_justificaciones' => true]);
     $juan = MitivFalso::empleadoRrhh(['legajo' => 888, 'card_id' => 888, 'oficina_id' => $this->oficina, 'apellido' => 'LOPEZ', 'situacion_laboral_id' => 4, 'fecha_ingreso' => '2015-01-01']);
     MitivFalso::horarioSemana($juan, '08:00', '14:00');
-    foreach (['2026-10-05' => '17:00', '2026-10-06' => '16:10', '2026-10-07' => '14:10'] as $dia => $salida) {
+    foreach (['2026-10-02' => '14:50', '2026-10-05' => '17:30', '2026-10-06' => '16:00', '2026-10-07' => '15:10'] as $dia => $salida) {
         MitivFalso::fichada(888, "$dia 08:00");
         MitivFalso::fichada(888, "$dia $salida");
     }
     $editor = usuarioRrhh(['rrhh_ver', 'rrhh_editar']);
 
-    // 3 h + 2 h 10 min; los 10 min del miércoles no llegan al mínimo del día (15).
-    expect(diaCalculado($editor, $juan, '2026-10-05')->minutosExtra)->toBe(180);
+    // Horas enteras: lunes 3 h 30 min cuenta 2 h (tope), martes 2 h, miércoles 1 h 10 min cuenta 1 h; los 50 min del viernes no llegan a 1 h.
+    expect(diaCalculado($editor, $juan, '2026-10-05')->minutosExtra)->toBe(210);
     $ficha = Livewire::actingAs($editor)->test(FichaEmpleado::class, ['empleado' => $juan])->set('pestania', 'asistencia')
-        ->assertSee('Horas devueltas del mes')->assertSeeHtml('<strong class="tabular-nums">5 h 10 min</strong>')
+        ->assertSee('Horas devueltas del mes')->assertSeeHtml('<strong class="tabular-nums">5 h</strong>')
         ->assertSee('Compensar con horas devueltas');
 
     $ficha->call('compensarFalta', '2026-10-08');
     expect(diaCalculado($editor, $juan, '2026-10-08'))
         ->estado->toBe(EstadoDia::Justificado)->motivo->toBe('Compensada con 5 h devueltas');
-    $ficha->assertSeeHtml('<strong class="tabular-nums">10 min</strong>');
+    $ficha->assertSeeHtml('<strong class="tabular-nums">0 min</strong>');
 
     // No alcanza para otra; las horas de octubre no sirven para noviembre ni para un día sin falta.
     $ficha->call('compensarFalta', '2026-10-09');

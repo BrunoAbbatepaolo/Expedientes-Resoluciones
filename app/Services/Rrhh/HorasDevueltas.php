@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Horas devueltas (regla del IPV): un contratado puede quedarse después de su horario para devolver horas. Lo que
- * fichó después del fin del horario se suma en el mes; con 5 h juntadas (config) RRHH puede compensar una falta de
+ * fichó después del fin del horario (desde 1 h y hasta 2 h por día) se suma en el mes; con 5 h juntadas (config) RRHH puede compensar una falta de
  * ese mismo mes, que queda justificada. Solo faltas calculadas por SiRex: las que RRHH registró en el sistema viejo
  * se corrigen allá (tipo COMPENSATORIO). Tablas de SiRex, detrás de SIREX_RRHH_JUSTIFICACIONES.
  */
@@ -39,10 +39,12 @@ final class HorasDevueltas
      */
     public function resumen(int $empleadoId, CarbonImmutable $mes, array $dias): array
     {
+        // Por día: desde 1 h después del horario, como mucho 2 h (config) y en horas enteras (1 h 50 min cuenta 1 h).
         $minimo = (int) config('sirex.rrhh_devolucion_minimo_dia');
+        $maximo = max($minimo, (int) config('sirex.rrhh_devolucion_maximo_dia'));
         $devueltos = collect($dias)
             ->filter(fn (DiaAsistencia $d) => in_array($d->estado, [EstadoDia::Presente, EstadoDia::Tarde], true) && $d->minutosExtra >= $minimo)
-            ->sum(fn (DiaAsistencia $d) => $d->minutosExtra);
+            ->sum(fn (DiaAsistencia $d) => intdiv(min($d->minutosExtra, $maximo), 60) * 60);
         $usados = (int) self::entre([$empleadoId], $mes->startOfMonth(), $mes->endOfMonth())->sum('minutos');
 
         return [
