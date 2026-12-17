@@ -96,9 +96,22 @@ class CalculoAsistencia
             return $falta("Entró a las {$primera->format('H:i')} y no fichó la salida (horario hasta las {$fin->format('H:i')})", $minutos);
         }
 
+        // Tiempo que se quedó después del fin del horario (horas devueltas de los contratados).
+        $fin = $this->finHorario($fecha, $horario);
+        $ultima = end($marcas)->startOfMinute();
+        $extra = $fin !== null && $ultima->gt($fin) ? (int) $fin->diffInMinutes($ultima) : 0;
+
         return $minutos > 0
-            ? $nuevo(EstadoDia::Tarde, "Entró {$minutos} min después de las {$entrada->format('H:i')}", $minutos)
-            : $nuevo(EstadoDia::Presente);
+            ? new DiaAsistencia($fecha, EstadoDia::Tarde, $horas, $minutos, "Entró {$minutos} min después de las {$entrada->format('H:i')}", $texto, minutosExtra: $extra)
+            : new DiaAsistencia($fecha, EstadoDia::Presente, $horas, 0, '', $texto, minutosExtra: $extra);
+    }
+
+    /** Fin del horario del día: el del turno tarde si tiene, si no el de la mañana. */
+    private function finHorario(CarbonImmutable $fecha, ?object $horario): ?CarbonImmutable
+    {
+        $hasta = ! empty($horario->desde_tarde) && ! empty($horario->hasta_tarde) ? $horario->hasta_tarde : ($horario->hasta_maniana ?? null);
+
+        return empty($hasta) ? null : $fecha->setTimeFromTimeString($hasta);
     }
 
     /** Regla del IPV: cada N llegadas tarde en el mes (config sirex.rrhh_tardanzas_por_falta, 3) equivalen a una falta. */
@@ -171,12 +184,11 @@ class CalculoAsistencia
      */
     private function sinEgreso(CarbonImmutable $fecha, ?object $horario, array $marcas, CarbonImmutable $ahora): ?CarbonImmutable
     {
-        $hasta = ! empty($horario->desde_tarde) && ! empty($horario->hasta_tarde) ? $horario->hasta_tarde : ($horario->hasta_maniana ?? null);
-        if (empty($hasta)) {
+        $fin = $this->finHorario($fecha, $horario);
+        if ($fin === null) {
             return null;
         }
 
-        $fin = $fecha->setTimeFromTimeString($hasta);
         if ($fin->lte($marcas[0]) || $ahora->lte($fin->addMinutes($this->esperaEgreso))) {
             return null;
         }

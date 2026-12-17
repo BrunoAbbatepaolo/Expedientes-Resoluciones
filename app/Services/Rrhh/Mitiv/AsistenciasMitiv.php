@@ -8,6 +8,7 @@ use App\Models\Mitiv\Empleado;
 use App\Models\Mitiv\Horario;
 use App\Models\Mitiv\Inasistencia;
 use App\Models\Mitiv\RegistroReloj;
+use App\Models\RrhhCompensacionHoras;
 use App\Models\RrhhHorarioEspecial;
 use App\Models\RrhhJustificacion;
 use App\Services\Rrhh\Alcance;
@@ -18,6 +19,7 @@ use App\Services\Rrhh\Contracts\Legajos;
 use App\Services\Rrhh\DiaAsistencia;
 use App\Services\Rrhh\Hora;
 use App\Services\Rrhh\HorariosEspeciales;
+use App\Services\Rrhh\HorasDevueltas;
 use App\Services\Rrhh\Justificaciones;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
@@ -170,6 +172,10 @@ class AsistenciasMitiv implements Asistencias
         $justificaciones = Justificaciones::habilitado()
             ? Justificaciones::entre($ids, $desde, $hasta)->keyBy(fn (RrhhJustificacion $j) => $j->empleado_id.'|'.$j->fecha->toDateString())
             : collect();
+        // Faltas de contratados compensadas con horas devueltas (tablas de SiRex, mismo flag).
+        $compensaciones = Justificaciones::habilitado()
+            ? HorasDevueltas::entre($ids, $desde, $hasta)->keyBy(fn (RrhhCompensacionHoras $c) => $c->empleado_id.'|'.$c->fecha->toDateString())
+            : collect();
         $ahora = Hora::ahora();
         $sinFichar = (array) config('sirex.rrhh_tipos_sin_fichar');
         $periodo = array_map(fn ($x) => CarbonImmutable::instance($x), CarbonPeriod::create($desde->startOfDay(), $hasta->startOfDay())->toArray());
@@ -196,8 +202,13 @@ class AsistenciasMitiv implements Asistencias
                     $licencia !== null && in_array((int) $licencia->tipo_ausencias_id, $sinFichar, true),
                 );
 
+                $compensacion = $dia->justificable ? ($compensaciones[$empleado->id.'|'.$ymd] ?? null) : null;
                 $justificacion = $dia->justificable ? ($justificaciones[$empleado->id.'|'.$ymd] ?? null) : null;
-                $resultado[$empleado->id][] = $justificacion ? Justificaciones::aplicar($dia, $justificacion) : $dia;
+                $resultado[$empleado->id][] = match (true) {
+                    $compensacion !== null => HorasDevueltas::aplicar($dia, $compensacion),
+                    $justificacion !== null => Justificaciones::aplicar($dia, $justificacion),
+                    default => $dia,
+                };
             }
         }
 

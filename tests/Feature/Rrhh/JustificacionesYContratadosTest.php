@@ -5,6 +5,7 @@ use App\Livewire\Rrhh\Asistencia;
 use App\Livewire\Rrhh\FichaEmpleado;
 use App\Livewire\Rrhh\MiRrhh;
 use App\Models\Permiso;
+use App\Models\RrhhCompensacionHoras;
 use App\Models\RrhhJustificacion;
 use App\Models\RrhhVacacionOtorgada;
 use App\Models\User;
@@ -181,4 +182,54 @@ test('sin el flag los contratados siguen calculándose como siempre', function (
 
 test('la tabla de justificaciones no se toca en mitiv', function () {
     expect(DB::connection('pgsql_mitiv')->getSchemaBuilder()->hasTable('rrhh_justificaciones'))->toBeFalse();
+});
+
+test('horas devueltas: un contratado junta las horas después de su horario y RRHH compensa una falta del mismo mes', function () {
+    config(['sirex.rrhh_justificaciones' => true]);
+    $juan = MitivFalso::empleadoRrhh(['legajo' => 888, 'card_id' => 888, 'oficina_id' => $this->oficina, 'apellido' => 'LOPEZ', 'situacion_laboral_id' => 4, 'fecha_ingreso' => '2015-01-01']);
+    MitivFalso::horarioSemana($juan, '08:00', '14:00');
+    foreach (['2026-10-05' => '17:00', '2026-10-06' => '16:10', '2026-10-07' => '14:10'] as $dia => $salida) {
+        MitivFalso::fichada(888, "$dia 08:00");
+        MitivFalso::fichada(888, "$dia $salida");
+    }
+    $editor = usuarioRrhh(['rrhh_ver', 'rrhh_editar']);
+
+    // 3 h + 2 h 10 min; los 10 min del miércoles no llegan al mínimo del día (15).
+    expect(diaCalculado($editor, $juan, '2026-10-05')->minutosExtra)->toBe(180);
+    $ficha = Livewire::actingAs($editor)->test(FichaEmpleado::class, ['empleado' => $juan])->set('pestania', 'asistencia')
+        ->assertSee('Horas devueltas del mes')->assertSeeHtml('<strong class="tabular-nums">5 h 10 min</strong>')
+        ->assertSee('Compensar con horas devueltas');
+
+    $ficha->call('compensarFalta', '2026-10-08');
+    expect(diaCalculado($editor, $juan, '2026-10-08'))
+        ->estado->toBe(EstadoDia::Justificado)->motivo->toBe('Compensada con 5 h devueltas');
+    $ficha->assertSeeHtml('<strong class="tabular-nums">10 min</strong>');
+
+    // No alcanza para otra; las horas de octubre no sirven para noviembre ni para un día sin falta.
+    $ficha->call('compensarFalta', '2026-10-09');
+    expect(diaCalculado($editor, $juan, '2026-10-09')->estado)->toBe(EstadoDia::Falta)
+        ->and(RrhhCompensacionHoras::count())->toBe(1);
+
+    // Se puede deshacer: vuelve a ser falta.
+    $ficha->call('quitarCompensacion', RrhhCompensacionHoras::sole()->id);
+    expect(diaCalculado($editor, $juan, '2026-10-08')->estado)->toBe(EstadoDia::Falta);
+});
+
+test('horas devueltas: solo contratados y solo RRHH con editar', function () {
+    config(['sirex.rrhh_justificaciones' => true]);
+    MitivFalso::fichada(777, '2026-10-05 08:00');
+    MitivFalso::fichada(777, '2026-10-05 20:00');
+    $editor = usuarioRrhh(['rrhh_ver', 'rrhh_editar']);
+
+    // Planta permanente: no se muestra ni se compensa.
+    Livewire::actingAs($editor)->test(FichaEmpleado::class, ['empleado' => $this->ana])->set('pestania', 'asistencia')
+        ->assertDontSee('Horas devueltas del mes')
+        ->call('compensarFalta', '2026-10-06');
+    expect(RrhhCompensacionHoras::count())->toBe(0);
+
+    $juan = MitivFalso::empleadoRrhh(['legajo' => 890, 'card_id' => 890, 'oficina_id' => $this->oficina, 'situacion_laboral_id' => 4, 'fecha_ingreso' => '2015-01-01']);
+    MitivFalso::horarioSemana($juan, '08:00', '14:00');
+    Livewire::actingAs(usuarioRrhh(['rrhh_ver']))->test(FichaEmpleado::class, ['empleado' => $juan])->set('pestania', 'asistencia')
+        ->assertSee('Horas devueltas del mes')->assertDontSee('Compensar con horas devueltas')
+        ->call('compensarFalta', '2026-10-06')->assertForbidden();
 });

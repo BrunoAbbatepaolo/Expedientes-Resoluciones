@@ -94,7 +94,18 @@
                         <h2 class="font-semibold text-ipv-ink dark:text-ipv-ink-dark">Asistencia</h2>
                         <x-rrhh.selector-mes :mes="$mesActual" />
                     </div>
-                    <x-rrhh.calendario-mes :dias="$dias ?? []" />
+                    @isset($horasDevueltas)
+                        <div class="sirex-glass-card mb-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-[14px] px-4 py-3 text-sm" data-horas-devueltas>
+                            <span class="font-semibold text-ipv-ink dark:text-ipv-ink-dark">Horas devueltas del mes</span>
+                            <span class="text-ipv-ink/75 dark:text-ipv-ink-dark/75">Juntadas: <strong class="tabular-nums">{{ \App\Services\Rrhh\HorasDevueltas::texto($horasDevueltas['devueltos']) }}</strong></span>
+                            <span class="text-ipv-ink/75 dark:text-ipv-ink-dark/75">Usadas: <strong class="tabular-nums">{{ \App\Services\Rrhh\HorasDevueltas::texto($horasDevueltas['usados']) }}</strong></span>
+                            <span class="text-ipv-ink/75 dark:text-ipv-ink-dark/75">Disponibles: <strong class="tabular-nums">{{ \App\Services\Rrhh\HorasDevueltas::texto($horasDevueltas['disponibles']) }}</strong></span>
+                            <span class="text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">Cada {{ \App\Services\Rrhh\HorasDevueltas::texto($horasDevueltas['por_falta']) }} compensan una falta del mes.</span>
+                        </div>
+                    @endisset
+                    <x-rrhh.calendario-mes :dias="$dias ?? []" :compensa="($compensa ?? false)"
+                        :alcanza="isset($horasDevueltas) && $horasDevueltas['disponibles'] >= $horasDevueltas['por_falta']"
+                        :compensaciones="$compensaciones ?? []" />
                     @break
 
                 @case('licencias')

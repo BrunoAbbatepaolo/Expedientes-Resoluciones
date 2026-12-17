@@ -5,14 +5,18 @@ namespace App\Livewire\Rrhh;
 use App\Enums\NivelDatoRrhh;
 use App\Livewire\Rrhh\Concerns\ConAlcance;
 use App\Livewire\Rrhh\Concerns\NavegaMeses;
+use App\Services\Rrhh\Alcance;
 use App\Services\Rrhh\CalculoVacaciones;
 use App\Services\Rrhh\Contracts\Asistencias;
 use App\Services\Rrhh\Contracts\Legajos;
 use App\Services\Rrhh\Contracts\Licencias;
 use App\Services\Rrhh\Hora;
 use App\Services\Rrhh\HorariosEspeciales;
+use App\Services\Rrhh\HorasDevueltas;
+use App\Services\Rrhh\Justificaciones;
 use App\Services\Rrhh\VacacionesContratados;
 use App\Traits\NotificaUi;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -88,6 +92,26 @@ class FichaEmpleado extends Component
         $this->toast('success', 'Días quitados');
     }
 
+    /** RRHH compensa una falta del mes con 5 h devueltas (contratados). */
+    public function compensarFalta(string $fecha, HorasDevueltas $horas): void
+    {
+        try {
+            $this->consultar(fn () => $horas->compensar($this->alcance(), $this->empleado, $fecha, auth()->user()));
+        } catch (ValidationException $e) {
+            $this->toast('error', (string) collect($e->errors())->flatten()->first(), 5000);
+
+            return;
+        }
+
+        $this->toast('success', 'Falta compensada con horas devueltas');
+    }
+
+    public function quitarCompensacion(int $id, HorasDevueltas $horas): void
+    {
+        $this->consultar(fn () => $horas->quitar($this->alcance(), $this->empleado, $id));
+        $this->toast('success', 'Compensación quitada: el día vuelve a ser falta');
+    }
+
     public function agregarHorario(HorariosEspeciales $horarios): void
     {
         $datos = array_map(fn ($v) => $v === '' ? null : $v, $this->nuevo);
@@ -112,6 +136,23 @@ class FichaEmpleado extends Component
         $this->toast('success', 'Horario especial finalizado');
     }
 
+    /** Días del mes y, si es contratado, sus horas devueltas (con lo que RRHH puede compensar). */
+    private function asistenciaDelMes(Alcance $alcance, Asistencias $asistencias, CarbonImmutable $mes): array
+    {
+        $dias = $asistencias->mes($alcance, $this->empleado, $mes->year, $mes->month);
+        if (! Justificaciones::habilitado() || ! VacacionesContratados::esContratado($this->empleado)) {
+            return ['dias' => $dias];
+        }
+
+        return [
+            'dias' => $dias,
+            'horasDevueltas' => app(HorasDevueltas::class)->resumen($this->empleado, $mes, $dias),
+            'compensa' => HorasDevueltas::puedeCompensar($alcance) && $alcance->empleadoId !== $this->empleado,
+            'compensaciones' => HorasDevueltas::entre([$this->empleado], $mes->startOfMonth(), $mes->endOfMonth())
+                ->mapWithKeys(fn ($c) => [$c->fecha->day => $c->id])->all(),
+        ];
+    }
+
     public function mount(int $empleado, Legajos $legajos): void
     {
         $this->empleado = $empleado;
@@ -132,7 +173,7 @@ class FichaEmpleado extends Component
         $extra = [];
         if ($ficha) {
             $extra = $this->consultar(fn () => match ($this->pestania) {
-                'asistencia' => ['dias' => $asistencias->mes($alcance, $this->empleado, $mes->year, $mes->month)],
+                'asistencia' => $this->asistenciaDelMes($alcance, $asistencias, $mes),
                 'licencias' => [
                     'licencias' => $licencias->deEmpleado($alcance, $this->empleado, $mes->year),
                     'vacaciones' => $vac = $licencias->vacaciones($alcance, $this->empleado),

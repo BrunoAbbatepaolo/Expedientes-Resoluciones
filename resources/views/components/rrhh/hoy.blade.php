@@ -40,7 +40,9 @@
                             <span class="min-w-0 truncate text-ipv-ink dark:text-ipv-ink-dark">{{ $f['empleado']->apellido }}, {{ $f['empleado']->nombre }}</span>
                             <span class="flex shrink-0 items-center gap-2">
                                 @if ($f['dia']->marcas)
-                                    <span class="text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">{{ $f['dia']->marcas[0] }}</span>
+                                    <span class="text-xs tabular-nums text-ipv-ink/55 dark:text-ipv-ink-dark/55">
+                                        <span class="sr-only">Ingreso</span>{{ $f['dia']->ingreso() }}<span aria-hidden="true"> – </span>@if ($f['dia']->salida())<span class="sr-only">, salida</span>{{ $f['dia']->salida() }}@else<span aria-hidden="true">—</span><span class="sr-only">, sin salida</span>@endif
+                                    </span>
                                 @endif
                                 <x-rrhh.estado :estado="$f['dia']->estado" />
                             </span>

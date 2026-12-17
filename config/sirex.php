@@ -37,6 +37,10 @@ return [
     'rrhh_situaciones_contratado' => array_map('intval', array_filter(explode(',', (string) env('SIREX_RRHH_SITUACIONES_CONTRATADO', '2,4')))),
     // Justificaciones de faltas desde Mi RRHH y días de vacaciones otorgados a contratados (tablas de SiRex).
     'rrhh_justificaciones' => (bool) env('SIREX_RRHH_JUSTIFICACIONES', false),
+    // Horas devueltas (contratados que se quedan después de su horario): cada X minutos juntados en el mes RRHH
+    // puede compensar una falta de ese mes. Un día cuenta desde el mínimo de minutos después del fin del horario.
+    'rrhh_devolucion_minutos_por_falta' => (int) env('SIREX_RRHH_DEVOLUCION_MINUTOS_POR_FALTA', 300),
+    'rrhh_devolucion_minimo_dia' => (int) env('SIREX_RRHH_DEVOLUCION_MINIMO_DIA', 15),
 
     // Minutos sin latido ni fichadas (solo en horario laboral) para avisar que el lector de relojes
     // no carga. Debe superar el período del latido (30 min) más los cortes normales (hasta 60 min).
