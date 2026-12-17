@@ -9,12 +9,81 @@
         <x-expedientes-tabs activo="ipv" />
     @endif
 
-    <div class="flex flex-col gap-1">
-        <h1 class="text-2xl font-semibold text-ipv-ink dark:text-ipv-ink-dark">Expedientes del IPV</h1>
-        <p class="text-sm text-ipv-ink/60 dark:text-ipv-ink-dark/60">
-            Solo consulta, en tiempo real, del sistema de expedientes del IPV (mitiv). Los pases se siguen registrando allá.
-        </p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex flex-col gap-1">
+            <h1 class="text-2xl font-semibold text-ipv-ink dark:text-ipv-ink-dark">Expedientes del IPV</h1>
+            <p class="text-sm text-ipv-ink/60 dark:text-ipv-ink-dark/60">
+                Solo consulta, en tiempo real, del sistema de expedientes del IPV (mitiv). Los pases se siguen registrando allá.
+            </p>
+        </div>
+        @if ($puedeImprimirPases && ! $error)
+            <button type="button" x-data x-on:click="$dispatch('abrir-imprimir-pases')" class="sirex-boton sirex-boton-secundario">
+                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z" /></svg>
+                Imprimir pases
+            </button>
+        @endif
     </div>
+
+    {{-- Imprimir pases: misma planilla que mitiv (pases emitidos por una oficina), con rango de fecha y hora. --}}
+    @if ($puedeImprimirPases && ! $error)
+        <div wire:ignore x-data="{ abierto: false, desde: @js(now()->toDateString()), hasta: @js(now()->toDateString()), horaDesde: '00:00', horaHasta: '23:59',
+                get error() {
+                    if (! this.desde || ! this.hasta) return 'Elegí las dos fechas.';
+                    if (this.desde + ' ' + (this.horaDesde || '00:00') > this.hasta + ' ' + (this.horaHasta || '23:59')) return 'El inicio no puede ser posterior al fin.';
+                    return '';
+                } }"
+            x-on:abrir-imprimir-pases.window="abierto = true; $nextTick(() => $refs.origen.focus())"
+            x-show="abierto" x-cloak x-on:keydown.escape.window="abierto = false"
+            class="sirex-modal-fondo" x-on:click.self="abierto = false">
+            <form method="GET" action="{{ route('expedientes.ipv.pases.imprimir') }}" target="_blank"
+                x-on:submit="if (error) { $event.preventDefault(); return; } abierto = false"
+                class="sirex-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-imprimir-pases">
+                <div class="sirex-modal-cabeza">
+                    <div class="sirex-modal-icono">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z" /></svg>
+                    </div>
+                    <div>
+                        <h3 id="titulo-imprimir-pases" class="sirex-modal-titulo">Imprimir pases</h3>
+                        <p class="sirex-modal-subtitulo">Planilla de pases emitidos por la oficina, con columna para la firma.</p>
+                    </div>
+                </div>
+                <div class="sirex-modal-cuerpo space-y-3">
+                    <div>
+                        <label class="sirex-etiqueta" for="planilla-origen">Oficina origen</label>
+                        <select id="planilla-origen" name="origen" x-ref="origen" class="sirex-campo">
+                            <option value="">Todas las oficinas</option>
+                            @foreach ($oficinas as $ofi)
+                                <option value="{{ $ofi->id }}" @selected($origenPlanilla === $ofi->id)>{{ $ofi->nombre }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="sirex-etiqueta" for="planilla-desde">Desde</label>
+                            <input id="planilla-desde" type="date" name="desde" x-model="desde" required class="sirex-campo" />
+                        </div>
+                        <div>
+                            <label class="sirex-etiqueta" for="planilla-hora-desde">Hora</label>
+                            <input id="planilla-hora-desde" type="time" name="hora_desde" x-model="horaDesde" class="sirex-campo" />
+                        </div>
+                        <div>
+                            <label class="sirex-etiqueta" for="planilla-hasta">Hasta</label>
+                            <input id="planilla-hasta" type="date" name="hasta" x-model="hasta" required class="sirex-campo" />
+                        </div>
+                        <div>
+                            <label class="sirex-etiqueta" for="planilla-hora-hasta">Hora</label>
+                            <input id="planilla-hora-hasta" type="time" name="hora_hasta" x-model="horaHasta" class="sirex-campo" />
+                        </div>
+                    </div>
+                    <p class="sirex-error" x-show="error" x-text="error" role="alert"></p>
+                </div>
+                <div class="sirex-modal-pie">
+                    <button type="button" x-on:click="abierto = false" class="sirex-boton sirex-boton-secundario">Cancelar</button>
+                    <button type="submit" class="sirex-boton sirex-boton-primario" x-bind:disabled="!! error">Imprimir</button>
+                </div>
+            </form>
+        </div>
+    @endif
 
     {{-- Búsqueda y filtros en una sola barra: la búsqueda siempre a la vista; "Oficina" y "Fecha" se abren al tocarlos
          y lo que está filtrando queda como chips que se quitan con la ×. --}}

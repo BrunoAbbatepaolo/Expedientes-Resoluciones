@@ -33,10 +33,11 @@ class InformesExpedientesController extends Controller
         $this->exigirPermiso($request);
         [$desde, $hasta] = $this->periodo($request);
         $origen = $this->oficina($request->query('origen'), obligatoria: false);
+        [$horaDesde, $horaHasta] = $this->horas($request, $desde, $hasta);
 
-        ['filas' => $filas, 'truncado' => $truncado] = $this->ipv->pasesEmitidos($origen?->id, $desde, $hasta);
+        ['filas' => $filas, 'truncado' => $truncado] = $this->ipv->pasesEmitidos($origen?->id, $desde, $hasta, $horaDesde, $horaHasta);
 
-        return view('expedientes.imprimir-pases', compact('filas', 'truncado', 'origen', 'desde', 'hasta'));
+        return view('expedientes.imprimir-pases', compact('filas', 'truncado', 'origen', 'desde', 'hasta', 'horaDesde', 'horaHasta'));
     }
 
     public function pasesCsv(Request $request): Response
@@ -45,8 +46,9 @@ class InformesExpedientesController extends Controller
         abort_unless($request->user()->permiso('exportar_listados'), 403);
         [$desde, $hasta] = $this->periodo($request);
         $origen = $this->oficina($request->query('origen'), obligatoria: false);
+        [$horaDesde, $horaHasta] = $this->horas($request, $desde, $hasta);
 
-        ['filas' => $filas] = $this->ipv->pasesEmitidos($origen?->id, $desde, $hasta);
+        ['filas' => $filas] = $this->ipv->pasesEmitidos($origen?->id, $desde, $hasta, $horaDesde, $horaHasta);
 
         $nombre = 'pases-emitidos-'.($origen ? preg_replace('/[^a-z0-9]+/i', '-', strtolower($origen->nombre)).'-' : '').$desde.'-a-'.$hasta.'.csv';
 
@@ -85,6 +87,29 @@ class InformesExpedientesController extends Controller
         abort_if(ExpedientesIpv::errorDePeriodo($desde, $hasta) !== null, 422);
 
         return [$desde, $hasta];
+    }
+
+    /**
+     * Horas opcionales del período (H:i). Vacías = día completo. En un mismo día, "desde" no puede pasar a "hasta".
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function horas(Request $request, string $desde, string $hasta): array
+    {
+        $leer = function (string $campo) use ($request): ?string {
+            $hora = (string) $request->query($campo);
+            if ($hora === '') {
+                return null;
+            }
+            abort_unless(preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora) === 1, 422);
+
+            return $hora;
+        };
+        $horaDesde = $leer('hora_desde');
+        $horaHasta = $leer('hora_hasta');
+        abort_if($desde === $hasta && ($horaDesde ?? '00:00') > ($horaHasta ?? '23:59'), 422);
+
+        return [$horaDesde, $horaHasta];
     }
 
     private function oficina(mixed $id, bool $obligatoria): ?object

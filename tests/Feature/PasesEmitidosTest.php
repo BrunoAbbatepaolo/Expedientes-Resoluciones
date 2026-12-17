@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\ConsultaIpv;
 use App\Livewire\PasesEmitidos;
 use App\Models\Oficina;
 use App\Models\Permiso;
@@ -83,6 +84,35 @@ test('sin filtros abre como la planilla del día de la oficina activa', function
         ->assertSet('origenId', $this->legal)
         ->assertSet('desde', now()->toDateString())
         ->assertSet('hasta', now()->toDateString());
+});
+
+test('la planilla se puede acotar por hora dentro del mismo día', function () {
+    MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->mesa, '2026-09-10 07:00'], [$this->legal, '2026-09-10 08:30']]);
+    MitivFalso::expediente('2/440-2026', 'LOPEZ, PEDRO', [[$this->mesa, '2026-09-10 07:00'], [$this->legal, '2026-09-10 11:15']]);
+
+    $filas = $this->servicio->pasesEmitidos($this->mesa, '2026-09-10', '2026-09-10', '08:00', '09:00')['filas'];
+    expect($filas->pluck('numero')->all())->toBe(['1/440-2026'])
+        ->and($this->servicio->pasesEmitidos($this->mesa, '2026-09-10', '2026-09-10', '11:00', '11:15')['filas']->pluck('numero')->all())->toBe(['2/440-2026']);
+
+    $q = ['origen' => $this->mesa, 'desde' => '2026-09-10', 'hasta' => '2026-09-10'];
+    $this->actingAs($this->user)->get(route('expedientes.ipv.pases.imprimir', $q + ['hora_desde' => '08:00', 'hora_hasta' => '09:00']))
+        ->assertOk()->assertSee('10/09/2026 de 08:00 a 09:00 hs')->assertSee('1/440-2026')->assertDontSee('2/440-2026');
+    $this->actingAs($this->user)->get(route('expedientes.ipv.pases.imprimir', $q + ['hora_desde' => '10:00', 'hora_hasta' => '09:00']))->assertStatus(422);
+    $this->actingAs($this->user)->get(route('expedientes.ipv.pases.imprimir', $q + ['hora_desde' => '25:00']))->assertStatus(422);
+});
+
+test('Expedientes IPV ofrece "Imprimir pases" con la oficina activa elegida, solo a quien puede ver listados', function () {
+    $oficina = Oficina::factory()->create(['nombre' => 'LEGAL', 'mitiv_oficina_id' => $this->legal]);
+    Permiso::setOficinaAsignada($this->user->id, $oficina->id);
+
+    Livewire::withoutLazyLoading()->actingAs($this->user)->test(ConsultaIpv::class)
+        ->assertSee('Imprimir pases')
+        ->assertSeeHtml('<option value="'.$this->legal.'" selected>')
+        ->assertSeeHtml('name="hora_desde"');
+
+    $soloVer = User::factory()->create();
+    Permiso::create(['user_id' => $soloVer->id, 'nombre' => 'expediente_ver']);
+    Livewire::withoutLazyLoading()->actingAs($soloVer)->test(ConsultaIpv::class)->assertDontSee('Imprimir pases');
 });
 
 test('el CSV baja con cabecera y datos, y la impresión sale en A4', function () {

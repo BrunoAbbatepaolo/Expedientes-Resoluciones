@@ -490,8 +490,12 @@ class ExpedientesIpv
      *
      * @return array{filas: Collection<int, \stdClass>, truncado: bool}
      */
-    public function pasesEmitidos(?int $origenId, string $desde, string $hasta): array
+    public function pasesEmitidos(?int $origenId, string $desde, string $hasta, ?string $horaDesde = null, ?string $horaHasta = null): array
     {
+        // Horas opcionales (H:i), como el filtro de mitiv: sin hora, el día completo.
+        $inicio = $desde.' '.($horaDesde ?? '00:00').':00';
+        $fin = $hasta.' '.($horaHasta ?? '23:59').':59';
+
         $origen = $this->db()->table('expediente_pases as pa')
             ->select('pa.oficina_id')
             ->whereColumn('pa.expediente_id', 'pr.expediente_id')
@@ -507,7 +511,7 @@ class ExpedientesIpv
             ->select('pr.id', 'pr.expediente_id', 'pr.oficina_id', 'pr.empleado_id', 'pr.fecha_hora', 'pr.observacion', 'pr.habilitado')
             ->selectSub($origen, 'origen_id')
             ->where('pr.habilitado', true)
-            ->whereBetween('pr.fecha_hora', [$desde.' 00:00:00', $hasta.' 23:59:59']);
+            ->whereBetween('pr.fecha_hora', [$inicio, $fin]);
 
         $filas = $this->db()->query()->fromSub($pasesConOrigen, 'p')
             ->join('expedientes as e', 'e.id', '=', 'p.expediente_id')
@@ -521,7 +525,7 @@ class ExpedientesIpv
             ->where('p.habilitado', true)
             ->where('e.habilitado', true)
             ->when($origenId, fn ($q) => $q->where('p.origen_id', $origenId))
-            ->whereBetween('p.fecha_hora', [$desde.' 00:00:00', $hasta.' 23:59:59'])
+            ->whereBetween('p.fecha_hora', [$inicio, $fin])
             ->orderBy('p.fecha_hora')->orderBy('p.id')
             ->limit(self::MAX_PASES_INGRESOS + 1)
             ->get();

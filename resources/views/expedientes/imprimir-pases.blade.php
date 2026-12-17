@@ -1,6 +1,16 @@
 {{-- Mismo formato que la planilla de mitiv: A4 apaisado, ordenada por destino, fecha y hora, con columna para la firma de quien recibe. --}}
+@php
+    $horaDesde ??= null;
+    $horaHasta ??= null;
+    $dia = fn (string $f) => \Carbon\Carbon::parse($f)->format('d/m/Y');
+    $periodo = match (true) {
+        $horaDesde === null && $horaHasta === null => $desde === $hasta ? $dia($desde) : $dia($desde).' al '.$dia($hasta),
+        $desde === $hasta => $dia($desde).' de '.($horaDesde ?? '00:00').' a '.($horaHasta ?? '23:59').' hs',
+        default => 'Desde '.$dia($desde).' '.($horaDesde ?? '00:00').' hasta '.$dia($hasta).' '.($horaHasta ?? '23:59').' hs',
+    };
+@endphp
 <x-documento titulo="Pases emitidos" tipo="Informe" orientacion="landscape"
-    :subtitulo="($origen ? 'Oficina origen: '.$origen->nombre : 'Todas las oficinas de origen').' · '.($desde === $hasta ? \Carbon\Carbon::parse($desde)->format('d/m/Y') : \Carbon\Carbon::parse($desde)->format('d/m/Y').' al '.\Carbon\Carbon::parse($hasta)->format('d/m/Y'))">
+    :subtitulo="($origen ? 'Oficina origen: '.$origen->nombre : 'Todas las oficinas de origen').' · '.$periodo">
     <style>
         .planilla td { vertical-align: top; }
         .planilla tbody tr { height: 11mm; }
