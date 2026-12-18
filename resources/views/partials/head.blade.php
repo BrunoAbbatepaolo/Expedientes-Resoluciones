@@ -3,21 +3,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="csrf-token" content="{{ csrf_token() }}" />
 
-<title>
-    @if (request()->routeIs('dashboard'))
-        Panel de Control
-    @elseif(	request()->routeIs('expedientes*'))
-        Gestion de Expedientes
-    @elseif(	request()->routeIs('resoluciones*'))
-        Gestion de Resoluciones
-    @elseif(	request()->routeIs('listausuarios*'))
-        Gestion de Usuarios
-    @elseif (	request()->routeIs('oficinas*'))
-        Lista de Oficinas
-    @else
-        {{ 'Instituto Provincial de la Vivienda' ?? config('app.name') }}
-    @endif
-</title>
+@php
+    $titulo = filled($title ?? null) ? $title : match (true) {
+        request()->routeIs('dashboard') => 'Panel de Control',
+        request()->routeIs('expedientes*') => 'Gestión de Expedientes',
+        request()->routeIs('resoluciones*') => 'Gestión de Resoluciones',
+        request()->routeIs('listausuarios*') => 'Gestión de Usuarios',
+        request()->routeIs('oficinas*') => 'Lista de Oficinas',
+        default => null,
+    };
+@endphp
+<title>{{ $titulo ? $titulo.' · SiRex' : 'SiRex · Instituto Provincial de la Vivienda' }}</title>
 
 <link rel="preconnect" href="https://fonts.bunny.net" />
 <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700,800" rel="stylesheet" />
