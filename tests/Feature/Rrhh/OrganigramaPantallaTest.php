@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Rrhh\Organigrama;
+use App\Models\Audit;
 use App\Models\Permiso;
 use App\Models\RrhhJefatura;
 use App\Models\RrhhOficinaPadre;
@@ -76,4 +77,21 @@ test('el comando carga por id solo si el nombre coincide y no pisa lo cargado', 
         ->and($padres[80])->toBe(8)
         ->and($padres)->not->toHaveKey(5)
         ->and($padres[9])->toBe(68);
+});
+
+test('asignar dependencia y asignar o quitar jefes deja registro en la auditoría', function () {
+    $c = Livewire::actingAs($this->admin)
+        ->test(Organigrama::class)
+        ->call('editar', $this->dpto)
+        ->set('padreId', $this->area)
+        ->call('guardarPadre')
+        ->set('nuevoJefeId', $this->jefa->id)
+        ->call('agregarJefe');
+
+    $jefaturaId = RrhhJefatura::sole()->id;
+    $c->call('quitarJefe', $jefaturaId);
+
+    expect(Audit::where('auditable_type', RrhhOficinaPadre::class)->where('event', 'created')->exists())->toBeTrue()
+        ->and(Audit::where('auditable_type', RrhhJefatura::class)->where('auditable_id', $jefaturaId)->pluck('event')->all())
+        ->toContain('created', 'deleted');
 });

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class RrhhJefatura extends Model
 {
+    use Auditable;
+
     protected $connection = 'mysql_admin';
 
     protected $table = 'rrhh_jefaturas';
