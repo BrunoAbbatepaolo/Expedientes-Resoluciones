@@ -15,8 +15,6 @@
 @endphp
 <title>{{ $titulo ? $titulo.' · SiRex' : 'SiRex · Instituto Provincial de la Vivienda' }}</title>
 
-<link rel="preconnect" href="https://fonts.bunny.net" />
-<link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700,800" rel="stylesheet" />
 {{-- Aplica el tema antes de pintar para evitar el parpadeo claro/oscuro (ver window.aplicarTema en app.js). --}}
 <script>
     (function () {

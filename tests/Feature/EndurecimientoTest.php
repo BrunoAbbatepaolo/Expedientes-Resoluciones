@@ -124,3 +124,9 @@ test('al editar guarda solo los campos modificados en old_values y new_values y 
         ->assertSee('Asunto Original')
         ->assertSee('Asunto Modificado');
 });
+
+test('no carga fuentes externas desde fonts.bunny.net', function () {
+    $this->get('/login')
+        ->assertOk()
+        ->assertDontSee('fonts.bunny.net', false);
+});
