@@ -153,3 +153,34 @@ test('consulta IPV: los filtros activos se ven como chips y se quitan; atajos de
         ->call('limpiar')
         ->assertSet('oficinaId', null)->assertDontSee('Está en: DIRECCION AREA LEGAL');
 });
+
+test('mi oficina filtra por fecha_ingreso y resetea la paginación al filtrar', function () {
+    $ayer = now()->subDay()->toDateString();
+    $hoy = now()->toDateString();
+
+    Expediente::factory()->create([
+        'oficina_id' => $this->oficina->id,
+        'num_exp' => '888/440-2026',
+        'fecha_ingreso' => $ayer,
+    ]);
+
+    Livewire::actingAs($this->user)->test(Expedientes::class)
+        ->set('filtro.fechaDesde', $ayer)
+        ->set('filtro.fechaHasta', $ayer)
+        ->assertSee('888/440-2026')
+        ->set('filtro.fechaDesde', $hoy)
+        ->set('filtro.fechaHasta', $hoy)
+        ->assertDontSee('888/440-2026');
+
+    Expediente::factory()->count(12)->create([
+        'oficina_id' => $this->oficina->id,
+        'fecha_ingreso' => $hoy,
+    ]);
+
+    Livewire::actingAs($this->user)->test(Expedientes::class)
+        ->call('setPage', 2)
+        ->assertSet('paginators.page', 2)
+        ->set('filtro.fechaDesde', $hoy)
+        ->call('aplicarFiltros')
+        ->assertSet('paginators.page', 1);
+});

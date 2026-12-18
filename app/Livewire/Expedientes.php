@@ -224,15 +224,13 @@ class Expedientes extends Component
             });
         }
 
-        // 6) Filtros de fecha
+        // 6) Filtros de fecha (por fecha de ingreso del expediente)
         if (! empty($this->filtro['fechaDesde'])) {
-            $fechaDesde = Carbon::parse($this->filtro['fechaDesde'])->startOfDay();
-            $query->where('created_at', '>=', $fechaDesde);
+            $query->whereDate('fecha_ingreso', '>=', $this->filtro['fechaDesde']);
         }
 
         if (! empty($this->filtro['fechaHasta'])) {
-            $fechaHasta = Carbon::parse($this->filtro['fechaHasta'])->endOfDay();
-            $query->where('created_at', '<=', $fechaHasta);
+            $query->whereDate('fecha_ingreso', '<=', $this->filtro['fechaHasta']);
         }
 
         // 7) Orden y paginación
@@ -286,6 +284,16 @@ class Expedientes extends Component
     }
 
     public function updatedSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFiltro(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedTipoVista(): void
     {
         $this->resetPage();
     }
@@ -578,6 +586,7 @@ class Expedientes extends Component
             'filtro.fechaDesde' => 'nullable|date',
             'filtro.fechaHasta' => 'nullable|date',
         ]);
+        $this->resetPage();
         $this->cerrarModal('modal-filtro');
         $this->toast('success', 'Filtro Aplicado!');
     }
@@ -586,6 +595,7 @@ class Expedientes extends Component
     {
         $this->filtro['fechaDesde'] = null;
         $this->filtro['fechaHasta'] = null;
+        $this->resetPage();
         $this->cerrarModal('modal-filtro');
     }
 
