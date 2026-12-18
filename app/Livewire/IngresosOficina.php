@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Oficina;
 use App\Services\ExpedientesIpv;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -35,6 +36,10 @@ class IngresosOficina extends Component
         if ($this->desde === '' && $this->hasta === '') {
             $this->desde = now()->startOfMonth()->toDateString();
             $this->hasta = now()->toDateString();
+        }
+
+        if ($this->oficinaId === null && ($oficinaPropia = auth()->user()->oficinaAsignadaId())) {
+            $this->oficinaId = Oficina::whereKey($oficinaPropia)->value('mitiv_oficina_id');
         }
     }
 

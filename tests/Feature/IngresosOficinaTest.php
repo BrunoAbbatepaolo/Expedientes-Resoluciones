@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\IngresosOficina;
+use App\Models\Oficina;
 use App\Models\Permiso;
 use App\Models\User;
 use App\Services\ExpedientesIpv;
@@ -123,4 +124,15 @@ test('ingresos exige ver expedientes y exportar_listados; pases emitidos alcanza
 
     $this->actingAs($this->user)->get(route('expedientes.ipv.ingresos'))->assertOk()
         ->assertSee(route('expedientes.ipv.pases'), false);
+});
+
+test('preselecciona la oficina activa del usuario si no viene en la URL', function () {
+    $oficina = Oficina::factory()->create(['mitiv_oficina_id' => $this->legal]);
+    Permiso::setOficinaAsignada($this->user->id, $oficina->id);
+
+    Livewire::actingAs($this->user)->test(IngresosOficina::class)
+        ->assertSet('oficinaId', $this->legal);
+
+    Livewire::actingAs($this->user)->withQueryParams(['oficina' => $this->otra])->test(IngresosOficina::class)
+        ->assertSet('oficinaId', $this->otra);
 });
