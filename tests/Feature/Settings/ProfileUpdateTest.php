@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Livewire\Exceptions\ComponentNotFoundException;
 use Livewire\Volt\Volt;
 
 uses(RefreshDatabase::class);
@@ -50,33 +51,24 @@ test('email verification status is unchanged when email address is unchanged', f
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
 
-test('user can delete their account', function () {
+test('el perfil no muestra la opción de eliminar cuenta', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user);
-
-    $response = Volt::test('settings.delete-user-form')
-        ->set('password', 'password')
-        ->call('deleteUser');
-
-    $response
-        ->assertHasNoErrors()
-        ->assertRedirect('/');
-
-    expect($user->fresh())->toBeNull();
-    expect(auth()->check())->toBeFalse();
+    $this->actingAs($user)
+        ->get('/settings/profile')
+        ->assertOk()
+        ->assertDontSee('Eliminar cuenta');
 });
 
-test('correct password must be provided to delete account', function () {
+test('no se puede invocar la acción de autoeliminación de cuenta', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user);
 
-    $response = Volt::test('settings.delete-user-form')
-        ->set('password', 'wrong-password')
-        ->call('deleteUser');
-
-    $response->assertHasErrors(['password']);
+    expect(fn () => Volt::test('settings.delete-user-form')
+        ->set('password', 'password')
+        ->call('deleteUser'))
+        ->toThrow(ComponentNotFoundException::class);
 
     expect($user->fresh())->not->toBeNull();
 });

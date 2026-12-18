@@ -20,7 +20,6 @@ test('todos los modales usan el diseño compartido', function (string $archivo) 
     'livewire/lista-usuario',
     'livewire/resoluciones',
     'livewire/dashboard-calendar',
-    'livewire/settings/delete-user-form',
     'livewire/partials/adjuntos-resolucion',
 ]);
 
