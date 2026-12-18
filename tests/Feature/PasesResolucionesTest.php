@@ -399,3 +399,25 @@ test('a numerar una personalizada: el número queda en los datos y la dueña ve 
     expect($plantilla->fresh())->numero_falta_en_texto_at->toBeNull()
         ->and($plantilla->fresh()->datos['campos']['num_res'])->toBe('62/2026');
 });
+
+test('editar resolución sin número sugiere el siguiente disponible solo si la oficina numera', function () {
+    $this->despacho->update(['numera_resoluciones' => true]);
+    resolucionCircuito($this->otra, ['numero_resolucion' => '50/2026', 'fecha' => '2026-10-20']);
+    $sinNumDespacho = resolucionCircuito($this->despacho, ['numero_resolucion' => null, 'tipo' => 'Cancelaciones', 'fecha' => '2026-10-20']);
+    $sinNumDestino = resolucionCircuito($this->destino, ['numero_resolucion' => null, 'tipo' => 'Cancelaciones', 'fecha' => '2026-10-20']);
+
+    Livewire::actingAs($this->enDespacho)->test(Resoluciones::class)
+        ->call('cargarResolucion', $sinNumDespacho->id)
+        ->assertSee('Usar el siguiente disponible')
+        ->assertSee('51/2026')
+        ->call('usarNumeroSugerido')
+        ->assertSet('resolucionForm.numero_resolucion', '51/2026')
+        ->call('guardarEdicion')
+        ->assertHasNoErrors();
+
+    expect($sinNumDespacho->fresh()->numero_resolucion)->toBe('51/2026');
+
+    Livewire::actingAs($this->enDestino)->test(Resoluciones::class)
+        ->call('cargarResolucion', $sinNumDestino->id)
+        ->assertDontSee('Usar el siguiente disponible');
+});
