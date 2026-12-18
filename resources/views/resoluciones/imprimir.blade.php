@@ -34,6 +34,13 @@
         .pase-botones button:active { transform: translateY(1px); }
         .pase-botones .principal { background: #00519e; border-color: #00519e; color: #fff; }
         .pase-botones .principal:hover { background: #003d7a; }
+        .pase-botones .peligro { border-color: rgba(207, 41, 114, .4); color: #a8215d; }
+        .pase-botones .peligro:hover { background: rgba(207, 41, 114, .07); }
+        .pase-rechazo { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; margin-top: 2px; border-top: 1px solid rgba(0, 81, 158, .12); }
+        .pase-rechazo[hidden] { display: none; }
+        .pase-rechazo input { flex: 1 1 240px; min-width: 0; font: 13px 'Segoe UI', Arial, sans-serif; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(207, 41, 114, .35); color: #1f2937; }
+        .pase-rechazo button { font: 600 13px 'Segoe UI', Arial, sans-serif; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid #cf2972; background: #cf2972; color: #fff; }
+        .pase-rechazo button:hover { background: #a8215d; border-color: #a8215d; }
         .pase-aviso { margin-top: 10px; padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; }
         .pase-aviso.ok { background: #e7f6ee; color: #146c43; border: 1px solid #b7e2c8; }
         .pase-aviso.error { background: #fdecf3; color: #a3195b; border: 1px solid #f5c2d8; }
@@ -112,14 +119,23 @@
                             {{-- Espera número: se lo asigna la numeradora desde su bandeja (no se marca resuelta sin número). --}}
                             @if ($entrante)
                                 <form method="POST" action="{{ route('resoluciones.pase', [$resolucion, 'recibir']) }}">@csrf<button type="submit">Recibir</button></form>
+                                <button type="button" class="peligro" onclick="const f = document.getElementById('form-rechazar'); f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input[name=motivo]').focus();">Rechazar</button>
                             @endif
                         @elseif ($entrante)
                             <form method="POST" action="{{ route('resoluciones.pase', [$resolucion, 'recibir']) }}">@csrf<button type="submit">Recibir</button></form>
                             <form method="POST" action="{{ route('resoluciones.pase', [$resolucion, 'recibir-resolver']) }}">@csrf<button type="submit" class="principal">Recibir y marcar resuelta</button></form>
+                            <button type="button" class="peligro" onclick="const f = document.getElementById('form-rechazar'); f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input[name=motivo]').focus();">Rechazar</button>
                         @else
                             <form method="POST" action="{{ route('resoluciones.pase', [$resolucion, 'resolver']) }}">@csrf<button type="submit" class="principal">Marcar resuelta</button></form>
                         @endif
                     </div>
+                    @if ($entrante)
+                        <form id="form-rechazar" class="pase-rechazo" method="POST" action="{{ route('resoluciones.pase', [$resolucion, 'rechazar']) }}" hidden>
+                            @csrf
+                            <input type="text" name="motivo" required minlength="5" maxlength="1000" placeholder="Motivo del rechazo (al menos 5 letras)…">
+                            <button type="submit">Confirmar rechazo</button>
+                        </form>
+                    @endif
                 </div>
             @endif
             @if (session('pase_ok'))<div class="pase-aviso ok" role="status">{{ session('pase_ok') }}</div>@endif

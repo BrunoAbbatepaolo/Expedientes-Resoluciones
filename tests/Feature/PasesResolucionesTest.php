@@ -421,3 +421,42 @@ test('editar resolución sin número sugiere el siguiente disponible solo si la 
         ->call('cargarResolucion', $sinNumDestino->id)
         ->assertDontSee('Usar el siguiente disponible');
 });
+
+test('desde la hoja de la resolución: rechazar exige motivo y devuelve la resolución al origen', function () {
+    $res = resolucionCircuito($this->despacho);
+    $pase = $this->circuito->enviar($res, $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+
+    $this->actingAs($this->enDestino)->get(route('resoluciones.imprimir', $res))
+        ->assertOk()
+        ->assertSee('Rechazar')
+        ->assertSee('name="motivo"', false);
+
+    // Motivo muy corto: avisa sin cambiar el estado.
+    $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'rechazar']), ['motivo' => 'abc'])
+        ->assertRedirect(route('resoluciones.imprimir', $res))
+        ->assertSessionHas('pase_error');
+    expect($pase->fresh()->estado)->toBe('enviado');
+
+    // Sin permiso: 403.
+    $sinPermiso = usuarioCircuito($this->destino, []);
+    $this->actingAs($sinPermiso)->post(route('resoluciones.pase', [$res, 'rechazar']), ['motivo' => 'Motivo válido'])
+        ->assertForbidden();
+
+    // Con solo resolucion_ver en destino: rechaza con motivo y vuelve a la bandeja.
+    $soloVer = usuarioCircuito($this->destino, ['resolucion_ver']);
+    $this->actingAs($soloVer)->post(route('resoluciones.pase', [$res, 'rechazar']), ['motivo' => 'Falta firma del interventor'])
+        ->assertRedirect(route('resoluciones.bandeja'))
+        ->assertSessionHas('pase_ok');
+
+    expect($pase->fresh())
+        ->estado->toBe('rechazado')
+        ->observacion_recepcion->toBe('Falta firma del interventor')
+        ->usuario_recibe_id->toBe($soloVer->id);
+
+    // Si ya fue aceptada (pendiente), no ofrece rechazar desde la hoja.
+    $pase2 = $this->circuito->enviar($res->fresh(), $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+    $this->circuito->aceptar($pase2, null, $this->enDestino);
+    $this->actingAs($this->enDestino)->get(route('resoluciones.imprimir', $res))
+        ->assertOk()
+        ->assertDontSee('Confirmar rechazo');
+});
