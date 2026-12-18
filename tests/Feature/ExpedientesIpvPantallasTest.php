@@ -10,6 +10,7 @@ use App\Models\Oficina;
 use App\Models\Permiso;
 use App\Models\Seguimiento;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\Support\MitivFalso;
@@ -183,4 +184,21 @@ test('mi oficina filtra por fecha_ingreso y resetea la paginación al filtrar', 
         ->set('filtro.fechaDesde', $hoy)
         ->call('aplicarFiltros')
         ->assertSet('paginators.page', 1);
+});
+
+test('al cargar un expediente avisa si no lo encuentra y normaliza guiones al buscar', function () {
+    DB::connection('pgsql_mitiv')->statement(
+        'create view vista_expedientes as select e.id, e.numero, e.asunto, e.folio, e.fecha, c.nombre as causante, null as oficina from expedientes e join causantes c on c.id = e.causante_id'
+    );
+    MitivFalso::expediente('1234/440-2026', 'GARCIA, ANA');
+
+    Livewire::actingAs($this->user)->test(Expedientes::class)
+        ->set('busquedaExp', '9999/440-2026')
+        ->call('buscar')
+        ->assertHasErrors('busquedaExp')
+        ->assertSee('No encontramos el expediente 9999/440-2026. Revisá el número (formato 1234/425-2026).')
+        ->set('busquedaExp', '1234-440-2026')
+        ->call('buscar')
+        ->assertHasNoErrors('busquedaExp')
+        ->assertSet('expedienteForm.num_exp', '1234/440-2026');
 });

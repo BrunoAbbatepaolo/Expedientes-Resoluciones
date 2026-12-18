@@ -30,6 +30,9 @@
                 </div>
                 <button type="button" wire:click="buscar" class="sirex-boton sirex-boton-primario">Buscar</button>
             </div>
+            @error('busquedaExp')
+                <p class="mt-2 text-xs font-medium text-ipv-magenta dark:text-ipv-magenta-light" role="alert">{{ $message }}</p>
+            @enderror
 
             @if ($expedienteEncontrado)
                 <div class="rounded-xl border border-ipv-blue/15 bg-ipv-blue/[0.03] p-4 dark:border-white/10 dark:bg-white/[0.03]">
