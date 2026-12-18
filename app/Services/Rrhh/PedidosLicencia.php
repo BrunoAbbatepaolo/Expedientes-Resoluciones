@@ -217,7 +217,12 @@ class PedidosLicencia
     public function confirmar(Alcance $alcance, int $pedidoId): void
     {
         $this->exigirConfirmador($alcance);
-        $this->transicion(RrhhPedidoLicencia::findOrFail($pedidoId), EstadoPedido::AprobadoJefe, [
+        $pedido = RrhhPedidoLicencia::findOrFail($pedidoId);
+        if (($alcance->empleadoId !== null && $alcance->empleadoId === $pedido->empleado_id) || $pedido->user_id === $alcance->userId) {
+            throw ValidationException::withMessages(['pedido' => 'No podés confirmar tu propio pedido.']);
+        }
+
+        $this->transicion($pedido, EstadoPedido::AprobadoJefe, [
             'estado' => EstadoPedido::Confirmado, 'rrhh_id' => $alcance->userId, 'rrhh_at' => now(),
         ]);
     }
