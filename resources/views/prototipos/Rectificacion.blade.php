@@ -270,7 +270,7 @@
             </p>
 
             <p>
-                Que, de acuerdo al Dictamen Legal N° <x-resolucion.campo campo="num_dictamen" placeholder="[NÚMERO]" /> a fs. <x-resolucion.campo campo="num_foja_dictamen" placeholder="[FOJA]" /> y a lo solicitado por el Departamento Promoción Social, corresponde dictar el instrumento legal respective rectificando el número de documento del Co-Titular y aprobando la cancelación de la vivienda.
+                Que, de acuerdo al Dictamen Legal N° <x-resolucion.campo campo="num_dictamen" placeholder="[NÚMERO]" /> a fs. <x-resolucion.campo campo="num_foja_dictamen" placeholder="[FOJA]" /> y a lo solicitado por el Departamento Promoción Social, corresponde dictar el instrumento legal respectivo rectificando el número de documento del Co-Titular y aprobando la cancelación de la vivienda.
             </p>
 
             <p class="mt-3">Es por lo considerado que</p>
@@ -295,7 +295,7 @@
                 <div class="articulo-sangria">
                     <p>
                         <span class="font-bold underline">Art. 1º.- </span><span>ADJUDICAR</span>:
-                        <x-resolucion.opcional si="texto_donde_dice"><x-resolucion.campo campo="texto_donde_dice" placeholder="[TEXTO DONDE DICE]" /></x-resolucion.opcional><x-resolucion.opcional si="texto_donde_dice" vacio><x-resolucion.campo campo="cantidad_viviendas" placeholder="[CANTIDAD]" /> (<x-resolucion.campo campo="cantidad_letras" placeholder="[CANTIDAD EN LETRAS]" />) Unidades habitacionales Plan: "<x-resolucion.campo campo="nombre_plan" placeholder="[NOMBRE DEL PLAN]" mayusculas />", fundado en causales tales como: por haber dado cumplimiento con los requisitos preestablecidos en la Ley FO.NA.VI N° 21581/77, Sus Resoluciones Reglamentarias y demás Resoluciones I.P.V.D.U y por lo dictaminado por el Área Legal, según es siguiente detalle:</x-resolucion.opcional>
+                        <x-resolucion.opcional si="texto_donde_dice"><x-resolucion.campo campo="texto_donde_dice" placeholder="[TEXTO DONDE DICE]" /></x-resolucion.opcional><x-resolucion.opcional si="texto_donde_dice" vacio><x-resolucion.campo campo="cantidad_viviendas" placeholder="[CANTIDAD]" /> (<x-resolucion.campo campo="cantidad_letras" placeholder="[CANTIDAD EN LETRAS]" />) Unidades habitacionales Plan: "<x-resolucion.campo campo="nombre_plan" placeholder="[NOMBRE DEL PLAN]" mayusculas />", fundado en causales tales como: por haber dado cumplimiento con los requisitos preestablecidos en la Ley FO.NA.VI N° 21581/77, Sus Resoluciones Reglamentarias y demás Resoluciones I.P.V.D.U y por lo dictaminado por el Área Legal, según el siguiente detalle:</x-resolucion.opcional>
                     </p>
                 </div>
             </div>
@@ -346,7 +346,7 @@
             <div class="articulo" data-art-fijo>
                 <p>
                     <span class="font-bold underline">Art. 1º.- </span><span>ADJUDICAR</span>:
-                    <x-resolucion.campo campo="cantidad_viviendas" placeholder="[CANTIDAD VIVIENDAS]" /> (<x-resolucion.campo campo="cantidad_letras" placeholder="[CANTIDAD EN LETRAS]" />) Unidades habitacionales Plan: "<x-resolucion.campo campo="nombre_plan" placeholder="[NOMBRE DEL PLAN]" mayusculas />", fundado en causales tales como: por haber dado cumplimiento con los requisitos preestablecidos en la Ley FO.NA.VI N° 21581/77, Sus Resoluciones Reglamentarias y demás Resoluciones I.P.V.D.U. y por lo dictaminado por el Área Legal, según es siguiente detalle:
+                    <x-resolucion.campo campo="cantidad_viviendas" placeholder="[CANTIDAD VIVIENDAS]" /> (<x-resolucion.campo campo="cantidad_letras" placeholder="[CANTIDAD EN LETRAS]" />) Unidades habitacionales Plan: "<x-resolucion.campo campo="nombre_plan" placeholder="[NOMBRE DEL PLAN]" mayusculas />", fundado en causales tales como: por haber dado cumplimiento con los requisitos preestablecidos en la Ley FO.NA.VI N° 21581/77, Sus Resoluciones Reglamentarias y demás Resoluciones I.P.V.D.U. y por lo dictaminado por el Área Legal, según el siguiente detalle:
                 </p>
             </div>
 
@@ -361,7 +361,7 @@
                     <span class="font-bold underline">Art. 2º.- </span>APROBAR la Cancelación Definitiva, de la vivienda identificada como MANZANA <x-resolucion.campo campo="manzana" placeholder="[MANZANA]" /> LOTE <x-resolucion.campo campo="lote" placeholder="[LOTE]" /> del PLAN "<x-resolucion.campo campo="nombre_plan" placeholder="[NOMBRE DEL PLAN]" mayusculas />" cuyos titulares son los Señores
                     <x-resolucion.campo campo="nombre_titular_anterior" placeholder="[NOMBRE TITULAR ANTERIOR]" mayusculas /> DNI N° <x-resolucion.campo campo="dni_titular_anterior" placeholder="[DNI TITULAR ANTERIOR]" />
                     <x-resolucion.opcional si="nombre_cotitular_anterior">y <x-resolucion.campo campo="nombre_cotitular_anterior" placeholder="[NOMBRE COTITULAR ANTERIOR]" mayusculas /> DNI N° <x-resolucion.campo campo="dni_cotitular_anterior" placeholder="[DNI COTITULAR ANTERIOR]" /></x-resolucion.opcional>
-                    según surge de la Resolución N° <x-resolucion.campo campo="num_res_adjudicacion" placeholder="[NÚMERO]" />/2012 en un todo de acuerdo a informes obrantes en auto.
+                    según surge de la Resolución N° <x-resolucion.campo campo="num_res_adjudicacion" placeholder="[NÚMERO/AÑO]" /> en un todo de acuerdo a informes obrantes en auto.
                 </p>
             </div>
 

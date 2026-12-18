@@ -151,7 +151,7 @@
         </p>
 
         <p>
-            Que, a fs. <x-resolucion.campo campo="num_foja_boleto" placeholder="[FOJA]" /> se encuentra adjuvant el Boleto de Venta debidamente certificado por Escribano Público entre los
+            Que, a fs. <x-resolucion.campo campo="num_foja_boleto" placeholder="[FOJA]" /> se encuentra adjunto el Boleto de Venta debidamente certificado por Escribano Público entre los
             <x-resolucion.segun si="nombre_cotitular_anterior" con="Señores" sin="Señor/a" /> <span class="font-bold"><x-resolucion.campo campo="nombre_titular_anterior" placeholder="[NOMBRE TITULAR ANTERIOR]" mayusculas /></span><x-resolucion.opcional si="nombre_cotitular_anterior">/<span class="font-bold"><x-resolucion.campo campo="nombre_cotitular_anterior" placeholder="[NOMBRE COTITULAR ANTERIOR]" mayusculas /></span></x-resolucion.opcional>
             a favor de
             la Señora <span class="font-bold"><x-resolucion.campo campo="nombre_titular_nuevo" placeholder="[NOMBRE TITULAR NUEVO]" mayusculas /></span>.
@@ -185,12 +185,12 @@
                 </span>
                 que fuera adjudicada según Resolución N° <x-resolucion.campo campo="num_res_adjudicacion" placeholder="[NÚMERO]" /> a los
                 <x-resolucion.segun si="nombre_cotitular_anterior" con="Señores" sin="Señor/a" /> <span class="font-bold"><x-resolucion.campo campo="nombre_titular_anterior" placeholder="[NOMBRE TITULAR ANTERIOR]" mayusculas /></span> DNI N° <x-resolucion.campo campo="dni_titular_anterior" placeholder="[DNI TITULAR ANTERIOR]" /><x-resolucion.opcional si="nombre_cotitular_anterior" espacio> y <span class="font-bold"><x-resolucion.campo campo="nombre_cotitular_anterior" placeholder="[NOMBRE COTITULAR ANTERIOR]" mayusculas /></span> DNI N° <x-resolucion.campo campo="dni_cotitular_anterior" placeholder="[DNI COTITULAR ANTERIOR]" /></x-resolucion.opcional>
-                a favor de los Señores
+                a favor de <x-resolucion.segun si="nombre_cotitular_nuevo" con="los Señores" sin="el/la Señor/a" />
                 <span class="font-bold"><x-resolucion.campo campo="nombre_titular_nuevo" placeholder="[NOMBRE TITULAR NUEVO]" mayusculas /></span> DNI N° <x-resolucion.campo campo="dni_titular_nuevo" placeholder="[DNI TITULAR NUEVO]" />
                     <x-resolucion.opcional si="fecha_nacimiento_titular">(Fecha de Nacimiento <x-resolucion.campo campo="fecha_nacimiento_titular" placeholder="[FECHA NACIMIENTO TITULAR]" tipo="date" formato="fecha" />)</x-resolucion.opcional>
                 <x-resolucion.opcional si="nombre_cotitular_nuevo">y <span class="font-bold"><x-resolucion.campo campo="nombre_cotitular_nuevo" placeholder="[NOMBRE COTITULAR NUEVO]" mayusculas /></span> DNI N° <x-resolucion.campo campo="dni_cotitular_nuevo" placeholder="[DNI COTITULAR NUEVO]" />
                     <x-resolucion.opcional si="fecha_nacimiento_cotitular">(Fecha de Nacimiento <x-resolucion.campo campo="fecha_nacimiento_cotitular" placeholder="[FECHA NACIMIENTO COTITULAR]" tipo="date" formato="fecha" />)</x-resolucion.opcional></x-resolucion.opcional>
-                <x-resolucion.opcional si="nombre_titular_nuevo">cónyuges en primeras nupcias</x-resolucion.opcional>
+                <x-resolucion.opcional si="nombre_cotitular_nuevo">cónyuges en primeras nupcias</x-resolucion.opcional>
                 , en virtud del Instrumento Privado de fecha <x-resolucion.campo campo="fecha_instrumento" placeholder="[FECHA]" tipo="date" formato="fecha" /> en un todo de acuerdo a informes de autos.-
             </p>
         </div>

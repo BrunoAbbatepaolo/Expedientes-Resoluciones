@@ -177,7 +177,7 @@
             Que, del informe obrante a fs. <x-resolucion.campo campo="num_foja_informe" placeholder="[FOJA]" /> se constata que los titulares, tras sendas intimaciones no regularizan la deuda que pesa sobre la unidad de referencia, monto que a la fecha <x-resolucion.campo campo="fecha_deuda" placeholder="[FECHA]" tipo="date" formato="fecha" /> se actualiza a $ <x-resolucion.campo campo="monto_deuda" placeholder="[MONTO]" formato="moneda" /> (<x-resolucion.derivado campo="monto_deuda" placeholder="[MONTO EN LETRAS]" />), por lo que la falta de pago por parte de los
             <x-resolucion.campo campo="nombre_titular" placeholder="[NOMBRE TITULAR]" mayusculas />
                 <x-resolucion.opcional si="nombre_cotitular">/<x-resolucion.campo campo="nombre_cotitular" placeholder="[NOMBRE COTITULAR]" mayusculas /></x-resolucion.opcional>
-            se encuadra en el incumplimiento de la cláusula Novena del contrato suscripto configurándose el supuesto de la cláusula Décimo Primera, facultando al Instituto de Vivienda de la cláusula Décimo Primera, dar por finalizado el mentado contrato y exigir el inmediato desalojo de la unidad, quedando obligados los adjudicatarios a restituir el inmueble.
+            se encuadra en el incumplimiento de la cláusula Novena del contrato suscripto configurándose el supuesto de la cláusula Décimo Primera, facultando al Instituto de Vivienda a dar por finalizado el mentado contrato y exigir el inmediato desalojo de la unidad, quedando obligados los adjudicatarios a restituir el inmueble.
         </p>
 
         <p>
