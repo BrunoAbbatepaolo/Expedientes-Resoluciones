@@ -1022,3 +1022,26 @@ test('pasar de Completar los datos a Cambiar el texto conserva los datos cargado
         ->toContain('BRIZUELA MARIA')
         ->toContain('K');
 });
+
+test('Otra resolución abre directo en el editor libre con encabezado institucional y selector de fecha', function () {
+    $user = editorDeResoluciones();
+
+    $c = Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Otros'])
+        ->assertSet('modo', 'personalizado')
+        ->assertDontSee('¿Cómo la querés completar?')
+        ->assertSeeHtml('wire:model="datos.fecha_res"');
+
+    expect($c->get('plantilla'))
+        ->toContain('INSTITUTO PROVINCIAL DE VIVIENDA Y DESARROLLO URBANO')
+        ->toContain('/images/Logo-ipv.png');
+
+    $c->set('datos.num_exp', '1234/440-2026')
+        ->set('datos.fecha_res', '2026-06-15')
+        ->set('plantilla', $c->get('plantilla').'<p>Se resuelve aprobar el trámite extraordinario.</p>')
+        ->call('guardarPersonalizado')
+        ->assertHasNoErrors();
+
+    $guardada = Resolucion::sole();
+    expect($guardada->fecha)->toBe('2026-06-15')
+        ->and($guardada->tipo)->toBeNull();
+});

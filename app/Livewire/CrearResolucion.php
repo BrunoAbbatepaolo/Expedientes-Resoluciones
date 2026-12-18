@@ -112,6 +112,11 @@ class CrearResolucion extends Component
             $this->modo = 'plantilla';
             $this->toast('info', "Completé {$cargados} campos con los datos del documento. Revisalos antes de guardar y volvé a adjuntar el archivo si lo necesitás.", 8000);
         }
+
+        // Los tipos sin plantilla (como "Otra resolución") abren directo en el editor libre.
+        if ($this->modo === '' && ! Documento::existe($this->tipo)) {
+            $this->usarPersonalizado();
+        }
     }
 
     /** "Usar como base": copia los datos de otra resolución del mismo tipo; queda sin número y con la fecha de hoy. */
@@ -177,6 +182,12 @@ class CrearResolucion extends Component
 
     public function usarPlantilla(): void
     {
+        if (! Documento::existe($this->tipo)) {
+            $this->usarPersonalizado();
+
+            return;
+        }
+
         // Sin resetear: si se llegó desde "Autocompletar", los datos del documento ya están cargados.
         $this->modo = 'plantilla';
     }
@@ -625,6 +636,12 @@ class CrearResolucion extends Component
      */
     protected function cargarPlantillaEditable(): void
     {
+        if (! Documento::existe($this->tipo)) {
+            $this->plantilla = $this->plantillaLibreInicial();
+
+            return;
+        }
+
         try {
             $this->plantilla = Documento::rutasRelativas(Documento::separarEstilos(
                 Documento::html($this->tipo, $this->datos, $this->articulosQuitados, marcadores: true)
@@ -635,6 +652,29 @@ class CrearResolucion extends Component
             // en vez de precargar un mensaje de error que podría guardarse por accidente.
             $this->plantilla = '';
         }
+    }
+
+    /** Encabezado y estructura base para resoluciones sin plantilla predefinida ("Otra resolución"). */
+    private function plantillaLibreInicial(): string
+    {
+        $fecha = ($this->datos['fecha_res'] ?? '') ?: date('Y-m-d');
+        $numExp = trim((string) ($this->datos['num_exp'] ?? ''));
+        $numRes = trim((string) ($this->datos['num_res'] ?? ''));
+
+        return '<div style="text-align: center;">'
+            .'<img src="/images/Logo-ipv.png" alt="IPV" width="150" />'
+            .'<p><strong>INSTITUTO PROVINCIAL DE VIVIENDA Y DESARROLLO URBANO</strong><br><strong>DE TUCUMÁN</strong></p>'
+            .'</div>'
+            .'<p style="text-align: right;">San Miguel de Tucumán, '.e(formatearFechaLarga($fecha)).'</p>'
+            .'<p><u>Expte. N° <span class="dato-num_exp">'.e($numExp).'</span></u></p>'
+            .'<h1 style="text-align: center;"><u>RESOLUCIÓN N° <span class="dato-num_res">'.e($numRes).'</span></u></h1>'
+            .'<p><strong>VISTO:</strong> estas actuaciones mediante las cuales </p>'
+            .'<p><strong>CONSIDERANDO:</strong></p>'
+            .'<p>Que </p>'
+            .'<p>Por ello,</p>'
+            .'<p style="text-align: center;"><strong>LA INTERVENCIÓN DEL INSTITUTO PROVINCIAL DE VIVIENDA Y DESARROLLO URBANO</strong><br><strong>RESUELVE:</strong></p>'
+            .'<p><strong><u>Art. 1º.-</u></strong> </p>'
+            .'<p><strong><u>Art. 2º.-</u></strong> Comuníquese, regístrese y archívese.</p>';
     }
 
     /** Los <style> del prototipo, para mostrar el documento del modo Personalizado con su diseño. */

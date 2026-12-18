@@ -151,6 +151,12 @@
                 cambios: false,
                 async volver() {
                     if (this.cambios && ! await confirmar({ titulo: '¿Volver sin guardar?', texto: 'Se pierde lo que escribiste en el documento.', boton: 'Volver igual', cancelar: 'Seguir editando', tono: 'peligro' })) return;
+                    if (! @js(\App\Services\Resoluciones\Documento::existe($tipo))) {
+                        this.saliendo = true;
+                        Livewire.navigate(@js(route('resoluciones.elegir')));
+
+                        return;
+                    }
                     $wire.set('modo', '');
                 },
                 contar() { this.marcadores = [...this.$refs.doc.querySelectorAll('.marcador-dato')].filter((e) => /^\s*\[.*\]\s*$/.test(e.textContent)).length; },
@@ -215,6 +221,11 @@
                     <span x-show="! marcadores" x-cloak class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200">✓ Sin datos marcados pendientes</span>
                 </div>
                 <div class="flex flex-wrap items-start gap-3">
+                    <label class="flex items-center gap-2 text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">
+                        Fecha
+                        <input type="date" wire:model="datos.fecha_res"
+                            class="rounded-lg border border-ipv-blue/20 bg-white/80 px-2.5 py-1.5 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark">
+                    </label>
                     <label class="flex items-center gap-2 text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">
                         N° resolución
                         <input type="text" wire:model="datos.num_res" placeholder="Ej. {{ $this->numeroSugerido }}"
