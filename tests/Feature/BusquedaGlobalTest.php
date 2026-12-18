@@ -4,7 +4,10 @@ use App\Livewire\BusquedaGlobal;
 use App\Models\Expediente;
 use App\Models\Oficina;
 use App\Models\Permiso;
+use App\Models\Resolucion;
+use App\Models\ResolucionPase;
 use App\Models\User;
+use App\Services\Resoluciones\CircuitoPases;
 use Livewire\Livewire;
 use Tests\Support\MitivFalso;
 
@@ -54,4 +57,54 @@ test('RRHH encuentra empleados y quien no tiene permiso no los ve', function () 
         ->assertSee('Personal')
         ->assertSee('ZAPATA, RITA')
         ->assertSee(route('rrhh.ficha', $empleado));
+});
+
+test('busca resoluciones propias y recibidas por pase y enlaza con la lista filtrada', function () {
+    Permiso::create(['user_id' => $this->user->id, 'nombre' => 'resolucion_ver']);
+    $this->app->forgetScopedInstances();
+
+    Resolucion::factory()->create([
+        'oficina_id' => $this->oficina->id,
+        'numero_resolucion' => '950/2026',
+        'numero_exp' => '1234/440-2026',
+    ]);
+    Resolucion::factory()->create([
+        'oficina_id' => $this->oficina->id,
+        'numero_resolucion' => null,
+        'numero_exp' => '5566/440-2026',
+    ]);
+
+    $origen = Oficina::factory()->create();
+    $emisor = User::factory()->create();
+    Permiso::setOficinaAsignada($emisor->id, $origen->id);
+    Permiso::create(['user_id' => $emisor->id, 'nombre' => 'resolucion_editar']);
+
+    $recibida = Resolucion::factory()->create([
+        'oficina_id' => $origen->id,
+        'numero_resolucion' => '951/2026',
+        'numero_exp' => '7788/440-2026',
+    ]);
+    app(CircuitoPases::class)->enviar($recibida, $this->oficina->id, array_key_first(ResolucionPase::MOTIVOS), null, $emisor);
+
+    $ajena = Oficina::factory()->create();
+    Resolucion::factory()->create([
+        'oficina_id' => $ajena->id,
+        'numero_resolucion' => '952/2026',
+        'numero_exp' => '9900/440-2026',
+    ]);
+
+    $usuario = $this->user->fresh();
+
+    Livewire::actingAs($usuario)
+        ->test(BusquedaGlobal::class)
+        ->set('q', '950')
+        ->assertSee('Resolución 950/2026')
+        ->assertSeeHtml(route('resoluciones', ['q' => '950/2026']))
+        ->set('q', '5566')
+        ->assertSeeHtml(route('resoluciones', ['q' => '5566/440-2026']))
+        ->set('q', '951')
+        ->assertSee('Resolución 951/2026')
+        ->assertSeeHtml(route('resoluciones', ['q' => '951/2026']))
+        ->set('q', '952')
+        ->assertDontSee('952/2026');
 });
