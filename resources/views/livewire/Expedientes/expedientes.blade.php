@@ -165,21 +165,36 @@
                                 </td>
                                 @if (auth()->user()->permiso('expediente_editar'))
                                     <td class="px-3 py-2.5 text-center">
-                                        <div class="relative inline-block" x-data="{ open: false }" @click.outside="open = false">
-                                            <button @click="open = !open"
+                                        <div class="relative inline-block"
+                                            x-data="{
+                                                open: false,
+                                                estilo: '',
+                                                // El menú va fijo (no lo recorta el overflow-x-auto de la tabla) y se abre hacia arriba si abajo no entra.
+                                                alternar() {
+                                                    this.open = ! this.open;
+                                                    if (! this.open) return;
+                                                    const r = this.$refs.boton.getBoundingClientRect();
+                                                    const alto = 180;
+                                                    const arriba = window.innerHeight - r.bottom < alto && r.top > alto;
+                                                    this.estilo = `right: ${Math.max(8, window.innerWidth - r.right)}px; ` + (arriba ? `bottom: ${window.innerHeight - r.top + 6}px` : `top: ${r.bottom + 6}px`);
+                                                },
+                                            }"
+                                            @click.outside="open = false" @keydown.escape="open = false" @scroll.window="open = false" @resize.window="open = false">
+                                            <button type="button" x-ref="boton" @click="alternar()" :aria-expanded="open" aria-label="Acciones del expediente {{ $expediente->num_exp }}"
                                                 class="cursor-pointer rounded-lg bg-black/[0.04] p-2 transition-colors duration-200 hover:bg-black/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]">
                                                 <svg class="size-5 text-ipv-ink/70 dark:text-ipv-ink-dark/70" fill="currentColor" viewBox="0 0 24 24">
                                                     <path d="M12 3c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 14c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-7c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
                                                 </svg>
                                             </button>
 
-                                            <div x-show="open" x-transition:enter="transition ease-out duration-200"
+                                            <div x-show="open" x-cloak :style="estilo"
+                                                x-transition:enter="transition ease-out duration-200"
                                                 x-transition:enter-start="opacity-0 scale-95"
                                                 x-transition:enter-end="opacity-100 scale-100"
                                                 x-transition:leave="transition ease-in duration-75"
                                                 x-transition:leave-start="opacity-100 scale-100"
                                                 x-transition:leave-end="opacity-0 scale-95"
-                                                class="absolute right-0 z-50 mt-2 w-48 origin-top-right overflow-hidden rounded-lg bg-white shadow-xl ring-1 ring-ipv-blue/15 dark:bg-slate-800 dark:ring-white/10">
+                                                class="fixed z-50 w-48 origin-top-right overflow-hidden rounded-lg bg-white shadow-xl ring-1 ring-ipv-blue/15 dark:bg-slate-800 dark:ring-white/10">
                                                 <button wire:click="editar({{ $expediente->id }})" @click="open = false; showEditar = true"
                                                     class="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-left text-sm text-ipv-ink/80 transition-all duration-200 hover:bg-ipv-blue hover:text-white dark:text-ipv-ink-dark/85">
                                                     <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
