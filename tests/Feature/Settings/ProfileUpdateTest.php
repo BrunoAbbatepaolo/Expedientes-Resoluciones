@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Exceptions\ComponentNotFoundException;
 use Livewire\Volt\Volt;
 
@@ -91,4 +92,49 @@ test('una foto PNG válida se acepta y se previsualiza', function () {
         ->set('profilePhoto', UploadedFile::fake()->createWithContent('foto.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')))
         ->assertHasNoErrors()
         ->assertSee('Vista previa de foto');
+});
+
+test('subir foto de perfil la muestra en el menú, borra la anterior al cambiarla y al eliminarla', function () {
+    Storage::fake('public');
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+
+    Volt::test('settings.profile')
+        ->set('nombre', $user->nombre)
+        ->set('apellido', $user->apellido)
+        ->set('email', $user->email)
+        ->set('profilePhoto', UploadedFile::fake()->createWithContent('foto1.png', $png))
+        ->call('updateProfileInformation')
+        ->assertHasNoErrors();
+
+    $primera = $user->fresh()->profile_photo_path;
+    expect($primera)->not->toBeNull();
+    Storage::disk('public')->assertExists($primera);
+
+    $urlPrimera = Storage::disk('public')->url($primera);
+    $this->get('/settings/profile')
+        ->assertOk()
+        ->assertSeeHtml('<img src="'.$urlPrimera.'" alt="'.$user->nombre.'"');
+
+    Volt::test('settings.profile')
+        ->set('nombre', $user->nombre)
+        ->set('apellido', $user->apellido)
+        ->set('email', $user->email)
+        ->set('profilePhoto', UploadedFile::fake()->createWithContent('foto2.png', $png))
+        ->call('updateProfileInformation')
+        ->assertHasNoErrors();
+
+    $segunda = $user->fresh()->profile_photo_path;
+    expect($segunda)->not->toBeNull()->not->toBe($primera);
+    Storage::disk('public')->assertMissing($primera);
+    Storage::disk('public')->assertExists($segunda);
+
+    Volt::test('settings.profile')
+        ->call('deleteProfilePhoto')
+        ->assertHasNoErrors();
+
+    Storage::disk('public')->assertMissing($segunda);
+    expect($user->fresh()->profile_photo_path)->toBeNull();
 });

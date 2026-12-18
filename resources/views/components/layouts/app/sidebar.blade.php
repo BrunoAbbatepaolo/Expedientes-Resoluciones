@@ -318,8 +318,8 @@
                 title="{{ $usuario->nombre }}"
                 class="sirex-perfil group flex w-full items-center gap-3 rounded-[14px] border border-ipv-blue/15 bg-white/40 px-2.5 py-2 transition-all hover:border-ipv-blue/30 hover:bg-white/70 hover:shadow-sm dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/20 dark:hover:bg-white/[0.08]">
                 <span class="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[11px] bg-ipv-gold text-[13px] font-bold text-ipv-gold-ink transition-transform duration-300 group-hover:scale-105 dark:text-ipv-gold-ink-dark">
-                    @if ($usuario->profile_photo_path && \Illuminate\Support\Facades\Storage::exists($usuario->profile_photo_path))
-                        <img src="{{ Storage::url($usuario->profile_photo_path) }}" alt="{{ $usuario->nombre }}" class="h-full w-full object-cover">
+                    @if ($usuario->profile_photo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($usuario->profile_photo_path))
+                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($usuario->profile_photo_path) }}" alt="{{ $usuario->nombre }}" class="h-full w-full object-cover">
                     @else
                         {{ $usuario->initials() }}
                     @endif

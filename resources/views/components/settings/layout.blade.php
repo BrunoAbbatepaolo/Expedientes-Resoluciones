@@ -17,8 +17,8 @@
         {{-- Ficha de la cuenta --}}
         <div class="sirex-glass-card hidden items-center gap-3 rounded-[16px] p-3.5 lg:flex">
             <span class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-ipv-gold text-[15px] font-bold text-ipv-gold-ink dark:text-ipv-gold-ink-dark">
-                @if ($usuario->profile_photo_path && \Illuminate\Support\Facades\Storage::exists($usuario->profile_photo_path))
-                    <img src="{{ \Illuminate\Support\Facades\Storage::url($usuario->profile_photo_path) }}" alt="" class="h-full w-full object-cover">
+                @if ($usuario->profile_photo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($usuario->profile_photo_path))
+                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($usuario->profile_photo_path) }}" alt="" class="h-full w-full object-cover">
                 @else
                     {{ $usuario->initials() }}
                 @endif
