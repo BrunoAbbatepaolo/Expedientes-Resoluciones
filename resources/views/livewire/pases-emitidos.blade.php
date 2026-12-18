@@ -34,7 +34,9 @@
         </label>
         @if ($filas && $filas->total() > 0)
             <div class="flex gap-2">
-                <a href="{{ route('expedientes.ipv.pases.csv', $parametros) }}" class="{{ $boton }} flex-1 bg-ipv-blue text-white">CSV</a>
+                @if (auth()->user()->permiso('exportar_listados'))
+                    <a href="{{ route('expedientes.ipv.pases.csv', $parametros) }}" class="{{ $boton }} flex-1 bg-ipv-blue text-white">CSV</a>
+                @endif
                 <a href="{{ route('expedientes.ipv.pases.imprimir', $parametros) }}" target="_blank" rel="noopener"
                     class="{{ $boton }} flex-1 border border-ipv-blue/30 text-ipv-blue dark:border-white/20 dark:text-ipv-blue-light">Imprimir</a>
             </div>

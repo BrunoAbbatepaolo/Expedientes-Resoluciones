@@ -66,11 +66,17 @@ class HorariosEspeciales
         $this->exigirPermiso($alcance);
         $this->nivelDe($alcance, $empleadoId);
 
+        foreach (['desde_maniana', 'hasta_maniana', 'desde_tarde', 'hasta_tarde', 'tolerancia', 'vigente_hasta'] as $campo) {
+            if (($datos[$campo] ?? null) === '') {
+                $datos[$campo] = null;
+            }
+        }
+
         $v = Validator::make($datos, [
             'dias' => ['required', 'array', 'min:1'],
             'dias.*' => ['integer', 'between:1,7'],
-            'desde_maniana' => ['required', 'date_format:H:i'],
-            'hasta_maniana' => ['required', 'date_format:H:i', 'after:desde_maniana'],
+            'desde_maniana' => ['nullable', 'date_format:H:i', 'required_with:hasta_maniana'],
+            'hasta_maniana' => ['nullable', 'date_format:H:i', 'required_with:desde_maniana', 'after:desde_maniana'],
             'desde_tarde' => ['nullable', 'date_format:H:i', 'required_with:hasta_tarde'],
             'hasta_tarde' => ['nullable', 'date_format:H:i', 'required_with:desde_tarde', 'after:desde_tarde'],
             'tolerancia' => ['nullable', 'integer', 'between:0,60'],
@@ -82,6 +88,10 @@ class HorariosEspeciales
             'desde_tarde' => 'entrada de la tarde', 'hasta_tarde' => 'salida de la tarde',
             'vigente_desde' => 'vigente desde', 'vigente_hasta' => 'vigente hasta',
         ])->validate();
+
+        if (empty($v['desde_maniana']) && empty($v['desde_tarde'])) {
+            throw ValidationException::withMessages(['desde_maniana' => 'Cargá al menos un tramo horario (mañana o tarde).']);
+        }
 
         $dias = array_values(array_unique(array_map('intval', $v['dias'])));
         $superpuesto = RrhhHorarioEspecial::where('empleado_id', $empleadoId)
@@ -95,8 +105,8 @@ class HorariosEspeciales
         return RrhhHorarioEspecial::create([
             'empleado_id' => $empleadoId,
             'dias' => $dias,
-            'desde_maniana' => $v['desde_maniana'],
-            'hasta_maniana' => $v['hasta_maniana'],
+            'desde_maniana' => $v['desde_maniana'] ?? null,
+            'hasta_maniana' => $v['hasta_maniana'] ?? null,
             'desde_tarde' => $v['desde_tarde'] ?? null,
             'hasta_tarde' => $v['hasta_tarde'] ?? null,
             'tolerancia' => $v['tolerancia'] ?? null,
@@ -117,6 +127,11 @@ class HorariosEspeciales
         if ($horario->vigente_desde->toDateString() >= $hoy->toDateString()) {
             $horario->delete();
 
+            return;
+        }
+
+        // Si ya venció antes de hoy, no se extiende la vigencia.
+        if ($horario->vigente_hasta !== null && $horario->vigente_hasta->toDateString() < $hoy->toDateString()) {
             return;
         }
 

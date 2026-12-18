@@ -23,6 +23,8 @@ final readonly class Alcance
         public array $oficinasJefatura = [],
         public bool $horarios = false,
         public bool $confirmaPedidos = false,
+        public bool $editar = false,
+        public bool $imprimir = false,
     ) {}
 
     public function esJefe(): bool

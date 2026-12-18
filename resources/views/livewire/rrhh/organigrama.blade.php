@@ -47,7 +47,7 @@
                             @forelse ($jefes[$editando] ?? [] as $j)
                                 <li class="flex items-center justify-between">
                                     <span>{{ $j->user?->name }}</span>
-                                    <button type="button" wire:click="quitarJefe({{ $j->id }})" wire:confirm="¿Quitar a {{ $j->user?->name }} como jefe?" class="text-xs text-ipv-magenta hover:underline">Quitar</button>
+                                    <button type="button" wire:click="quitarJefe({{ $j->id }})" data-confirmar="¿Quitar a {{ $j->user?->name }} como jefe?" data-confirmar-boton="Quitar" data-confirmar-tono="peligro" class="text-xs text-ipv-magenta hover:underline">Quitar</button>
                                 </li>
                             @empty
                                 <li class="text-ipv-ink/55 dark:text-ipv-ink-dark/55">Sin jefe asignado.</li>

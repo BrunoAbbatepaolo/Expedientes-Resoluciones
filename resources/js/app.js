@@ -1,8 +1,5 @@
-import Swal from 'sweetalert2'
-import './quill-editor'
 import './modal-permisos'
-
-window.Swal = Swal
+import './confirmar'
 
 // Toasts: los componentes Livewire hacen $this->dispatch('toast', type: ..., message: ...)
 // (ver App\Traits\NotificaUi). Reemplaza a Flux::toast y livewire-alert.
@@ -11,10 +8,12 @@ const ICONOS_TOAST = {
     error: 'M6 18L18 6M6 6l12 12',
     warning: 'M12 8v5m0 3.5h.01',
     info: 'M12 11v6m0-9.5h.01',
+    aviso: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0',
 }
 
 // Toast propio: entra deslizando, ícono animado según el tipo y barra de tiempo; se pausa con el mouse.
-function mostrarToast({ type = 'success', message = '', timer = 2500 }) {
+// Opcionales: titulo (en negrita arriba) y url + accion (botón que lleva a esa pantalla).
+function mostrarToast({ type = 'success', message = '', timer = 2500, titulo = '', url = '', accion = '' }) {
     let pila = document.getElementById('sirex-toasts')
     if (!pila) {
         pila = document.createElement('div')
@@ -34,7 +33,22 @@ function mostrarToast({ type = 'success', message = '', timer = 2500 }) {
         <span class="sirex-toast-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="sirex-trazo" d="${ICONOS_TOAST[tipo]}"/></svg></span>
         <span class="sirex-toast-texto"></span>
         <span class="sirex-toast-barra"></span>`
-    toast.querySelector('.sirex-toast-texto').textContent = message
+    const texto = toast.querySelector('.sirex-toast-texto')
+    texto.textContent = message
+    if (titulo) {
+        const t = document.createElement('strong')
+        t.className = 'sirex-toast-titulo'
+        t.textContent = titulo
+        texto.prepend(t)
+    }
+    if (url) {
+        const ir = document.createElement('a')
+        ir.className = 'sirex-toast-ir'
+        ir.href = url
+        ir.setAttribute('wire:navigate', '')
+        ir.textContent = accion || 'Ver'
+        texto.append(document.createElement('br'), ir)
+    }
     pila.appendChild(toast)
 
     let cierre = null
@@ -54,6 +68,23 @@ window.mostrarToast = mostrarToast
 
 document.addEventListener('livewire:init', () => {
     Livewire.on('toast', (datos) => mostrarToast(datos))
+
+    // Sesión vencida (419) en una acción de Livewire: en vez del confirm() en inglés de Livewire, el cartel propio.
+    let avisado = false
+    Livewire.interceptRequest(({ onError }) => {
+        onError(({ response, preventDefault }) => {
+            if (response.status !== 419) return
+            preventDefault()
+            if (avisado) return
+            avisado = true
+            window.confirmar({
+                titulo: 'Tu sesión venció',
+                texto: 'Pasó mucho tiempo sin actividad. Volvé a cargar la página; lo que no llegaste a guardar hay que cargarlo otra vez.',
+                boton: 'Volver a cargar',
+                cancelar: 'Ahora no',
+            }).then((ok) => { avisado = false; if (ok) window.location.reload() })
+        })
+    })
 })
 
 // Luz que sigue al mouse sobre las tarjetas (.sirex-glass-card). Un solo listener

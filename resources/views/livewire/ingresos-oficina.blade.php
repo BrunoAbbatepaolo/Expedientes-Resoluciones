@@ -30,7 +30,7 @@
             <span class="sr-only">Hasta</span>
             <input type="date" wire:model.live="hasta" title="Hasta" class="{{ $entrada }}" />
         </label>
-        @if ($filas && $filas->total() > 0)
+        @if ($filas && $filas->total() > 0 && auth()->user()->permiso('exportar_listados'))
             <a href="{{ route('expedientes.ipv.ingresos.csv', ['oficina' => $oficinaId, 'desde' => $desde, 'hasta' => $hasta]) }}"
                 class="sirex-btn inline-flex items-center justify-center gap-1.5 rounded-lg bg-ipv-blue px-4 py-2 text-sm font-medium text-white">
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg>

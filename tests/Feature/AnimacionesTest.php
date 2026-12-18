@@ -45,7 +45,7 @@ test('el botón animado ejecuta la acción al terminar y respeta confirmación y
     expect($html)
         ->toContain('data-fase')
         ->toContain('$wire.borrar()')
-        ->toContain('confirm(')
+        ->toContain('await confirmar(')
         ->toContain('$wire.x')
         ->toContain('prefers-reduced-motion')
         ->toContain('sirex-anim-ok');

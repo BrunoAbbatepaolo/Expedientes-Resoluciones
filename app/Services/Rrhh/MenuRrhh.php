@@ -26,9 +26,9 @@ class MenuRrhh
             ['rrhh.mio', 'Mi RRHH', trim((string) $user->legajo) !== '', 0],
             ['rrhh.equipo', 'Mi equipo', $esJefe, $pedidos['aprobar']],
             ['rrhh.personal', 'Personal', $rrhh, 0],
-            ['rrhh.asistencia', 'Asistencia', $rrhh, 0],
+            ['rrhh.asistencia', 'Asistencia', $rrhh, $rrhh ? Justificaciones::pendientesCount($user) : 0],
             ['rrhh.licencias', 'Licencias', $rrhh, $pedidos['confirmar']],
-            ['rrhh.reportes', 'Reportes', $rrhh, 0],
+            ['rrhh.reportes', 'Reportes', $rrhh && $user->permiso('rrhh_imprimir'), 0],
             ['rrhh.organigrama', 'Organigrama', $rrhh || $user->permiso('lista_usuario_editar'), 0],
             ['rrhh.calendario', 'Calendario', true, 0],
         ];

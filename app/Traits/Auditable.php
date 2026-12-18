@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Models\Audit;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 trait Auditable
 {
@@ -14,7 +15,9 @@ trait Auditable
         });
 
         static::updating(function ($model) {
-            $model->recordAudit('updated', $model->getOriginal(), $model->getDirty());
+            $dirty = $model->getDirty();
+            $old = array_intersect_key($model->getOriginal(), $dirty);
+            $model->recordAudit('updated', $old, $dirty);
         });
 
         static::deleted(function ($model) {
@@ -22,28 +25,33 @@ trait Auditable
         });
     }
 
-    /** Claves que nunca se guardan en la auditoría: las ocultas del modelo, claves y tokens. */
+    /**
+     * Claves que nunca se guardan en la auditoría: las ocultas del modelo, claves y tokens, y las que el modelo
+     * excluya en $auditoriaExcluye (p. ej. textos largos).
+     */
     private function sinSecretos(array $valores): array
     {
-        $secretos = array_merge($this->getHidden(), ['password', 'remember_token']);
+        $secretos = array_merge($this->getHidden(), ['password', 'remember_token'], $this->auditoriaExcluye ?? []);
 
         return array_diff_key($valores, array_flip($secretos));
     }
 
     public function recordAudit($event, $old, $new): void
     {
-        $old = $this->sinSecretos((array) $old);
-        $new = $this->sinSecretos((array) $new);
-
-        Audit::create([
+        $payload = [
             'auditable_type' => get_class($this),
             'auditable_id' => $this->getKey(),
             'event' => $event,
-            'old_values' => $old,
-            'new_values' => $new,
+            'old_values' => $this->sinSecretos((array) $old),
+            'new_values' => $this->sinSecretos((array) $new),
             'user_id' => Auth::id(),
             'ip_address' => request()->ip(),
-        ]);
+        ];
+
+        // Se difiere al commit de la conexión del modelo (p. ej. mysql_admin) para no dejar auditoría si hay rollback.
+        DB::connection($this->getConnectionName())->afterCommit(static function () use ($payload): void {
+            Audit::create($payload);
+        });
     }
 
     public function audits()

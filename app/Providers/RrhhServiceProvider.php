@@ -36,6 +36,8 @@ class RrhhServiceProvider extends ServiceProvider
             tipoAusente: (int) config('sirex.rrhh_tipo_ausente_id'),
             tipoTarde: (int) config('sirex.rrhh_tipo_tarde_id'),
             limiteFalta: (int) config('sirex.rrhh_limite_falta_minutos'),
+            margenEgreso: (int) config('sirex.rrhh_egreso_margen_minutos'),
+            esperaEgreso: (int) config('sirex.rrhh_egreso_espera_minutos'),
         ));
 
         $this->app->bind(FabricaClienteReloj::class, FabricaClienteTcp::class);

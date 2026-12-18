@@ -1,13 +1,18 @@
 <?php
 
+use App\Http\Controllers\CambiarOficinaController;
+use App\Http\Controllers\ExportarResolucionesController;
 use App\Http\Controllers\ImprimirExpedienteIpvController;
+use App\Http\Controllers\ImprimirResolucionController;
 use App\Http\Controllers\InformesExpedientesController;
 use App\Http\Controllers\IngresosOficinaCsvController;
+use App\Http\Controllers\PaseResolucionController;
 use App\Http\Controllers\ResolucionArchivoController;
 use App\Http\Controllers\Rrhh\AdjuntoPedidoController;
 use App\Http\Controllers\Rrhh\ArchivoEmpleadoController;
 use App\Http\Controllers\Rrhh\ReporteController;
 use App\Livewire\Admin;
+use App\Livewire\Bandeja;
 use App\Livewire\ConsultaIpv;
 use App\Livewire\FichaIpv;
 use App\Livewire\IngresosOficina;
@@ -33,11 +38,13 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth', 'password.change'])->group(function () {
+    Route::post('oficina-activa', CambiarOficinaController::class)->name('oficina.activa');
     Route::redirect('settings', 'settings/profile');
     Volt::route('settings/profile', 'settings.profile')->name('settings.profile');
     Volt::route('settings/password', 'settings.password')->name('settings.password');
     Volt::route('settings/appearance', 'settings.appearance')->name('settings.appearance');
     Volt::route('resoluciones', 'resoluciones')->middleware('auth')->name('resoluciones');
+    Route::livewire('resoluciones/bandeja', Bandeja::class)->name('resoluciones.bandeja');
     Volt::route('expedientes', 'expedientes')->middleware('auth')->name('expedientes');
     Volt::route('expedientes/ingresados', 'expedientes')->middleware('auth')->name('expedientes.ingresados');
     Volt::route('expedientes/egresados', 'expedientes')->middleware('auth')->name('expedientes.egresados');
@@ -91,6 +98,17 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Route::get('/resoluciones/{resolucion}/pdf', [ResolucionArchivoController::class, 'pdf'])
         ->whereNumber('resolucion')
         ->name('resoluciones.pdf');
+    Route::get('/resoluciones/exportar', ExportarResolucionesController::class)
+        ->name('resoluciones.exportar');
+    Route::get('/resoluciones/{resolucion}/imprimir', ImprimirResolucionController::class)
+        ->whereNumber('resolucion')
+        ->name('resoluciones.imprimir');
+    Route::get('/resoluciones/{resolucion}/versiones/{version}', [ImprimirResolucionController::class, 'version'])
+        ->whereNumber(['resolucion', 'version'])
+        ->name('resoluciones.version');
+    Route::post('/resoluciones/{resolucion}/pase/{accion}', PaseResolucionController::class)
+        ->whereNumber('resolucion')
+        ->name('resoluciones.pase');
 });
 
 require __DIR__.'/auth.php';

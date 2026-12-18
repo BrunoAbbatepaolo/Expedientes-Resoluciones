@@ -48,11 +48,43 @@ class Permiso extends Model
             ->first();
     }
 
+    /** Fija la oficina principal (la más vieja de sus membresías); si no tenía ninguna, la crea. */
     public static function setOficinaAsignada(int $userId, int $oficinaId): self
     {
-        return static::query()->updateOrCreate(
-            ['user_id' => $userId, 'nombre' => 'oficina_asignada'],
-            ['oficina_id' => $oficinaId]
-        );
+        $principal = static::query()->where('user_id', $userId)->where('nombre', 'oficina_asignada')->orderBy('id')->first();
+        if ($principal === null) {
+            return static::query()->create(['user_id' => $userId, 'nombre' => 'oficina_asignada', 'oficina_id' => $oficinaId]);
+        }
+
+        // Si ya pertenecía a esa oficina como secundaria, se intercambian: la vieja principal queda como secundaria.
+        // La secundaria pasa por null para no chocar con el índice único (user_id, nombre, oficina_id).
+        $secundaria = static::query()->where('user_id', $userId)->where('nombre', 'oficina_asignada')->where('oficina_id', $oficinaId)
+            ->whereKeyNot($principal->id)->first();
+        $anterior = $principal->oficina_id;
+
+        static::query()->getConnection()->transaction(function () use ($principal, $secundaria, $oficinaId, $anterior) {
+            $secundaria?->update(['oficina_id' => null]);
+            $principal->update(['oficina_id' => $oficinaId]);
+            $secundaria?->update(['oficina_id' => $anterior]);
+        });
+
+        return $principal;
+    }
+
+    /** Suma una oficina más al usuario (multi-oficina). No duplica si ya pertenece. */
+    public static function agregarOficina(int $userId, int $oficinaId): self
+    {
+        return static::query()->firstOrCreate(['user_id' => $userId, 'nombre' => 'oficina_asignada', 'oficina_id' => $oficinaId]);
+    }
+
+    /** Quita una oficina y los permisos propios de esa oficina. Nunca deja al usuario sin oficina. */
+    public static function quitarOficina(int $userId, int $oficinaId): void
+    {
+        $membresias = static::query()->where('user_id', $userId)->where('nombre', 'oficina_asignada');
+        if ((clone $membresias)->count() <= 1) {
+            throw new \DomainException('El usuario tiene que pertenecer al menos a una oficina.');
+        }
+
+        static::query()->where('user_id', $userId)->where('oficina_id', $oficinaId)->delete();
     }
 }

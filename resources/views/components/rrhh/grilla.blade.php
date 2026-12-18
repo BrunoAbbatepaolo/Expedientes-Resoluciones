@@ -26,7 +26,7 @@
                     @foreach ($grilla['dias'] as $d)
                         <th class="w-7 px-0.5 py-2 text-center font-medium {{ $d->isWeekend() ? 'text-ipv-ink/35 dark:text-ipv-ink-dark/35' : 'text-ipv-ink/65 dark:text-ipv-ink-dark/65' }}">{{ $d->day }}</th>
                     @endforeach
-                    <th class="px-2 py-2 text-center font-medium text-ipv-ink/70 dark:text-ipv-ink-dark/70" title="Faltas">F</th>
+                    <th class="px-2 py-2 text-center font-medium text-ipv-ink/70 dark:text-ipv-ink-dark/70" title="Faltas (incluye las que suman las llegadas tarde)">F</th>
                     <th class="px-2 py-2 text-center font-medium text-ipv-ink/70 dark:text-ipv-ink-dark/70" title="Llegadas tarde">T</th>
                 </tr>
             </thead>
@@ -45,7 +45,9 @@
                                     class="flex h-6 w-6 items-center justify-center rounded text-[10px] font-semibold {{ $dia->estado->clases() }}">{{ $letra($dia->estado) }}</span>
                             </td>
                         @endforeach
-                        <td class="px-2 text-center font-semibold text-ipv-magenta">{{ $dias->where('estado', \App\Enums\EstadoDia::Falta)->count() ?: '' }}</td>
+                        @php($faltasDia = $dias->where('estado', \App\Enums\EstadoDia::Falta)->count())
+                        @php($porTardanzas = \App\Services\Rrhh\CalculoAsistencia::faltasPorTardanzas($dias->where('estado', \App\Enums\EstadoDia::Tarde)->count()))
+                        <td class="px-2 text-center font-semibold text-ipv-magenta dark:text-ipv-magenta-light" @if ($porTardanzas) title="{{ $faltasDia }} por día + {{ $porTardanzas }} por llegadas tarde" @endif>{{ ($faltasDia + $porTardanzas) ?: '' }}</td>
                         <td class="px-2 text-center font-semibold text-amber-700 dark:text-amber-300">{{ $dias->where('estado', \App\Enums\EstadoDia::Tarde)->count() ?: '' }}</td>
                     </tr>
                 @endforeach

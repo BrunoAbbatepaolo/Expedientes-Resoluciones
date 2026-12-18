@@ -53,7 +53,7 @@
     @endif
 
     <nav class="flex flex-wrap gap-1" aria-label="Vistas">
-        @foreach (\App\Livewire\Rrhh\Asistencia::VISTAS as $clave => $etiqueta)
+        @foreach ($vistas as $clave => $etiqueta)
             <button type="button" wire:click="$set('vista', '{{ $clave }}')"
                 @if ($vista === $clave) aria-current="page" @endif
                 class="rounded-lg px-3 py-1.5 text-sm transition {{ $vista === $clave ? 'bg-ipv-blue font-semibold text-white' : 'text-ipv-ink/70 hover:bg-black/[0.04] dark:text-ipv-ink-dark/70 dark:hover:bg-white/5' }}">
@@ -69,6 +69,45 @@
             @if ($vista === 'mes')
                 <div class="mb-3 flex justify-end"><x-rrhh.selector-mes :mes="$mesActual" /></div>
                 <x-rrhh.grilla :grilla="$grilla ?? ['dias' => [], 'filas' => []]" />
+            @elseif ($vista === 'justificaciones')
+                <h2 class="font-semibold text-ipv-ink dark:text-ipv-ink-dark">Justificaciones de faltas pendientes</h2>
+                <p class="text-xs text-ipv-ink/65 dark:text-ipv-ink-dark/65">Aprobar deja el día presente; rechazar mantiene la falta (con el motivo, que ve el empleado).</p>
+                <ul class="mt-3 divide-y divide-ipv-blue/10 text-sm dark:divide-white/10">
+                    @forelse ($pendientes ?? [] as $j)
+                        <li wire:key="jus-{{ $j->id }}" class="space-y-2 py-3">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="font-medium text-ipv-ink dark:text-ipv-ink-dark">
+                                        {{ $j->empleado ? $j->empleado->apellido.', '.$j->empleado->nombre : 'Empleado #'.$j->empleado_id }}
+                                        <span class="font-normal text-ipv-ink/65 dark:text-ipv-ink-dark/65">· legajo {{ $j->empleado?->legajo ?? '—' }} · {{ $j->fecha->translatedFormat('D d/m/Y') }}</span>
+                                    </p>
+                                    <p class="text-ipv-ink/80 dark:text-ipv-ink-dark/80">“{{ $j->motivo }}”</p>
+                                    <p class="text-xs text-ipv-ink/60 dark:text-ipv-ink-dark/60">Pedida por {{ $j->user?->name ?? '—' }} el {{ $j->created_at?->format('d/m/Y H:i') }}</p>
+                                </div>
+                                @if ($rechazandoId !== $j->id)
+                                    <div class="flex gap-2">
+                                        <button type="button" wire:click="abrirRechazo({{ $j->id }})" class="sirex-boton sirex-boton-secundario sirex-boton-chico">Rechazar</button>
+                                        <button type="button" wire:click="aprobarJustificacion({{ $j->id }})" wire:loading.attr="disabled" class="sirex-boton sirex-boton-primario sirex-boton-chico">Aprobar</button>
+                                    </div>
+                                @endif
+                            </div>
+                            @if ($rechazandoId === $j->id)
+                                <form wire:submit="rechazarJustificacion" class="space-y-2">
+                                    <label class="sirex-etiqueta" for="respuesta-{{ $j->id }}">Motivo del rechazo</label>
+                                    <textarea id="respuesta-{{ $j->id }}" wire:model="respuesta" rows="2" maxlength="1000" class="sirex-campo"></textarea>
+                                    @error('respuesta') <p class="sirex-error">{{ $message }}</p> @enderror
+                                    <div class="flex gap-2">
+                                        <button type="button" wire:click="$set('rechazandoId', null)" class="sirex-boton sirex-boton-secundario sirex-boton-chico">Volver</button>
+                                        <button type="submit" class="sirex-boton sirex-boton-peligro sirex-boton-chico">Rechazar</button>
+                                    </div>
+                                </form>
+                            @endif
+                        </li>
+                    @empty
+                        <li class="py-6"><x-vacio icono="buscar">No hay justificaciones pendientes.</x-vacio></li>
+                    @endforelse
+                </ul>
+                @error('respuesta') @if ($rechazandoId === null) <p class="sirex-error">{{ $message }}</p> @endif @enderror
             @elseif ($vista === 'fichadas')
                 <div class="mb-3 grid gap-2 sm:grid-cols-4">
                     <input type="search" wire:model.live.debounce.400ms="legajo" inputmode="numeric" placeholder="Legajo"

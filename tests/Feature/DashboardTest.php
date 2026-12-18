@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Oficina;
+use App\Models\Permiso;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Volt\Volt;
@@ -20,7 +22,10 @@ test('authenticated users can visit the dashboard', function () {
 });
 
 test('la ventana de la tarea se puede mover y no se cierra al soltar el arrastre fuera de ella', function () {
-    $this->actingAs(User::factory()->create());
+    $oficina = Oficina::factory()->create();
+    $user = User::factory()->create();
+    Permiso::setOficinaAsignada($user->id, $oficina->id);
+    $this->actingAs($user);
 
     Volt::test('dashboard-calendar')
         ->call('openModal', '2026-10-15')

@@ -37,6 +37,8 @@ class AlcanceFactory
             oficinasJefatura: $jefaturas,
             horarios: $user->permiso('rrhh_horarios'),
             confirmaPedidos: $user->permiso('rrhh_confirmar_pedidos'),
+            editar: $user->permiso('rrhh_editar'),
+            imprimir: $user->permiso('rrhh_imprimir'),
         );
     }
 

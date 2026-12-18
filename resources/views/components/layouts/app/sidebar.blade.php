@@ -8,6 +8,10 @@
 @php
     $usuario = auth()->user();
     $menuRrhh = \App\Services\Rrhh\MenuRrhh::para($usuario);
+    // Multi-oficina: nombres solo si pertenece a más de una (con una sola no hay selector ni consulta extra).
+    $misOficinas = count($usuario->oficinasIds()) > 1
+        ? \App\Models\Oficina::whereIn('id', $usuario->oficinasIds())->orderBy('nombre')->pluck('nombre', 'id')
+        : collect();
 
     // Íconos (trazos SVG propios de este archivo, no vienen del usuario).
     $iconos = [
@@ -23,6 +27,7 @@
 
     $expedientesActivo = request()->routeIs('expedientes*');
     $rrhhActivo = request()->routeIs('rrhh.*');
+    $resolucionesActivo = request()->routeIs('resoluciones*');
 @endphp
 
 <body class="min-h-screen overflow-x-hidden text-ipv-ink dark:text-ipv-ink-dark lg:flex"
@@ -89,6 +94,46 @@
         <!-- Búsqueda global (Ctrl+K o /): expedientes del IPV, registros de mi oficina y resoluciones -->
         <livewire:busqueda-global />
 
+        {{-- Selector de oficina (multi-oficina): desde qué oficina trabaja por el resto de la sesión. --}}
+        @if ($misOficinas->count() > 1)
+            <form method="POST" action="{{ route('oficina.activa') }}" x-data="{ abierto: false }" class="relative mb-2"
+                x-on:keydown.escape.window="abierto = false" x-on:click.outside="abierto = false">
+                @csrf
+                <button type="button" x-on:click="abierto = ! abierto" :aria-expanded="abierto.toString()" aria-haspopup="listbox"
+                    title="Oficina desde la que trabajás: {{ $misOficinas[$usuario->oficinaAsignadaId()] ?? '' }}"
+                    class="flex w-full items-center gap-3 rounded-[14px] border-2 border-ipv-blue/30 bg-ipv-blue/[0.06] px-3 py-2.5 text-left transition hover:border-ipv-blue/50 hover:bg-ipv-blue/10 dark:border-ipv-blue-light/30 dark:bg-ipv-blue-light/[0.08] dark:hover:border-ipv-blue-light/50">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-[10px] bg-ipv-blue text-white dark:bg-[#1a6fc4]" aria-hidden="true">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $iconos['oficinas'] !!}</svg>
+                    </span>
+                    <span class="sirex-ocultar-rail min-w-0 flex-1">
+                        <span class="block text-xs font-medium text-ipv-ink/65 dark:text-ipv-ink-dark/65">Trabajando en</span>
+                        <span class="block truncate text-sm font-semibold text-ipv-ink dark:text-ipv-ink-dark">{{ $misOficinas[$usuario->oficinaAsignadaId()] ?? '—' }}</span>
+                    </span>
+                    <svg class="sirex-ocultar-rail size-4 shrink-0 text-ipv-blue transition-transform dark:text-ipv-blue-light" :class="abierto ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.25 8.27a.75.75 0 0 1-.02-1.06Z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+                <ul x-show="abierto" x-cloak role="listbox" aria-label="Elegí la oficina"
+                    x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
+                    class="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-ipv-blue/15 dark:bg-slate-800 dark:ring-white/10">
+                    @foreach ($misOficinas as $id => $nombre)
+                        @php $esActiva = $id === $usuario->oficinaAsignadaId(); @endphp
+                        <li role="option" aria-selected="{{ $esActiva ? 'true' : 'false' }}">
+                            <button type="submit" name="oficina" value="{{ $id }}"
+                                @class(['flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm transition hover:bg-ipv-blue/[0.08] dark:hover:bg-white/[0.06]',
+                                    'font-semibold text-ipv-blue dark:text-ipv-blue-light' => $esActiva,
+                                    'text-ipv-ink/85 dark:text-ipv-ink-dark/85' => ! $esActiva])>
+                                <span class="truncate">{{ $nombre }}</span>
+                                @if ($esActiva)
+                                    <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
+                                @endif
+                            </button>
+                        </li>
+                    @endforeach
+                </ul>
+            </form>
+        @endif
+
         <nav class="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden px-2 pb-2 [scrollbar-width:thin]" aria-label="Secciones">
 
             <div class="sirex-nav-seccion"><span>General</span></div>
@@ -110,13 +155,22 @@
                         class="sirex-nav-item {{ $expedientesActivo ? 'has-active' : '' }}" :class="{ 'is-open': open }">
                         <span class="sirex-nav-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $iconos['expedientes'] !!}</svg></span>
                         <span class="sirex-nav-texto">{{ __('Expedientes') }}</span>
+                        @if (config('sirex.pases_internos'))
+                            <livewire:entrantes-badge variante="grupo" />
+                        @endif
                         <svg class="sirex-nav-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.25 8.27a.75.75 0 0 1-.02-1.06Z" clip-rule="evenodd" />
                         </svg>
                     </button>
 
                     <div x-show="open" x-cloak x-collapse.duration.220ms class="sirex-subnav">
-                        @foreach (['expedientes' => ['Mi oficina', ['expedientes', 'expedientes.ingresados', 'expedientes.egresados', 'expedientes.detalle']], 'expedientes.ipv' => ['Expedientes IPV', ['expedientes.ipv', 'expedientes.ipv.ficha']], 'expedientes.ipv.ingresos' => ['Ingresos a oficina', ['expedientes.ipv.ingresos*']], 'expedientes.ipv.pases' => ['Pases emitidos', ['expedientes.ipv.pases*']]] as $ruta => [$etiqueta, $activas])
+                        @php
+                            // Ingresos a oficina pide además exportar_listados; Pases emitidos (ver/imprimir) alcanza con expediente_ver.
+                            $subitems = ['expedientes' => ['Mi oficina', ['expedientes', 'expedientes.ingresados', 'expedientes.egresados', 'expedientes.detalle']], 'expedientes.ipv' => ['Expedientes IPV', ['expedientes.ipv', 'expedientes.ipv.ficha']]]
+                                + ($usuario->puedeVerListados() ? ['expedientes.ipv.ingresos' => ['Ingresos a oficina', ['expedientes.ipv.ingresos*']]] : [])
+                                + ($usuario->puedeImprimirPases() ? ['expedientes.ipv.pases' => ['Pases emitidos', ['expedientes.ipv.pases*']]] : []);
+                        @endphp
+                        @foreach ($subitems as $ruta => [$etiqueta, $activas])
                             <a href="{{ route($ruta) }}" wire:navigate.hover
                                 @if (request()->routeIs(...$activas)) aria-current="page" @endif
                                 class="sirex-subitem">{{ $etiqueta }}</a>
@@ -134,7 +188,36 @@
                 </div>
             @endif
 
-            @if ($usuario?->permiso('resolucion_ver'))
+            @if ($usuario?->permiso('resolucion_ver') && config('sirex.pases_resoluciones'))
+                <div x-data="{ open: {{ $resolucionesActivo ? 'true' : 'false' }} }">
+                    <button type="button" title="{{ __('Resoluciones') }}"
+                        @click="if (expandirSiHaceFalta()) open = true; else open = !open"
+                        :aria-expanded="open.toString()"
+                        class="sirex-nav-item {{ $resolucionesActivo ? 'has-active' : '' }}" :class="{ 'is-open': open }">
+                        <span class="sirex-nav-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $iconos['resoluciones'] !!}</svg></span>
+                        <span class="sirex-nav-texto">{{ __('Resoluciones') }}</span>
+                        <livewire:entrantes-badge de="resoluciones" variante="grupo" />
+                        <svg class="sirex-nav-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.25 8.27a.75.75 0 0 1-.02-1.06Z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+
+                    <div x-show="open" x-cloak x-collapse.duration.220ms class="sirex-subnav">
+                        <a href="{{ route('resoluciones') }}" wire:navigate.hover
+                            @if (request()->routeIs('resoluciones', 'resoluciones.elegir', 'resoluciones.crear')) aria-current="page" @endif
+                            class="sirex-subitem">Lista</a>
+                        <a href="{{ route('resoluciones.bandeja') }}" wire:navigate.hover
+                            @if (request()->routeIs('resoluciones.bandeja')) aria-current="page" @endif
+                            class="sirex-subitem sirex-subitem-aviso">
+                            <span class="flex items-center gap-1.5">
+                                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $iconos['entrantes'] !!}</svg>
+                                Bandeja
+                            </span>
+                            <livewire:entrantes-badge de="resoluciones" />
+                        </a>
+                    </div>
+                </div>
+            @elseif ($usuario?->permiso('resolucion_ver'))
                 <a href="{{ route('resoluciones') }}" wire:navigate.hover title="{{ __('Resoluciones') }}"
                     @if (request()->routeIs('resoluciones')) aria-current="page" @endif
                     class="sirex-nav-item {{ request()->routeIs('resoluciones') ? 'is-active' : '' }}">
@@ -235,8 +318,8 @@
                 title="{{ $usuario->nombre }}"
                 class="sirex-perfil group flex w-full items-center gap-3 rounded-[14px] border border-ipv-blue/15 bg-white/40 px-2.5 py-2 transition-all hover:border-ipv-blue/30 hover:bg-white/70 hover:shadow-sm dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/20 dark:hover:bg-white/[0.08]">
                 <span class="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[11px] bg-ipv-gold text-[13px] font-bold text-ipv-gold-ink transition-transform duration-300 group-hover:scale-105 dark:text-ipv-gold-ink-dark">
-                    @if ($usuario->profile_photo_path && \Illuminate\Support\Facades\Storage::exists($usuario->profile_photo_path))
-                        <img src="{{ Storage::url($usuario->profile_photo_path) }}" alt="{{ $usuario->nombre }}" class="h-full w-full object-cover">
+                    @if ($usuario->profile_photo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($usuario->profile_photo_path))
+                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($usuario->profile_photo_path) }}" alt="{{ $usuario->nombre }}" class="h-full w-full object-cover">
                     @else
                         {{ $usuario->initials() }}
                     @endif

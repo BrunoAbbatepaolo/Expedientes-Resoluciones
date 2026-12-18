@@ -70,6 +70,21 @@ test('el calendario lista los feriados del año', function () {
         ->assertSee('Día del Respeto a la Diversidad Cultural');
 });
 
+test('el calendario muestra el próximo feriado con su día, marca el mes actual y pasa a oración lo cargado en mayúsculas', function () {
+    $this->travelTo('2026-10-29 10:00');
+    MitivFalso::feriado('2026-10-12', 'Día del Respeto a la Diversidad Cultural');
+    MitivFalso::feriado('2026-11-23', 'SOBERANIA NACIONAL');
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('rrhh.calendario', ['anio' => 2026]))
+        ->assertOk()
+        ->assertSeeText('Próximo:')
+        ->assertSeeText('lunes 23 de noviembre')
+        ->assertSeeText('Soberania nacional')
+        ->assertSee('aria-current="date"', false)
+        ->assertSeeText('(ya pasó)');
+});
+
 test('el menú muestra Mi RRHH a quien tiene legajo', function () {
     $this->actingAs(User::factory()->create(['legajo' => '777']))
         ->get(route('dashboard'))

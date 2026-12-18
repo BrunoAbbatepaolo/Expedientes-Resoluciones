@@ -51,6 +51,22 @@ class Oficinas extends Component
         $this->buscarIpv = (string) Oficina::whereKey($id)->value('nombre');
     }
 
+    /**
+     * Marca o desmarca una oficina que lleva el correlativo de resoluciones (Despacho y, si hace falta, otra más:
+     * comparten el mismo correlativo). Sin ninguna marcada, numeran todas (como antes).
+     */
+    public function alternarNumeradora(int $id): void
+    {
+        abort_unless((bool) auth()->user()->permiso('lista_usuario_editar'), 403);
+
+        $oficina = Oficina::findOrFail($id);
+        $marcar = ! $oficina->numera_resoluciones;
+
+        $oficina->update(['numera_resoluciones' => $marcar]);
+
+        $this->toast('success', $marcar ? "{$oficina->nombre} numera las resoluciones." : "{$oficina->nombre} ya no numera las resoluciones.");
+    }
+
     public function cancelarVinculo(): void
     {
         $this->reset(['vinculando', 'buscarIpv']);
@@ -101,6 +117,7 @@ class Oficinas extends Component
             'personal' => $expandidaIpv ? rescue(fn () => $ipv->personal($expandidaIpv), collect()) : collect(),
             'sugerencias' => $this->vinculando ? rescue(fn () => $this->sugerenciasIpv($ipv), collect()) : collect(),
             'puedeEditar' => (bool) auth()->user()->permiso('lista_usuario_editar'),
+            'puedeVerExpedientes' => (bool) auth()->user()->permiso('expediente_ver'),
         ]);
     }
 }

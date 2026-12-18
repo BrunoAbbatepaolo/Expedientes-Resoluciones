@@ -4,6 +4,8 @@ namespace App\Livewire\Forms;
 
 use App\Models\Resolucion;
 use App\Services\ExpedientesIpv;
+use App\Services\Resoluciones\Numeracion;
+use App\Services\Resoluciones\Versiones;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Validate;
 use Livewire\Form;
@@ -15,20 +17,22 @@ class ResolucionForm extends Form
     #[Validate('required|string')]
     public $numero_exp;
 
-    #[Validate('required|string')]
+    // Opcional: el borrador sale sin número y se asigna al firmar.
+    #[Validate('nullable|string|max:50')]
     public $numero_resolucion;
 
     #[Validate('required|date')]
     public $fecha;
 
-    #[Validate('required|date')]
+    // Opcional: el modal de edición no lo muestra (antes era obligatorio y "Guardar cambios" fallaba sin aviso).
+    #[Validate('nullable|date')]
     public $fecha_ingreso;
 
-    // Columnas integer nullable: muchos tipos de resolución no tienen barrio/casa.
-    #[Validate('nullable|integer|min:0')]
+    // Texto nullable: muchos tipos de resolución no tienen barrio/casa, y hay manzanas y lotes con letra ("B", "6A").
+    #[Validate('nullable|string|max:20')]
     public $cod_barrio;
 
-    #[Validate('nullable|integer|min:0')]
+    #[Validate('nullable|string|max:20')]
     public $cod_casa;
 
     #[Validate('nullable|file|mimes:pdf,jpg,jpeg|max:2048')]
@@ -59,6 +63,8 @@ class ResolucionForm extends Form
     public function update()
     {
         $this->validate();
+        // Formato, oficina que numera y repetidos: solo si el número es nuevo o cambió.
+        $this->validate(['numero_resolucion' => [Numeracion::regla($this->resolucion->id, $this->resolucion->numero_resolucion, (string) $this->fecha, (string) $this->resolucion->fecha)]]);
 
         // Una resolución siempre va vinculada a un expediente real. Si no se cambió el número no se vuelve a
         // exigir (hay resoluciones viejas cargadas antes de esta regla que igual se tienen que poder editar).
@@ -86,6 +92,29 @@ class ResolucionForm extends Form
             $datos['pdf'] = $this->pdf->store('resoluciones', 'local');
         }
 
-        $this->resolucion->update($datos);
+        // Las de "Plantilla completa" se imprimen desde datos.campos: se actualizan los mismos datos ahí.
+        /** @var array{campos?: array<string, mixed>}|null $guardados cast 'array' del modelo */
+        $guardados = $this->resolucion->datos;
+        if (is_array($guardados) && isset($guardados['campos'])) {
+            $guardados['campos'] = array_merge($guardados['campos'], [
+                'num_exp' => $datos['numero_exp'] ?? '',
+                'num_res' => $datos['numero_resolucion'] ?? '',
+                'fecha_res' => $datos['fecha'] ?? '',
+                'manzana' => $datos['cod_barrio'] ?? '',
+                'lote' => $datos['cod_casa'] ?? '',
+            ]);
+            $datos['datos'] = $guardados;
+        }
+
+        // Queda la versión anterior; si otra oficina la tiene, no se modifica (\DomainException).
+        Numeracion::reservar($datos['numero_resolucion'] ?? null, $this->resolucion->id, $this->resolucion->numero_resolucion,
+            fn () => Versiones::modificar($this->resolucion, auth()->user(), function (Resolucion $resolucion) use ($datos) {
+                // Subió el PDF nuevo (con el número): se quita el aviso.
+                if (isset($datos['pdf'])) {
+                    $resolucion->forceFill(['numero_falta_en_texto_at' => null]);
+                }
+                $resolucion->update($datos);
+                $resolucion->regenerarDocumento();
+            }));
     }
 }

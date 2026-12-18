@@ -3,7 +3,7 @@
     'accion',                 // expresión JS que se ejecuta cuando termina la animación, ej. $wire.borrar()
     'etiqueta' => 'Eliminar',
     'listo' => 'Listo',
-    'confirmar' => null,      // texto para confirm() antes de empezar
+    'confirmar' => null,      // pregunta del cartel de confirmación (window.confirmar) antes de empezar
     'si' => null,             // condición JS: si da falso se ejecuta la acción sin animar (que valide el servidor)
 ])
 
@@ -15,9 +15,9 @@
 <button type="button" {{ $attributes->class(['sirex-boton', 'sirex-anim', $clase]) }}
     x-data="{
         fase: 'reposo',
-        ir() {
+        async ir() {
             if (this.fase !== 'reposo') return;
-            @if ($confirmar) if (! confirm('{{ addslashes($confirmar) }}')) return; @endif
+            @if ($confirmar) if (! await confirmar({ titulo: @js($confirmar), boton: @js($etiqueta), tono: @js($variante === 'pase' ? 'primario' : 'peligro') })) return; @endif
             const animar = {{ $si ? '('.$si.')' : 'true' }};
             if (! animar || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { {!! $accion !!}; return; }
             this.fase = 'corre';

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Servidor demo + agente de relojes en WSL. Ver docs/entorno-demo-wsl.md
-# Uso (desde Windows):  wsl -d Ubuntu -- bash /mnt/c/Users/Bruno/Documents/Claude/Expedientes-Resoluciones/scripts/demo-wsl.sh up|down|status|sync
+# Uso (desde Windows):  wsl -d Ubuntu -- bash /mnt/c/Users/Bruno/Documents/Claude/Expedientes-Resoluciones/scripts/demo-wsl.sh up|down|status|sync|permisos
 set -u
 
 REPO=/mnt/c/Users/Bruno/Documents/Claude/Expedientes-Resoluciones
@@ -23,6 +23,9 @@ entorno() {
   export LEGUI_DB_CONNECTION=sqlite LEGUI_DB_DATABASE=$DEMO/legui.sqlite
   export SESSION_DRIVER=file CACHE_STORE=file
   export SIREX_RELOJES_ESCRIBIR_MITIV=false SIREX_RELOJES_ACTIVO=true
+  # Doble escritura al sistema viejo (fichadas + latido): solo si existe $DEMO/escribir_mitiv.
+  # Requiere MITIV_WRITE_PG_* en $RUN/.env y el lector viejo APAGADO (si corren los dos, duplica fichadas).
+  [ -e "$DEMO/escribir_mitiv" ] && export SIREX_RELOJES_ESCRIBIR_MITIV=true
   export APP_URL=http://127.0.0.1:8012   # Storage::url() arma las URLs de las fotos con esto
   # Para entrar desde otra PC de la red: guardar la URL (ej. http://192.168.1.69:8012) en $DEMO/app_url
   [ -s "$DEMO/app_url" ] && export APP_URL="$(head -n1 "$DEMO/app_url" | tr -d '
@@ -30,6 +33,18 @@ entorno() {
   [ -e public/storage ] || php artisan storage:link >/dev/null 2>&1   # sirve las fotos subidas
   export VIEW_COMPILED_PATH=$HOME/sirex-cache/views PHP_CLI_SERVER_WORKERS=4
   # NO definir MITIV_DB_DRIVER: el sistema viejo se lee del PostgreSQL real (solo lectura).
+}
+
+# El usuario demo tiene todos los permisos del catálogo más calendario_admin (globales, para todas sus oficinas).
+permisos_demo() {
+  php artisan tinker --execute='
+    $u = App\Models\User::where("email", "demo@sirex.test")->first();
+    if (! $u) { echo "No existe demo@sirex.test\n"; return; }
+    foreach ([...App\Support\CatalogoPermisos::claves(), "calendario_admin"] as $clave) {
+      App\Models\Permiso::firstOrCreate(["user_id" => $u->id, "nombre" => $clave, "oficina_id" => null]);
+    }
+    echo "Permisos demo: ".App\Models\Permiso::where("user_id", $u->id)->where("nombre", "<>", "oficina_asignada")->count()."\n";
+  ' 2>&1 | tail -1
 }
 
 parar() {
@@ -41,6 +56,7 @@ parar() {
 
 case "${1:-up}" in
   sync) sincronizar; echo "Copia actualizada en $RUN" ;;
+  permisos) entorno; permisos_demo ;;
   down) parar; echo "Apagado." ;;
   status)
     pgrep -af "artisan (serve|schedule:work)" || echo "Nada corriendo."
@@ -50,6 +66,7 @@ case "${1:-up}" in
     parar
     sincronizar
     entorno
+    permisos_demo
     setsid nohup php -d opcache.enable_cli=1 artisan serve --host=0.0.0.0 --port=8012 --no-reload >"$LOGS/serve.log" 2>&1 &
     setsid nohup php artisan schedule:work >"$LOGS/schedule.log" 2>&1 &
     for _ in $(seq 1 20); do
@@ -58,5 +75,5 @@ case "${1:-up}" in
     done
     echo "Listo: http://127.0.0.1:8012  (demo@sirex.test, clave en ~/sirex-demo/clave_demo.txt). Logs en $LOGS"
     ;;
-  *) echo "Uso: $0 up|down|status|sync"; exit 1 ;;
+  *) echo "Uso: $0 up|down|status|sync|permisos"; exit 1 ;;
 esac

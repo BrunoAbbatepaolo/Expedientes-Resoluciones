@@ -1,13 +1,19 @@
 <?php
 
 use App\Livewire\Admin\PanelAdmin;
+use App\Livewire\Detalles;
 use App\Models\Audit;
+use App\Models\Expediente;
+use App\Models\Oficina;
+use App\Models\Pase;
 use App\Models\Permiso;
 use App\Models\User;
 use App\Support\Csv;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Tests\Support\MitivFalso;
 
 test('las planillas neutralizan lo que Excel tomaría como fórmula', function () {
     expect(Csv::celda('=1+1'))->toBe("'=1+1")
@@ -46,16 +52,75 @@ test('el panel Admin oculta claves aunque ya estén guardadas en un registro vie
 });
 
 test('crear, cambiar y borrar un pase de SiRex queda en la auditoría', function () {
-    $pase = \App\Models\Pase::factory()->create();
+    $pase = Pase::factory()->create();
     $pase->update(['observacion' => 'cambiada']);
     $id = $pase->id;
     $pase->delete();
 
-    $eventos = Audit::where('auditable_type', \App\Models\Pase::class)->where('auditable_id', $id)->pluck('event')->all();
+    $eventos = Audit::where('auditable_type', Pase::class)->where('auditable_id', $id)->pluck('event')->all();
 
     expect($eventos)->toContain('created', 'updated', 'deleted');
 });
 
 test('la página 404 tiene el diseño animado y vuelve al login para invitados', function () {
     $this->get('/esta-ruta-no-existe')->assertNotFound()->assertSee('Página no encontrada')->assertSee('sirex-403-candado', false);
+});
+
+test('auditoría en mysql_admin: rollback no deja registro y commit sí lo deja', function () {
+    $oficina = Oficina::factory()->create();
+
+    try {
+        DB::connection('mysql_admin')->transaction(function () use ($oficina) {
+            Expediente::factory()->create(['oficina_id' => $oficina->id, 'num_exp' => '100/440-2026']);
+
+            throw new RuntimeException('falla');
+        });
+    } catch (RuntimeException) {
+    }
+
+    expect(Audit::where('auditable_type', Expediente::class)->count())->toBe(0);
+
+    DB::connection('mysql_admin')->transaction(function () use ($oficina) {
+        Expediente::factory()->create(['oficina_id' => $oficina->id, 'num_exp' => '101/440-2026']);
+    });
+
+    expect(Audit::where('auditable_type', Expediente::class)->where('event', 'created')->count())->toBe(1);
+});
+
+test('al editar guarda solo los campos modificados en old_values y new_values y sin transacción abierta se graba igual', function () {
+    MitivFalso::crear();
+    $oficina = Oficina::factory()->create();
+    $user = User::factory()->create();
+    Permiso::setOficinaAsignada($user->id, $oficina->id);
+    Permiso::create(['user_id' => $user->id, 'nombre' => 'expediente_ver']);
+    Permiso::create(['user_id' => $user->id, 'nombre' => 'admin_ver']);
+
+    $exp = Expediente::factory()->create([
+        'oficina_id' => $oficina->id,
+        'num_exp' => '200/440-2026',
+        'asunto' => 'Asunto Original',
+        'causante' => 'GARCIA, ANA',
+    ]);
+
+    $exp->update(['asunto' => 'Asunto Modificado']);
+
+    $edicion = Audit::where('auditable_type', Expediente::class)
+        ->where('auditable_id', $exp->id)
+        ->where('event', 'updated')
+        ->sole();
+
+    expect($edicion->old_values)->toBe(['asunto' => 'Asunto Original'])
+        ->and($edicion->new_values)->toBe(['asunto' => 'Asunto Modificado'])
+        ->and($edicion->old_values)->not->toHaveKey('causante')
+        ->and($edicion->old_values)->not->toHaveKey('num_exp');
+
+    Livewire::actingAs($user)->test(Detalles::class, ['id' => $exp->id])
+        ->assertSee('Asunto Original')
+        ->assertSee('Asunto Modificado');
+
+    Livewire::actingAs($user)->test(PanelAdmin::class)
+        ->call('irA', 'auditoria')
+        ->call('alternar', $edicion->id)
+        ->assertSee('Asunto Original')
+        ->assertSee('Asunto Modificado');
 });

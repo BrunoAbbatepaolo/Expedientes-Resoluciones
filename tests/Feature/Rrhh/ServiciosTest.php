@@ -79,6 +79,7 @@ test('el jefe ve el tipo de licencia pero no la observación', function () {
 test('el mes de asistencia combina fichadas, faltas registradas, feriados y licencias', function () {
     MitivFalso::horarioSemana($this->ana, '08:00', '14:00');
     MitivFalso::fichada(5001, '2026-10-05 08:10'); // la tarjeta de Ana se asigna abajo
+    MitivFalso::fichada(5001, '2026-10-05 14:01');
     DB::connection('pgsql_mitiv')->table('empleados')->where('id', $this->ana)->update(['card_id' => 5001]);
     MitivFalso::inasistencia($this->ana, '2026-10-06', 82);
     MitivFalso::feriado('2026-10-12');
@@ -89,7 +90,7 @@ test('el mes de asistencia combina fichadas, faltas registradas, feriados y lice
     expect($dias)->toHaveCount(31)
         ->and($dias[4]->estado)->toBe(EstadoDia::Franco)
         ->and($dias[5]->estado)->toBe(EstadoDia::Presente)
-        ->and($dias[5]->marcas)->toBe(['08:10'])
+        ->and($dias[5]->marcas)->toBe(['08:10', '14:01'])
         ->and($dias[6]->estado)->toBe(EstadoDia::Falta)
         ->and($dias[12]->estado)->toBe(EstadoDia::Feriado)
         ->and($dias[13]->estado)->toBe(EstadoDia::Falta)
@@ -175,6 +176,7 @@ test('los contratados (CONT) fichan igual: el período de contrato no justifica 
     DB::connection('pgsql_mitiv')->table('tipo_ausencias')->insert(['id' => 131, 'descripcion' => 'CONT']);
     DB::connection('pgsql_mitiv')->table('ausencias')->insert(['empleado_id' => $this->ana, 'desde' => '2026-07-18', 'hasta' => '2027-06-13', 'tipo_ausencias_id' => 131]);
     MitivFalso::fichada(5001, '2026-10-19 07:05');
+    MitivFalso::fichada(5001, '2026-10-19 14:00');
 
     $dias = collect(app(Asistencias::class)->mes(alcance($this->rrhh), $this->ana, 2026, 10))->keyBy(fn ($d) => $d->fecha->day);
 

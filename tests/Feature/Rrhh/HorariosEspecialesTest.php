@@ -18,6 +18,7 @@ beforeEach(function () {
     $this->ana = MitivFalso::empleadoRrhh(['apellido' => 'GOMEZ', 'nombre' => 'ANA', 'card_id' => 900, 'oficina_id' => $oficina]);
     MitivFalso::horarioSemana($this->ana, '07:00', '14:00', 10);
     MitivFalso::fichada(900, '2026-10-19 08:05');
+    MitivFalso::fichada(900, '2026-10-19 13:02');
 
     $this->jefa = User::factory()->create();
     foreach (['rrhh_ver', 'rrhh_sensibles', 'rrhh_horarios'] as $p) {
@@ -103,4 +104,55 @@ test('finalizar un horario que ya empezó lo hace vencer ayer', function () {
         ->call('finalizarHorario', $h->id);
 
     expect($h->fresh()->vigente_hasta->toDateString())->toBe('2026-10-19');
+});
+
+test('permite cargar horario especial solo de tarde y exige al menos un tramo completo', function () {
+    MitivFalso::fichada(900, '2026-10-16 14:02');
+    MitivFalso::fichada(900, '2026-10-16 19:00');
+
+    $c = Livewire::actingAs($this->jefa)
+        ->test(FichaEmpleado::class, ['empleado' => $this->ana])
+        ->set('pestania', 'horario')
+        ->set('nuevo.desde_maniana', '')
+        ->set('nuevo.hasta_maniana', '')
+        ->set('nuevo.vigente_desde', '2026-10-01')
+        ->set('nuevo.motivo', 'Sin horarios')
+        ->call('agregarHorario')
+        ->assertHasErrors('nuevo.desde_maniana');
+
+    expect(RrhhHorarioEspecial::count())->toBe(0);
+
+    $c->set('nuevo.desde_tarde', '14:00')
+        ->set('nuevo.hasta_tarde', '19:00')
+        ->set('nuevo.motivo', 'Turno tarde')
+        ->call('agregarHorario')
+        ->assertHasNoErrors();
+
+    $guardado = RrhhHorarioEspecial::sole();
+    expect($guardado->desde_maniana)->toBeNull()
+        ->and($guardado->hasta_maniana)->toBeNull()
+        ->and($guardado->desde_tarde)->toBe('14:00')
+        ->and($guardado->hasta_tarde)->toBe('19:00')
+        ->and(diaDeAna($this, '2026-10-16')->estado)->toBe(EstadoDia::Presente)
+        ->and(diaDeAna($this, '2026-10-16')->horario)->toBe('14:00–19:00 (horario especial)');
+});
+
+test('finalizar un horario ya vencido no extiende su fecha de vigencia', function () {
+    $vencido = RrhhHorarioEspecial::create([
+        'empleado_id' => $this->ana,
+        'dias' => [1, 2, 3, 4, 5],
+        'desde_maniana' => '08:00',
+        'hasta_maniana' => '13:00',
+        'vigente_desde' => '2026-09-01',
+        'vigente_hasta' => '2026-09-30',
+        'motivo' => 'Vencido',
+        'user_id' => $this->jefa->id,
+    ]);
+
+    Livewire::actingAs($this->jefa)
+        ->test(FichaEmpleado::class, ['empleado' => $this->ana])
+        ->set('pestania', 'horario')
+        ->call('finalizarHorario', $vencido->id);
+
+    expect($vencido->fresh()->vigente_hasta->toDateString())->toBe('2026-09-30');
 });

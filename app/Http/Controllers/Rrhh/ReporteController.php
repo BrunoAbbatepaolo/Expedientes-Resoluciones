@@ -6,6 +6,7 @@ use App\Enums\EstadoDia;
 use App\Http\Controllers\Controller;
 use App\Services\Rrhh\Alcance;
 use App\Services\Rrhh\AlcanceFactory;
+use App\Services\Rrhh\CalculoAsistencia;
 use App\Services\Rrhh\CalculoVacaciones;
 use App\Services\Rrhh\Contracts\Asistencias;
 use App\Services\Rrhh\Contracts\Legajos;
@@ -45,7 +46,7 @@ class ReporteController extends Controller
     {
         abort_unless(array_key_exists($reporte, self::REPORTES), 404);
         $alcance = $alcances->para($request->user());
-        abort_unless($alcance->rrhh, 403);
+        abort_unless($alcance->rrhh && $alcance->imprimir, 403);
 
         if ($reporte === 'ficha') {
             return response()->view('rrhh.reportes.ficha', $this->ficha($request, $alcance));
@@ -64,6 +65,8 @@ class ReporteController extends Controller
         };
 
         if ($request->query('formato') === 'csv') {
+            abort_unless($request->user()->permiso('exportar_listados'), 403);
+
             return $this->csv($reporte, $columnas, $filas);
         }
 
@@ -109,13 +112,15 @@ class ReporteController extends Controller
             $contar($fila['dias'], EstadoDia::Tarde),
             $contar($fila['dias'], EstadoDia::Incompleto),
             $contar($fila['dias'], EstadoDia::Falta),
+            CalculoAsistencia::faltasPorTardanzas($contar($fila['dias'], EstadoDia::Tarde)),
+            $contar($fila['dias'], EstadoDia::Falta) + CalculoAsistencia::faltasPorTardanzas($contar($fila['dias'], EstadoDia::Tarde)),
             $contar($fila['dias'], EstadoDia::Justificado),
             $contar($fila['dias'], EstadoDia::Licencia),
         ], $grilla['filas']);
 
         return [
             $oficina.' · '.$mes->translatedFormat('F Y'),
-            ['Legajo', 'Apellido y nombre', 'Presente', 'Tarde', 'Incompleto', 'Falta', 'Justificado', 'Licencia'],
+            ['Legajo', 'Apellido y nombre', 'Presente', 'Tarde', 'Incompleto', 'Falta', 'Falta por tardanzas', 'Total faltas', 'Justificado', 'Licencia'],
             $filas,
         ];
     }

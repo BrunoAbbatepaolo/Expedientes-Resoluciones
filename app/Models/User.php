@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 
 class User extends Authenticatable
 {
@@ -38,19 +39,19 @@ class User extends Authenticatable
     // --- Permisos ---
     public function permisos()
     {
-        return $this->hasMany(\App\Models\Permiso::class, 'user_id');
+        return $this->hasMany(Permiso::class, 'user_id');
     }
 
     /**
      * Permisos del usuario cargados una sola vez por request: el menú y las vistas
      * llaman a permiso() decenas de veces (antes era una consulta por llamada).
      *
-     * @var \Illuminate\Support\Collection<int, Permiso>|null
+     * @var Collection<int, Permiso>|null
      */
-    private ?\Illuminate\Support\Collection $permisosEnMemoria = null;
+    private ?Collection $permisosEnMemoria = null;
 
-    /** @return \Illuminate\Support\Collection<int, Permiso> */
-    private function permisosCargados(): \Illuminate\Support\Collection
+    /** @return Collection<int, Permiso> */
+    private function permisosCargados(): Collection
     {
         return $this->permisosEnMemoria ??= $this->permisos()->get(['id', 'user_id', 'nombre', 'oficina_id'])->toBase();
     }
@@ -61,9 +62,28 @@ class User extends Authenticatable
         $this->permisosEnMemoria = null;
     }
 
+    /**
+     * ¿Tiene el permiso en la oficina desde la que actúa? Una fila con oficina_id = null vale en todas sus oficinas;
+     * una con oficina_id solo cuando actúa desde esa oficina (multi-oficina: ver oficinaAsignadaId()).
+     */
     public function permiso(string $permiso): bool
     {
-        return $this->permisosCargados()->contains('nombre', $permiso);
+        $oficina = $this->oficinaAsignadaId();
+
+        return $this->permisosCargados()->contains(fn ($p) => $p->nombre === $permiso
+            && ($p->oficina_id === null || (int) $p->oficina_id === $oficina));
+    }
+
+    /** Informes "Ingresos a oficina" y CSV: ver expedientes y además el permiso de listados. */
+    public function puedeVerListados(): bool
+    {
+        return $this->permiso('expediente_ver') && $this->permiso('exportar_listados');
+    }
+
+    /** Planilla de pases emitidos (ver e imprimir): alcanza con ver expedientes (el CSV exige además exportar_listados). */
+    public function puedeImprimirPases(): bool
+    {
+        return $this->permiso('expediente_ver');
     }
 
     /**
@@ -82,27 +102,79 @@ class User extends Authenticatable
         return $this->oficinaEnMemoria ?: null;
     }
 
-    public function oficinaAsignadaId(): ?int
-    {
-        $id = $this->permisosCargados()->firstWhere('nombre', 'oficina_asignada')?->oficina_id;
+    /** Clave de sesión con la oficina elegida en el selector (solo del usuario logueado). */
+    public const SESION_OFICINA = 'oficina_activa';
 
-        return $id !== null ? (int) $id : null;
+    /**
+     * Oficinas a las que pertenece (filas 'oficina_asignada'), la principal primero (la más vieja).
+     *
+     * @return list<int>
+     */
+    public function oficinasIds(): array
+    {
+        return $this->permisosCargados()->where('nombre', 'oficina_asignada')->sortBy('id')
+            ->pluck('oficina_id')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
     /**
-     * Mantengo este método por compatibilidad.
-     * Primero busca 'oficina_asignada'; si no, intenta en el permiso indicado.
+     * Oficina desde la que actúa: la elegida en el selector de la sesión si sigue perteneciendo a ella; si no (u otro
+     * usuario, no el logueado), la principal. Todo lo que depende de "mi oficina" pasa por acá.
      */
-    public function oficinaIdPara(string $permisoNombre = 'expediente_ver'): ?int
+    public function oficinaAsignadaId(): ?int
     {
-        $oficina = $this->oficinaAsignadaId();
-        if ($oficina) {
-            return (int) $oficina;
+        $oficinas = $this->oficinasIds();
+        if ($oficinas === []) {
+            return null;
         }
 
-        $id = $this->permisosCargados()->firstWhere('nombre', $permisoNombre)?->oficina_id;
+        if (count($oficinas) > 1 && auth()->id() === $this->id && app()->bound('session')) {
+            $elegida = (int) session(self::SESION_OFICINA);
+            if (in_array($elegida, $oficinas, true)) {
+                return $elegida;
+            }
+        }
 
-        return $id !== null ? (int) $id : null;
+        return $oficinas[0];
+    }
+
+    /** Oficina desde la que actúa (se conserva el parámetro por compatibilidad: ya no cambia el resultado). */
+    public function oficinaIdPara(string $permisoNombre = 'expediente_ver'): ?int
+    {
+        return $this->oficinaAsignadaId();
+    }
+
+    /** Resoluciones enviadas a mi oficina, todavía sin aceptar ni rechazar (bandeja de resoluciones). */
+    public function resolucionesEntrantesCount(): int
+    {
+        $oficinaId = $this->permiso('resolucion_ver') ? $this->oficinaIdPara('resolucion_ver') : null;
+
+        return $oficinaId ? ResolucionPase::query()->entrantesDe($oficinaId)->count() : 0;
+    }
+
+    /** Resoluciones que mi oficina envió y le rechazaron (Bandeja → Rechazadas), hasta que las reenvíe. */
+    public function resolucionesRechazadasCount(): int
+    {
+        return $this->resolucionesPorAtender()['rechazadas'];
+    }
+
+    /**
+     * Entrantes y rechazadas de la bandeja de mi oficina en una sola consulta (el menú lo pide en cada pantalla).
+     *
+     * @return array{entrantes: int, rechazadas: int}
+     */
+    public function resolucionesPorAtender(): array
+    {
+        $oficinaId = $this->permiso('resolucion_ver') ? $this->oficinaIdPara('resolucion_ver') : null;
+        if (! $oficinaId) {
+            return ['entrantes' => 0, 'rechazadas' => 0];
+        }
+
+        $fila = ResolucionPase::query()->getQuery()->newQuery()
+            ->selectSub(ResolucionPase::query()->entrantesDe($oficinaId)->selectRaw('count(*)'), 'entrantes')
+            ->selectSub(ResolucionPase::query()->rechazadasDe($oficinaId)->selectRaw('count(*)'), 'rechazadas')
+            ->first();
+
+        return ['entrantes' => (int) ($fila->entrantes ?? 0), 'rechazadas' => (int) ($fila->rechazadas ?? 0)];
     }
 
     /**

@@ -1,11 +1,26 @@
-<div class="p-6 text-ipv-ink dark:text-ipv-ink-dark">
-    <div class="max-w-7xl mx-auto">
-        <h1 class="mb-6 text-2xl font-bold text-ipv-ink dark:text-ipv-ink-dark md:text-3xl">
-            Crear resolución: <span class="text-ipv-blue dark:text-ipv-blue-light">{{ $this->displayName }}</span>
-        </h1>
+<div class="sirex-crear p-6 text-ipv-ink dark:text-ipv-ink-dark">
+    @php
+        [$acento, $iconoTipo] = \App\Livewire\ElegirResolucion::ICONO[$tipo] ?? ['gris', 'M12 4.5v15m7.5-7.5h-15'];
+    @endphp
+    <div class="max-w-7xl mx-auto" data-acento="{{ $acento }}">
+        <a wire:navigate href="{{ route('resoluciones.elegir') }}"
+            class="mb-4 inline-flex items-center gap-1.5 rounded-lg border border-ipv-blue/20 bg-white/70 px-3 py-1.5 text-sm font-medium text-ipv-ink/80 transition hover:bg-white dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.1]">
+            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+            Cambiar de tipo
+        </a>
+
+        <div class="mb-6 flex items-center gap-3.5">
+            <span class="sirex-elegir-icono sirex-crear-icono grid size-12 shrink-0 place-items-center rounded-2xl">
+                <svg class="size-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $iconoTipo }}" /></svg>
+            </span>
+            <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-wider text-ipv-ink/50 dark:text-ipv-ink-dark/50">{{ $corrigiendoId ? 'Corregir resolución' : 'Nueva resolución' }}</p>
+                <h1 class="text-xl font-bold leading-tight text-ipv-ink sm:text-2xl dark:text-ipv-ink-dark">{{ $this->displayName }}</h1>
+            </div>
+        </div>
 
         @if ($errors->any())
-            <div role="alert" class="mb-4 rounded-lg border border-ipv-magenta/30 bg-ipv-magenta/10 px-4 py-3 text-sm text-ipv-magenta dark:text-ipv-magenta-light">
+            <div role="alert" class="sirex-res-aviso mb-4 rounded-xl border border-ipv-magenta/30 bg-ipv-magenta/10 px-4 py-3 text-sm text-ipv-magenta dark:text-ipv-magenta-light">
                 <p class="font-semibold">Revisá lo siguiente:</p>
                 <ul class="mt-1 list-disc space-y-0.5 pl-5">
                     @foreach (array_unique($errors->all()) as $mensajeError)
@@ -14,1490 +29,237 @@
                 </ul>
             </div>
         @endif
-        @if (in_array($modo, ['', 'completo'], true))
-            @include('livewire.partials.autocompletar-resolucion')
-        @endif
 
         @if ($modo === '')
-        <div class="mb-4">
-            <button type="button" onclick="window.location.href='/resoluciones/elegir'"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-ipv-blue/20 bg-white/70 px-3 py-1.5 text-sm font-medium text-ipv-ink/80 hover:bg-white dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.1]">
-                <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                Volver
+        <h2 class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-ipv-ink/50 dark:text-ipv-ink-dark/50">¿Cómo la querés completar?</h2>
+        <div class="mb-6 grid gap-3 sm:grid-cols-2">
+            <button type="button" wire:click="usarPlantilla" class="sirex-elegir-card sirex-glass-card group flex items-start gap-3.5 rounded-2xl p-5 text-left" style="--i: 0">
+                <span class="sirex-elegir-icono grid size-12 shrink-0 place-items-center rounded-xl">
+                    <svg class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="flex flex-wrap items-center gap-2 text-base font-semibold text-ipv-ink dark:text-ipv-ink-dark">
+                        Completar los datos
+                        <span class="rounded-full bg-ipv-gold/25 px-2 py-0.5 text-[0.68rem] font-semibold text-[#7a5200] dark:text-ipv-gold-light">Recomendado</span>
+                    </span>
+                    <span class="mt-0.5 block text-sm text-ipv-ink/60 dark:text-ipv-ink-dark/60">Escribís los datos directo en el documento. El texto legal ya viene listo.</span>
+                </span>
+                <svg class="sirex-elegir-flecha mt-1 size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+            </button>
+            <button type="button" wire:click="usarPersonalizado" class="sirex-elegir-card sirex-glass-card group flex items-start gap-3.5 rounded-2xl p-5 text-left" style="--i: 1">
+                <span class="sirex-elegir-icono grid size-12 shrink-0 place-items-center rounded-xl">
+                    <svg class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" /></svg>
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-base font-semibold text-ipv-ink dark:text-ipv-ink-dark">Cambiar el texto</span>
+                    <span class="mt-0.5 block text-sm text-ipv-ink/60 dark:text-ipv-ink-dark/60">El mismo documento, pero podés escribir y modificar todo lo que quieras.</span>
+                </span>
+                <svg class="sirex-elegir-flecha mt-1 size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
             </button>
         </div>
-        <div class="sirex-glass-card mb-6 rounded-[14px] p-6">
-            <h2 class="mb-4 text-xl font-semibold text-ipv-ink dark:text-ipv-ink-dark">Seleccione el modo de creación</h2>
-            <div class="flex flex-col sm:flex-row gap-4">
-                <button type="button" wire:click="usarCompleto"
-                    class="flex flex-1 items-center justify-center gap-2 rounded-lg bg-ipv-blue px-4 py-3 font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark">
-                    <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    Usar modelo completo
-                </button>
-                <button type="button" wire:click="verPlantillaCompleta"
-                    class="flex flex-1 items-center justify-center gap-2 rounded-lg border border-ipv-blue/20 bg-white/70 px-4 py-3 font-medium text-ipv-ink/80 transition-colors hover:bg-white dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.1]">
-                    <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4M16 17H4m0 0l4 4m-4-4l4-4" />
-                    </svg>
-                    Plantilla completa
-                </button>
-                <button type="button" wire:click="usarPersonalizado"
-                    class="flex flex-1 items-center justify-center gap-2 rounded-lg border border-ipv-blue/20 bg-white/70 px-4 py-3 font-medium text-ipv-ink/80 transition-colors hover:bg-white dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.1]">
-                    <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                    Personalizado
-                </button>
-            </div>
-        </div>
+        @include('livewire.partials.autocompletar-resolucion')
 
-        @elseif ($modo === 'completo')
-            <div class="mb-4">
-                <button type="button" wire:click="$set('modo', '')"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-ipv-blue/20 bg-white/70 px-3 py-1.5 text-sm font-medium text-ipv-ink/80 hover:bg-white dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.1]">
-                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    Volver
-                </button>
-            </div>
-            @switch($tipo)
-                @case('Cancelaciones')
-                    <form wire:submit.prevent="guardar">
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                            <div class="sirex-glass-card overflow-hidden rounded-[14px]">
-                                <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                    <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                        <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>Datos de la resolución
-                                    </h2>
-                                </div>
-                                <div class="p-6 space-y-4">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Resolución</label>
-                                            <input type="date" wire:model.live="datos.fecha_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Expediente</label>
-                                            <input type="text" wire:model.live="datos.num_exp"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            @include('livewire.partials.aviso-expediente')
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Resolución</label>
-                                            <input type="text" wire:model.live="datos.num_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Manzana</label>
-                                            <input type="text" wire:model.live="datos.manzana"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Lote</label>
-                                            <input type="text" wire:model.live="datos.lote"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre del Barrio</label>
-                                        <input type="text" wire:model.live="datos.nombre_barrio"
-                                            class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja de Solicitud</label>
-                                            <input type="text" wire:model.live="datos.num_foja_solicitud"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja de Informe</label>
-                                            <input type="text" wire:model.live="datos.num_foja_informe"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Cancelación</label>
-                                            <input type="date" wire:model.live="datos.fecha_cancelacion"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número foja DARRD</label>
-                                            <input type="text" wire:model.live="datos.num_foja_darrd"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_foja_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos del titular</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Titular</label>
-                                                <input type="text" wire:model.live="datos.nombre_titular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Titular</label>
-                                                <input type="text" wire:model.live="datos.dni_titular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Cotitular</label>
-                                                <input type="text" wire:model.live="datos.nombre_cotitular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Cotitular</label>
-                                                <input type="text" wire:model.live="datos.dni_cotitular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos de escritura</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número Escritura</label>
-                                                <input type="text" wire:model.live="datos.num_escritura"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Escritura</label>
-                                                <input type="date" wire:model.live="datos.fecha_escritura"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre de Escribano</label>
-                                                <input type="text" wire:model.live="datos.nombre_escribano"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="pt-6">
-                                        <button type="submit"
-                                            class="sirex-btn flex w-full items-center justify-center gap-2 rounded-lg bg-ipv-blue px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark">
-                                            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                            Guardar resolución
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="lg:sticky lg:top-4">
-                                <div class="sirex-glass-card h-full overflow-hidden rounded-[14px]">
-                                    <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                        <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                            <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Vista previa del documento
-                                        </h2>
-                                    </div>
-                                    <div class="p-6 max-h-[calc(100vh-150px)] overflow-y-auto prose dark:prose-invert">
-                                        {!! $this->getVistaPrevia() !!}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                    @break
-                @case('Resciciones')
-                    <form wire:submit.prevent="guardar">
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                            <div class="sirex-glass-card overflow-hidden rounded-[14px]">
-                                <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                    <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                        <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>Datos de la resolución
-                                    </h2>
-                                </div>
-                                <div class="p-6 space-y-4">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Resolución</label>
-                                            <input type="date" wire:model.live="datos.fecha_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Expediente</label>
-                                            <input type="text" wire:model.live="datos.num_exp"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            @include('livewire.partials.aviso-expediente')
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Resolución</label>
-                                            <input type="text" wire:model.live="datos.num_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Manzana</label>
-                                            <input type="text" wire:model.live="datos.manzana"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Casa/Lote</label>
-                                            <input type="text" wire:model.live="datos.lote"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre del Emprendimiento</label>
-                                        <input type="text" wire:model.live="datos.nombre_emprendimiento"
-                                            class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Departamento</label>
-                                        <input type="text" wire:model.live="datos.departamento"
-                                            class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja de Informe</label>
-                                            <input type="text" wire:model.live="datos.num_foja_informe"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_foja_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha Dictamen</label>
-                                            <input type="date" wire:model.live="datos.fecha_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos de deuda</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Monto de Deuda</label>
-                                                <input type="number" wire:model.live="datos.monto_deuda" step="0.01"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha Deuda</label>
-                                                <input type="date" wire:model.live="datos.fecha_deuda"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos del titular</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Titular</label>
-                                                <input type="text" wire:model.live="datos.nombre_titular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Titular</label>
-                                                <input type="text" wire:model.live="datos.dni_titular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Cotitular</label>
-                                                <input type="text" wire:model.live="datos.nombre_cotitular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Cotitular</label>
-                                                <input type="text" wire:model.live="datos.dni_cotitular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Resolución de Adjudicación</h3>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Resolución de Adjudicación</label>
-                                            <input type="text" wire:model.live="datos.num_res_adjudicacion"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="pt-6">
-                                        <button type="submit"
-                                            class="sirex-btn flex w-full items-center justify-center gap-2 rounded-lg bg-ipv-blue px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark">
-                                            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                            Guardar resolución
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="lg:sticky lg:top-4">
-                                <div class="sirex-glass-card h-full overflow-hidden rounded-[14px]">
-                                    <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                        <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                            <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Vista previa del documento
-                                        </h2>
-                                    </div>
-                                    <div class="p-6 max-h-[calc(100vh-150px)] overflow-y-auto prose dark:prose-invert">
-                                        {!! $this->getVistaPrevia() !!}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                    @break
-                @case('Transferencias')
-                    <form wire:submit.prevent="guardar">
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                            <div class="sirex-glass-card overflow-hidden rounded-[14px]">
-                                <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                    <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                        <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>Datos de la resolución
-                                    </h2>
-                                </div>
-                                <div class="p-6 space-y-4">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Resolución</label>
-                                            <input type="date" wire:model.live="datos.fecha_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Expediente</label>
-                                            <input type="text" wire:model.live="datos.num_exp"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            @include('livewire.partials.aviso-expediente')
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Resolución</label>
-                                            <input type="text" wire:model.live="datos.num_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Manzana</label>
-                                            <input type="text" wire:model.live="datos.manzana"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Casa/Lote</label>
-                                            <input type="text" wire:model.live="datos.lote"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre del Plan</label>
-                                        <input type="text" wire:model.live="datos.nombre_plan"
-                                            class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Resolución de Adjudicación</label>
-                                        <input type="text" wire:model.live="datos.num_res_adjudicacion"
-                                            class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Boleto</label>
-                                            <input type="text" wire:model.live="datos.num_foja_boleto"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Plan</label>
-                                            <input type="text" wire:model.live="datos.num_foja_plan"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Recursos</label>
-                                            <input type="text" wire:model.live="datos.num_foja_recursos"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Promoción Social</label>
-                                            <input type="text" wire:model.live="datos.num_foja_promocion"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_foja_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Ratificación</label>
-                                            <input type="text" wire:model.live="datos.num_foja_ratificacion"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Regularización</label>
-                                            <input type="text" wire:model.live="datos.num_foja_regularizacion"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha Dictamen</label>
-                                            <input type="date" wire:model.live="datos.fecha_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Titulares anteriores</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Titular Anterior</label>
-                                                <input type="text" wire:model.live="datos.nombre_titular_anterior"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Titular Anterior</label>
-                                                <input type="text" wire:model.live="datos.dni_titular_anterior"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Cotitular Anterior</label>
-                                                <input type="text" wire:model.live="datos.nombre_cotitular_anterior"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Cotitular Anterior</label>
-                                                <input type="text" wire:model.live="datos.dni_cotitular_anterior"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Nuevos titulares</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Nuevo Titular</label>
-                                                <input type="text" wire:model.live="datos.nombre_titular_nuevo"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Nuevo Titular</label>
-                                                <input type="text" wire:model.live="datos.dni_titular_nuevo"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Nacimiento</label>
-                                                <input type="date" wire:model.live="datos.fecha_nacimiento_titular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Nuevo Cotitular</label>
-                                                <input type="text" wire:model.live="datos.nombre_cotitular_nuevo"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Nuevo Cotitular</label>
-                                                <input type="text" wire:model.live="datos.dni_cotitular_nuevo"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Nacimiento</label>
-                                                <input type="date" wire:model.live="datos.fecha_nacimiento_cotitular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos del instrumento</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha del Instrumento</label>
-                                                <input type="date" wire:model.live="datos.fecha_instrumento"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos de las cuotas</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Cantidad de Cuotas</label>
-                                                <input type="number" wire:model.live="datos.num_cuotas"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Monto de Cuota</label>
-                                                <input type="number" wire:model.live="datos.monto_cuota" step="0.01"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Año de las Cuotas</label>
-                                                <input type="number" wire:model.live="datos.año_cuotas" placeholder="Ej: 2026"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha Primer Pago</label>
-                                                <input type="date" wire:model.live="datos.fecha_primer_pago"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="pt-6">
-                                        <button type="submit"
-                                            class="sirex-btn flex w-full items-center justify-center gap-2 rounded-lg bg-ipv-blue px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark">
-                                            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                            Guardar resolución
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="lg:sticky lg:top-4">
-                                <div class="sirex-glass-card h-full overflow-hidden rounded-[14px]">
-                                    <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                        <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                            <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Vista previa del documento
-                                        </h2>
-                                    </div>
-                                    <div class="p-6 max-h-[calc(100vh-150px)] overflow-y-auto prose dark:prose-invert">
-                                        {!! $this->getVistaPrevia() !!}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                    @break
-                @case('Transferencia-Cancelacion')
-                    <form wire:submit.prevent="guardar">
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                            <div class="sirex-glass-card overflow-hidden rounded-[14px]">
-                                <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                    <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                        <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>Datos de la resolución
-                                    </h2>
-                                </div>
-                                <div class="p-6 space-y-4">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Resolución</label>
-                                            <input type="date" wire:model.live="datos.fecha_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Expediente</label>
-                                            <input type="text" wire:model.live="datos.num_exp"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            @include('livewire.partials.aviso-expediente')
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Resolución</label>
-                                            <input type="text" wire:model.live="datos.num_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Identificación de la unidad</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Manzana</label>
-                                                <input type="text" wire:model.live="datos.manzana"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Lote</label>
-                                                <input type="text" wire:model.live="datos.lote"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Unidad</label>
-                                                <input type="text" wire:model.live="datos.unidad"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Sector</label>
-                                                <input type="text" wire:model.live="datos.sector"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                        <div class="space-y-1.5 mt-4">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre del Plan</label>
-                                            <input type="text" wire:model.live="datos.nombre_plan"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja de Solicitud</label>
-                                            <input type="text" wire:model.live="datos.num_foja_solicitud"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Instrumento Privado</label>
-                                            <input type="text" wire:model.live="datos.num_foja_boleto"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja de Informe</label>
-                                            <input type="text" wire:model.live="datos.num_foja_informe"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja DARRD</label>
-                                            <input type="text" wire:model.live="datos.num_foja_darrd"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha Cancelación</label>
-                                            <input type="date" wire:model.live="datos.fecha_cancelacion"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_foja_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Promoción Social</label>
-                                            <input type="text" wire:model.live="datos.num_foja_promocion"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número Resolución de Adjudicación</label>
-                                        <input type="text" wire:model.live="datos.num_res_adjudicacion"
-                                            class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Res. Reglamentación Cancelación</label>
-                                            <input type="text" wire:model.live="datos.num_res_reglamentacion" placeholder="185/2017"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Res. Modificatoria</label>
-                                            <input type="text" wire:model.live="datos.num_res_modificatoria" placeholder="779/2017"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Titulares anteriores</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Titular Anterior</label>
-                                                <input type="text" wire:model.live="datos.nombre_titular_anterior"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Titular Anterior</label>
-                                                <input type="text" wire:model.live="datos.dni_titular_anterior"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Cotitular Anterior</label>
-                                                <input type="text" wire:model.live="datos.nombre_cotitular_anterior"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Cotitular Anterior</label>
-                                                <input type="text" wire:model.live="datos.dni_cotitular_anterior"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Nuevos titulares</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Nuevo Titular</label>
-                                                <input type="text" wire:model.live="datos.nombre_titular_nuevo"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Nuevo Titular</label>
-                                                <input type="text" wire:model.live="datos.dni_titular_nuevo"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Estado Civil</label>
-                                                <input type="text" wire:model.live="datos.estado_civil_titular_nuevo" placeholder="divorciado, soltero, etc."
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Nuevo Cotitular</label>
-                                                <input type="text" wire:model.live="datos.nombre_cotitular_nuevo"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Nuevo Cotitular</label>
-                                                <input type="text" wire:model.live="datos.dni_cotitular_nuevo"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Estado Civil</label>
-                                                <input type="text" wire:model.live="datos.estado_civil_cotitular_nuevo" placeholder="divorciada, soltera, etc."
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos del instrumento</h3>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha del Instrumento Privado</label>
-                                            <input type="date" wire:model.live="datos.fecha_instrumento"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="pt-6">
-                                        <button type="submit"
-                                            class="sirex-btn flex w-full items-center justify-center gap-2 rounded-lg bg-ipv-blue px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark">
-                                            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                            Guardar resolución
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="lg:sticky lg:top-4">
-                                <div class="sirex-glass-card h-full overflow-hidden rounded-[14px]">
-                                    <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                        <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                            <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Vista previa del documento
-                                        </h2>
-                                    </div>
-                                    <div class="p-6 max-h-[calc(100vh-150px)] overflow-y-auto prose dark:prose-invert">
-                                        {!! $this->getVistaPrevia() !!}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                    @break
-                @case('Rectificacion')
-                    <form wire:submit.prevent="guardar">
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                            <div class="sirex-glass-card overflow-hidden rounded-[14px]">
-                                <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                    <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                        <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>Datos de la resolución
-                                    </h2>
-                                </div>
-                                <div class="p-6 space-y-4">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Resolución</label>
-                                            <input type="date" wire:model.live="datos.fecha_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Expediente</label>
-                                            <input type="text" wire:model.live="datos.num_exp"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            @include('livewire.partials.aviso-expediente')
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Resolución</label>
-                                            <input type="text" wire:model.live="datos.num_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Manzana</label>
-                                            <input type="text" wire:model.live="datos.manzana"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Casa/Lote</label>
-                                            <input type="text" wire:model.live="datos.lote"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre del Plan</label>
-                                        <input type="text" wire:model.live="datos.nombre_plan"
-                                            class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Res. Reglamentación</label>
-                                            <input type="text" wire:model.live="datos.res_reglamentacion" placeholder="185/2017"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Res. Modificatoria</label>
-                                            <input type="text" wire:model.live="datos.res_modificatoria" placeholder="779/2017"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Rectificación de Resolución</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">N° Resolución a Rectificar</label>
-                                                <input type="text" wire:model.live="datos.num_res_adjudicacion"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha Resolución</label>
-                                                <input type="date" wire:model.live="datos.fecha_res_adjudicacion"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Orden</label>
-                                                <input type="text" wire:model.live="datos.orden" placeholder="Ej: 8"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Solicitud</label>
-                                            <input type="text" wire:model.live="datos.num_foja_solicitud"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja DNI</label>
-                                            <input type="text" wire:model.live="datos.num_foja_dni"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Resolución Original</label>
-                                            <input type="text" wire:model.live="datos.num_foja_resolucion"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Informe Recursos</label>
-                                            <input type="text" wire:model.live="datos.num_foja_informe"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja DARRD</label>
-                                            <input type="text" wire:model.live="datos.num_foja_darrd"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha Cancelación</label>
-                                            <input type="date" wire:model.live="datos.fecha_cancelacion"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja DARRD Conf.</label>
-                                            <input type="text" wire:model.live="datos.num_foja_darrd_conf"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_foja_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos del "DONDE DICE"</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Cantidad Viviendas</label>
-                                                <input type="text" wire:model.live="datos.cantidad_viviendas" placeholder="Ej: 45"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Cantidad en Letras</label>
-                                                <input type="text" wire:model.live="datos.cantidad_letras" placeholder="Ej: Cuarenta y Cinco"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                        <div class="space-y-1.5 mt-2">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Texto DONDE DICE (opcional)</label>
-                                            <input type="text" wire:model.live="datos.texto_donde_dice" placeholder="Texto alternativo completo"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="pt-6">
-                                        <button type="submit"
-                                            class="sirex-btn flex w-full items-center justify-center gap-2 rounded-lg bg-ipv-blue px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark">
-                                            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                            Guardar resolución
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="lg:sticky lg:top-4">
-                                <div class="sirex-glass-card h-full overflow-hidden rounded-[14px]">
-                                    <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                        <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                            <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Vista previa del documento (2 páginas)
-                                        </h2>
-                                    </div>
-                                    <div class="p-6 max-h-[calc(100vh-150px)] overflow-y-auto prose dark:prose-invert">
-                                        {!! $this->getVistaPrevia() !!}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                    @break
-                @case('AplicarPagos')
-                    <form wire:submit.prevent="guardar">
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                            <div class="lg:col-span-4 sirex-glass-card overflow-hidden rounded-[14px]">
-                                <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                    <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                        <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>Datos de la resolución
-                                    </h2>
-                                </div>
-                                <div class="p-6 space-y-4">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Resolución</label>
-                                            <input type="date" wire:model.live="datos.fecha_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Expediente</label>
-                                            <input type="text" wire:model.live="datos.num_exp"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            @include('livewire.partials.aviso-expediente')
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Resolución</label>
-                                            <input type="text" wire:model.live="datos.num_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Manzana</label>
-                                            <input type="text" wire:model.live="datos.manzana"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Lote</label>
-                                            <input type="text" wire:model.live="datos.lote"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Código de Pago</label>
-                                            <input type="text" wire:model.live="datos.codigo_pago"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre del Barrio</label>
-                                        <input type="text" wire:model.live="datos.nombre_barrio"
-                                            class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja de Solicitud</label>
-                                            <input type="text" wire:model.live="datos.num_foja_solicitud"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja de Informe</label>
-                                            <input type="text" wire:model.live="datos.num_foja_informe"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja DARRD</label>
-                                            <input type="text" wire:model.live="datos.num_foja_darrd"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_foja_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos del titular</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Titular</label>
-                                                <input type="text" wire:model.live="datos.nombre_titular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Titular</label>
-                                                <input type="text" wire:model.live="datos.dni_titular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Cotitular (opcional)</label>
-                                                <input type="text" wire:model.live="datos.nombre_cotitular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Cotitular (opcional)</label>
-                                                <input type="text" wire:model.live="datos.dni_cotitular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos de las cuotas</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Cantidad de Cuotas</label>
-                                                <input type="number" wire:model.live="datos.num_cuotas"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Monto de Cuota</label>
-                                                <input type="number" wire:model.live="datos.monto_cuota" step="0.01"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Año de las Cuotas</label>
-                                                <input type="number" wire:model.live="datos.año_cuotas" placeholder="Ej: 2026"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha Primer Pago</label>
-                                                <input type="date" wire:model.live="datos.fecha_primer_pago"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="pt-6">
-                                        <button type="submit"
-                                            class="sirex-btn flex w-full items-center justify-center gap-2 rounded-lg bg-ipv-blue px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark">
-                                            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                            Guardar resolución
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="lg:sticky lg:top-4 lg:col-span-8">
-                                <div class="sirex-glass-card h-full overflow-hidden rounded-[14px]">
-                                    <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                        <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                            <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Vista previa del documento
-                                        </h2>
-                                    </div>
-                                    <div class="p-4 max-h-[calc(100vh-150px)] overflow-auto">
-                                        {!! $this->getVistaPrevia() !!}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                    @break
-                @case('ReconocimientoCuotaPagadaDosVeces')
-                    <form wire:submit.prevent="guardar">
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                            <div class="lg:col-span-4 sirex-glass-card overflow-hidden rounded-[14px]">
-                                <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                    <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                        <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>Datos de la resolución
-                                    </h2>
-                                </div>
-                                <div class="p-6 space-y-4">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Resolución</label>
-                                            <input type="date" wire:model.live="datos.fecha_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Expediente</label>
-                                            <input type="text" wire:model.live="datos.num_exp"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            @include('livewire.partials.aviso-expediente')
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Resolución</label>
-                                            <input type="text" wire:model.live="datos.num_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Manzana</label>
-                                            <input type="text" wire:model.live="datos.manzana"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Lote</label>
-                                            <input type="text" wire:model.live="datos.lote"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Código de Pago</label>
-                                            <input type="text" wire:model.live="datos.codigo_pago"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre del Barrio</label>
-                                        <input type="text" wire:model.live="datos.nombre_barrio"
-                                            class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja de Solicitud</label>
-                                            <input type="text" wire:model.live="datos.num_foja_solicitud"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja de Informe</label>
-                                            <input type="text" wire:model.live="datos.num_foja_informe"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja DARRD</label>
-                                            <input type="text" wire:model.live="datos.num_foja_darrd"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_foja_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos del titular</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Titular</label>
-                                                <input type="text" wire:model.live="datos.nombre_titular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Titular</label>
-                                                <input type="text" wire:model.live="datos.dni_titular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Cotitular (opcional)</label>
-                                                <input type="text" wire:model.live="datos.nombre_cotitular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Cotitular (opcional)</label>
-                                                <input type="text" wire:model.live="datos.dni_cotitular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos de las cuotas</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Cantidad de Cuotas</label>
-                                                <input type="number" wire:model.live="datos.num_cuotas"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Monto de Cuota</label>
-                                                <input type="number" wire:model.live="datos.monto_cuota" step="0.01"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Año de las Cuotas</label>
-                                                <input type="number" wire:model.live="datos.año_cuotas" placeholder="Ej: 2026"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha Primer Pago</label>
-                                                <input type="date" wire:model.live="datos.fecha_primer_pago"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="pt-6">
-                                        <button type="submit"
-                                            class="sirex-btn flex w-full items-center justify-center gap-2 rounded-lg bg-ipv-blue px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark">
-                                            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                            Guardar resolución
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="lg:sticky lg:top-4 lg:col-span-8">
-                                <div class="sirex-glass-card h-full overflow-hidden rounded-[14px]">
-                                    <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                        <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                            <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Vista previa del documento
-                                        </h2>
-                                    </div>
-                                    <div class="p-4 max-h-[calc(100vh-150px)] overflow-auto">
-                                        {!! $this->getVistaPrevia() !!}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                    @break
-                @case('ReconocimientoCuotaPagadaNoCargada')
-                    <form wire:submit.prevent="guardar">
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                            <div class="lg:col-span-4 sirex-glass-card overflow-hidden rounded-[14px]">
-                                <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                    <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                        <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>Datos de la resolución
-                                    </h2>
-                                </div>
-                                <div class="p-6 space-y-4">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha de Resolución</label>
-                                            <input type="date" wire:model.live="datos.fecha_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Expediente</label>
-                                            <input type="text" wire:model.live="datos.num_exp"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            @include('livewire.partials.aviso-expediente')
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número de Resolución</label>
-                                            <input type="text" wire:model.live="datos.num_res"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Manzana</label>
-                                            <input type="text" wire:model.live="datos.manzana"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Lote</label>
-                                            <input type="text" wire:model.live="datos.lote"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Código de Pago</label>
-                                            <input type="text" wire:model.live="datos.codigo_pago"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre del Barrio</label>
-                                        <input type="text" wire:model.live="datos.nombre_barrio"
-                                            class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                    </div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja de Solicitud</label>
-                                            <input type="text" wire:model.live="datos.num_foja_solicitud"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja de Informe</label>
-                                            <input type="text" wire:model.live="datos.num_foja_informe"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja DARRD</label>
-                                            <input type="text" wire:model.live="datos.num_foja_darrd"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Foja Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_foja_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                        <div class="space-y-1.5">
-                                            <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Número Dictamen</label>
-                                            <input type="text" wire:model.live="datos.num_dictamen"
-                                                class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos del titular</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Titular</label>
-                                                <input type="text" wire:model.live="datos.nombre_titular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Titular</label>
-                                                <input type="text" wire:model.live="datos.dni_titular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Nombre Cotitular (opcional)</label>
-                                                <input type="text" wire:model.live="datos.nombre_cotitular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">DNI Cotitular (opcional)</label>
-                                                <input type="text" wire:model.live="datos.dni_cotitular"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="border-t border-ipv-blue/10 pt-4 dark:border-white/10">
-                                        <h3 class="mb-3 font-medium text-ipv-ink/80 dark:text-ipv-ink-dark/80">Datos de las cuotas</h3>
-                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Cantidad de Cuotas</label>
-                                                <input type="number" wire:model.live="datos.num_cuotas"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Monto de Cuota</label>
-                                                <input type="number" wire:model.live="datos.monto_cuota" step="0.01"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Año de las Cuotas</label>
-                                                <input type="number" wire:model.live="datos.año_cuotas" placeholder="Ej: 2026"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                            <div class="space-y-1.5">
-                                                <label class="text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">Fecha Primer Pago</label>
-                                                <input type="date" wire:model.live="datos.fecha_primer_pago"
-                                                    class="w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="pt-6">
-                                        <button type="submit"
-                                            class="sirex-btn flex w-full items-center justify-center gap-2 rounded-lg bg-ipv-blue px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark">
-                                            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                            Guardar resolución
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="lg:sticky lg:top-4 lg:col-span-8">
-                                <div class="sirex-glass-card h-full overflow-hidden rounded-[14px]">
-                                    <div class="border-b border-ipv-blue/10 px-6 py-4 dark:border-white/10">
-                                        <h2 class="text-lg font-semibold text-ipv-ink dark:text-ipv-ink-dark">
-                                            <svg class="mr-2 inline size-4 text-ipv-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>Vista previa del documento
-                                        </h2>
-                                    </div>
-                                    <div class="p-4 max-h-[calc(100vh-150px)] overflow-auto">
-                                        {!! $this->getVistaPrevia() !!}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                    @break
-                    <div class="rounded-lg bg-ipv-magenta/10 p-6 text-ipv-magenta dark:bg-ipv-magenta/20 dark:text-ipv-magenta-light">
-                        El tipo <strong>{{ $tipo }}</strong> no tiene plantilla de personalización disponible.
-                        <button type="button" wire:click="$set('modo', '')"
-                        class="mt-4 rounded-lg border border-ipv-blue/20 bg-white/70 px-4 py-2 text-sm font-medium text-ipv-ink/80 hover:bg-white dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.1]">
-                        Volver
-                    </button>
-                    </div>
-                @endswitch
-                @include('livewire.partials.adjuntos-resolucion')
-
-        @elseif ($modo === 'personalizado')
+        @elseif ($modo === 'plantilla')
+        @include('livewire.partials.autocompletar-resolucion')
         <div class="min-h-screen bg-black/[0.02] dark:bg-white/[0.02] -mx-6 -my-6 p-6">
-            <div class="sirex-glass-card mb-6 -mx-6 flex items-center justify-between rounded-lg px-6 py-3">
+            <div class="sirex-glass-card sticky top-2 z-30 mb-6 -mx-6 flex flex-wrap items-center justify-between gap-3 rounded-lg px-6 py-3">
                 <div class="flex items-center gap-4">
-                    <button type="button" wire:click="usarCompleto"
+                    <button type="button" wire:click="$set('modo', '')"
                         class="inline-flex items-center gap-1.5 rounded-lg border border-ipv-blue/20 bg-white/70 px-3 py-1.5 text-sm font-medium text-ipv-ink/80 hover:bg-white dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.1]">
                         <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                         </svg>
-                        Volver al formulario
+                        Volver
                     </button>
-                    <span class="text-sm text-ipv-ink/60 dark:text-ipv-ink-dark/60">
-                        Editá el documento como si fuera un Word
-                    </span>
+                    {{-- Guía: cuántos datos obligatorios faltan y, al tocar, lleva al siguiente. --}}
+                    <div x-data="{
+                            obligatorios: @js($this->obligatorios()),
+                            get faltan() { return this.obligatorios.filter((c) => String(this.$wire.datos[c] ?? '').trim() === ''); },
+                            irAlSiguiente() {
+                                const el = this.faltan.map((c) => document.querySelector(`[data-campo='${c}']`)).find(Boolean);
+                                if (! el) return;
+                                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                el.focus({ preventScroll: true });
+                            },
+                        }" class="text-sm">
+                        <button type="button" x-show="faltan.length" x-on:click="irAlSiguiente()"
+                            class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 font-medium text-amber-900 hover:bg-amber-200 dark:bg-amber-400/15 dark:text-amber-200 dark:hover:bg-amber-400/25">
+                            Faltan <span x-text="faltan.length"></span> <span x-text="faltan.length === 1 ? 'dato obligatorio' : 'datos obligatorios'"></span>
+                            <span class="underline">Ir al siguiente</span>
+                        </button>
+                        <span x-show="! faltan.length" x-cloak class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 font-medium text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200">
+                            ✓ Datos obligatorios completos
+                        </span>
+                    </div>
                 </div>
+                @include('livewire.partials.numero-sugerido')
                 @include('livewire.partials.campo-expediente-barra')
-                <button type="button" wire:click="guardarPersonalizado"
-                    class="sirex-btn rounded-lg bg-ipv-blue px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark">
-                    Guardar resolución
+                {{-- La pestaña del PDF se abre al volver la respuesta; si el navegador la bloquea, se abre en esta. --}}
+                <button type="button" x-data="{ guardando: false }" x-bind:disabled="guardando"
+                    x-on:click="
+                        guardando = true;
+                        $wire.guardarPlantilla().then((url) => {
+                            if (! url) { guardando = false; return; }
+                            if (! window.open(url, '_blank')) { window.location.href = url; return; }
+                            window.location.href = @js(route('resoluciones'));
+                        }).catch(() => { guardando = false; });
+                    "
+                    class="sirex-btn rounded-lg bg-ipv-blue px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark disabled:cursor-wait disabled:opacity-60">
+                    <span x-show="! guardando" class="inline-flex items-center gap-1.5"><svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>Guardar y generar PDF</span>
+                    <span x-show="guardando" x-cloak class="inline-flex items-center gap-1.5"><svg class="size-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" class="opacity-25" /><path d="M21 12a9 9 0 00-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>Guardando…</span>
                 </button>
             </div>
 
-            <div class="sirex-glass-card mx-auto max-w-3xl overflow-hidden rounded-[14px]">
-                <div wire:ignore
-                     x-data="quillInit()"
-                     class="[&_.ql-toolbar.ql-snow]:!border-zinc-200 dark:[&_.ql-toolbar.ql-snow]:!border-zinc-700 dark:[&_.ql-snow_.ql-toolbar]:!bg-zinc-800 dark:[&_.ql-snow_.ql-stroke]:!stroke-zinc-400 dark:[&_.ql-snow_.ql-fill]:!fill-zinc-400 dark:[&_.ql-snow_.ql-picker]:!text-zinc-400 dark:[&_.ql-snow_.ql-picker-options]:!bg-zinc-700 [&_.ql-editor]:!font-serif [&_.ql-editor]:!text-base [&_.ql-editor]:!leading-relaxed [&_.ql-editor]:!p-12 [&_.ql-editor]:!text-justify [&_.ql-container]:!border-none">
-                    <div data-quill-editor></div>
-                </div>
-            </div>
-        </div>
-
-        @elseif ($modo === 'plantilla')
-        <div class="min-h-screen bg-black/[0.02] dark:bg-white/[0.02] -mx-6 -my-6 p-6" x-data="{ mostrarModalPdf: false, pdfIndex: null }">
-            <div class="sirex-glass-card mb-6 -mx-6 flex items-center justify-between rounded-lg px-6 py-3">
-                <div class="flex items-center gap-4">
-                    <button type="button" wire:click="$set('modo', '')"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-ipv-blue/20 bg-white/70 px-3 py-1.5 text-sm font-medium text-ipv-ink/80 hover:bg-white dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.1]">
-                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    Volver
-                </button>
-                    <span class="text-sm text-ipv-ink/60 dark:text-ipv-ink-dark/60">
-                        Editá el documento haciendo clic en el texto
-                    </span>
-                </div>
-                @include('livewire.partials.campo-expediente-barra')
-                <button type="button" onclick="@this.guardarPlantilla()"
-                    class="sirex-btn rounded-lg bg-ipv-blue px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark">
-                    Guardar resolución
-                </button>
-            </div>
-
-@if($tipo === 'AplicarPagos' || $tipo === 'ReconocimientoCuotaPagadaDosVeces' || $tipo === 'ReconocimientoCuotaPagadaNoCargada')
-            <div class="sirex-glass-card mx-auto min-w-[1200px] overflow-auto rounded-[14px]">
-                <div class="p-2">
-                    {!! $this->getVistaPrevia() !!}
+            {{-- wire:ignore: lo tipeado vive en $wire.datos y los re-renderizados no pisan el documento.
+                 La key cambia al quitar/restaurar artículos para que ahí sí se vuelva a dibujar. --}}
+            {{-- Si al guardar falta algo, esos campos se marcan en rojo y se va al primero. --}}
+            <div class="sirex-glass-card mx-auto overflow-auto rounded-[14px]"
+                x-data
+                x-on:campos-con-error.window="
+                    $el.querySelectorAll('.campo-con-error').forEach((e) => e.classList.remove('campo-con-error'));
+                    ($event.detail.campos ?? []).forEach((c) => $el.querySelectorAll(`[data-campo='${c}']`).forEach((e) => e.classList.add('campo-con-error')));
+                    const primero = $el.querySelector('.campo-con-error');
+                    if (primero) { primero.scrollIntoView({ behavior: 'smooth', block: 'center' }); primero.focus({ preventScroll: true }); }
+                "
+                x-on:input="$event.target.classList.remove('campo-con-error')"
+                x-on:change="$event.target.classList.remove('campo-con-error')">
+                <div class="p-2" wire:ignore wire:key="documento-{{ $tipo }}-{{ implode('-', $articulosQuitados) ?: 'todos' }}">
+                    {!! $this->documentoEditable() !!}
                 </div>
             </div>
 
             @include('livewire.partials.adjuntos-resolucion')
-        @else
-            <div class="sirex-glass-card mx-auto max-w-4xl overflow-hidden rounded-[14px]">
-                <div class="p-6">
-                    {!! $this->plantillaCompletaHtml() !!}
+        </div>
+
+        @elseif ($modo === 'personalizado')
+        <div class="min-h-screen bg-black/[0.02] dark:bg-white/[0.02] -mx-6 -my-6 p-6"
+            x-data="{
+                marcadores: 0,
+                guardando: false,
+                cambios: false,
+                async volver() {
+                    if (this.cambios && ! await confirmar({ titulo: '¿Volver sin guardar?', texto: 'Se pierde lo que escribiste en el documento.', boton: 'Volver igual', cancelar: 'Seguir editando', tono: 'peligro' })) return;
+                    $wire.set('modo', '');
+                },
+                contar() { this.marcadores = [...this.$refs.doc.querySelectorAll('.marcador-dato')].filter((e) => /^\s*\[.*\]\s*$/.test(e.textContent)).length; },
+                irAlSiguiente() {
+                    const m = [...this.$refs.doc.querySelectorAll('.marcador-dato')].find((e) => /^\s*\[.*\]\s*$/.test(e.textContent));
+                    if (! m) return;
+                    m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    this.seleccionar(m);
+                },
+                seleccionar(el) {
+                    const rango = document.createRange();
+                    rango.selectNodeContents(el);
+                    const sel = window.getSelection();
+                    sel.removeAllRanges();
+                    sel.addRange(rango);
+                    this.$refs.doc.focus({ preventScroll: true });
+                },
+                formato(cmd, valor = null) { this.$refs.doc.focus(); document.execCommand(cmd, false, valor); this.contar(); },
+                guardar() {
+                    this.guardando = true;
+                    $wire.plantilla = this.$refs.doc.innerHTML;
+                    $wire.guardarPersonalizado().then((url) => {
+                        if (! url) { this.guardando = false; return; }
+                        if (! window.open(url, '_blank')) { window.location.href = url; return; }
+                        window.location.href = @js(route('resoluciones'));
+                    }).catch(() => { this.guardando = false; });
+                },
+            }"
+            x-on:beforeunload.window="if (cambios && ! guardando) { $event.preventDefault(); $event.returnValue = ''; }"
+            x-init="
+                $nextTick(() => contar());
+                // Lo que se escribe en la barra (expediente y N° de resolución) se completa solo en el documento.
+                ['num_exp', 'num_res'].forEach((c) => $watch(`$wire.datos.${c}`, (v) => {
+                    if (! String(v ?? '').trim()) return;
+                    $refs.doc.querySelectorAll(`.dato-${c}`).forEach((e) => { e.textContent = v; e.classList.remove('marcador-dato'); });
+                    contar();
+                }));
+            ">
+            <div class="sirex-glass-card sticky top-2 z-30 mb-4 -mx-6 flex flex-wrap items-center justify-between gap-3 rounded-lg px-6 py-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" x-on:click="volver()"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-ipv-blue/20 bg-white/70 px-3 py-1.5 text-sm font-medium text-ipv-ink/80 hover:bg-white dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.1]">
+                        <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        Volver
+                    </button>
+                    <button type="button" x-show="marcadores" x-on:click="irAlSiguiente()"
+                        class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-900 hover:bg-amber-200 dark:bg-amber-400/15 dark:text-amber-200 dark:hover:bg-amber-400/25">
+                        Faltan <span x-text="marcadores"></span> <span x-text="marcadores === 1 ? 'dato' : 'datos'"></span> marcados
+                        <span class="underline">Ir al siguiente</span>
+                    </button>
+                    <span x-show="! marcadores" x-cloak class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200">✓ Sin datos marcados pendientes</span>
+                </div>
+                <div class="flex flex-wrap items-start gap-3">
+                    <label class="flex items-center gap-2 text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">
+                        N° resolución
+                        <input type="text" wire:model="datos.num_res" placeholder="Ej. {{ $this->numeroSugerido }}"
+                            class="w-28 rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-1.5 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark">
+                    </label>
+                    @include('livewire.partials.numero-sugerido')
+                    @include('livewire.partials.campo-expediente-barra')
+                </div>
+                <button type="button" x-on:click="guardar()" x-bind:disabled="guardando"
+                    class="sirex-btn rounded-lg bg-ipv-blue px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-ipv-blue-dark disabled:cursor-wait disabled:opacity-60">
+                    <span x-show="! guardando" class="inline-flex items-center gap-1.5"><svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>Guardar y generar PDF</span>
+                    <span x-show="guardando" x-cloak class="inline-flex items-center gap-1.5"><svg class="size-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" class="opacity-25" /><path d="M21 12a9 9 0 00-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>Guardando…</span>
+                </button>
+            </div>
+
+            {{-- Barra de formato: siempre visible arriba mientras se escribe. --}}
+            <div class="sticky top-2 z-20 mx-auto mb-3 flex w-fit flex-wrap items-center gap-1 rounded-xl border border-ipv-blue/15 bg-white/95 p-1 shadow-md backdrop-blur dark:border-white/10 dark:bg-slate-800/95" role="toolbar" aria-label="Formato del texto">
+                @foreach ([['bold', 'Negrita', '<b>N</b>'], ['italic', 'Cursiva', '<i>C</i>'], ['underline', 'Subrayado', '<u>S</u>']] as [$cmd, $titulo, $icono])
+                    <button type="button" x-on:mousedown.prevent x-on:click="formato('{{ $cmd }}')" title="{{ $titulo }}" aria-label="{{ $titulo }}"
+                        class="grid size-8 place-items-center rounded-lg font-serif text-[15px] text-ipv-ink/80 hover:bg-ipv-blue/10 dark:text-ipv-ink-dark/85 dark:hover:bg-white/10">{!! $icono !!}</button>
+                @endforeach
+                <span class="mx-1 h-5 w-px bg-ipv-blue/15 dark:bg-white/15" aria-hidden="true"></span>
+                @foreach ([['justifyLeft', 'Alinear a la izquierda', 'M4 6h16M4 10h10M4 14h16M4 18h10'], ['justifyCenter', 'Centrar', 'M4 6h16M7 10h10M4 14h16M7 18h10'], ['justifyFull', 'Justificar', 'M4 6h16M4 10h16M4 14h16M4 18h16']] as [$cmd, $titulo, $d])
+                    <button type="button" x-on:mousedown.prevent x-on:click="formato('{{ $cmd }}')" title="{{ $titulo }}" aria-label="{{ $titulo }}"
+                        class="grid size-8 place-items-center rounded-lg text-ipv-ink/80 hover:bg-ipv-blue/10 dark:text-ipv-ink-dark/85 dark:hover:bg-white/10">
+                        <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $d }}" /></svg>
+                    </button>
+                @endforeach
+                <span class="mx-1 h-5 w-px bg-ipv-blue/15 dark:bg-white/15" aria-hidden="true"></span>
+                <button type="button" x-on:mousedown.prevent x-on:click="formato('undo')" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"
+                    class="grid size-8 place-items-center rounded-lg text-ipv-ink/80 hover:bg-ipv-blue/10 dark:text-ipv-ink-dark/85 dark:hover:bg-white/10">
+                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 010 11H11" /></svg>
+                </button>
+                <button type="button" x-on:mousedown.prevent x-on:click="formato('redo')" title="Rehacer (Ctrl+Y)" aria-label="Rehacer"
+                    class="grid size-8 place-items-center rounded-lg text-ipv-ink/80 hover:bg-ipv-blue/10 dark:text-ipv-ink-dark/85 dark:hover:bg-white/10">
+                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 000 11H13" /></svg>
+                </button>
+                <span class="hidden px-2 text-xs text-ipv-ink/50 sm:inline dark:text-ipv-ink-dark/50">Hacé clic en cualquier texto para cambiarlo</span>
+            </div>
+
+            {{-- El documento de la plantilla con todo el texto editable. Los marcadores [ASÍ] se seleccionan con un clic. --}}
+            <div class="sirex-glass-card mx-auto overflow-auto rounded-[14px]">
+                <div class="p-2" wire:ignore>
+                    <style>
+                        .doc-personalizado .marcador-dato { background: #fef3c7; color: #92400e; border-radius: 3px; padding: 0 2px; box-shadow: inset 0 -1.5px 0 #f59e0b; cursor: pointer; }
+                        .doc-personalizado [contenteditable]:focus { outline: none; }
+                        .doc-personalizado .documento-resolucion .sheet { width: 100%; max-width: 1200px; }
+                        @media (max-width: 640px) { .doc-personalizado .documento-resolucion { padding: 12px !important; } }
+                    </style>
+                    {!! $this->estilosPersonalizado() !!}
+                    <div class="doc-personalizado">
+                        <div x-ref="doc" contenteditable="true" spellcheck="true" lang="es"
+                            x-on:input="
+                                const m = window.getSelection().anchorNode?.parentElement?.closest('.marcador-dato');
+                                if (m && ! /^\s*\[.*\]\s*$/.test(m.textContent)) m.classList.remove('marcador-dato');
+                                cambios = true;
+                                contar();
+                            "
+                            x-on:click="if ($event.target.classList.contains('marcador-dato')) seleccionar($event.target)">{!! \Mews\Purifier\Facades\Purifier::clean($plantilla, 'resolucion') !!}</div>
+                    </div>
                 </div>
             </div>
-        @endif
+
+            @include('livewire.partials.adjuntos-resolucion')
         </div>
+
     @endif
     </div>
 </div>

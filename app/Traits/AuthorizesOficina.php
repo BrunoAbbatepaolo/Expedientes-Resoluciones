@@ -35,6 +35,9 @@ trait AuthorizesOficina
         $oficinaId = auth()->user()->oficinaAsignadaId()
             ?? auth()->user()->oficinaIdPara($permiso);
 
-        abort_unless($oficinaId && (int) $resolucion->oficina_id === (int) $oficinaId, 403);
+        // La oficina a la que se la pasaron la puede ver (PDF, adjuntos, historial), pero no editarla.
+        $recibida = $permiso === 'resolucion_ver' && $oficinaId && $resolucion->recibidaPor((int) $oficinaId);
+
+        abort_unless($oficinaId && ((int) $resolucion->oficina_id === (int) $oficinaId || $recibida), 403);
     }
 }

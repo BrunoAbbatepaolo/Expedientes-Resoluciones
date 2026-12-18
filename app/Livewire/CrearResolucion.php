@@ -7,15 +7,20 @@ use App\Models\ResolucionArchivo;
 use App\Services\ExpedientesIpv;
 use App\Services\Resoluciones\AnalizadorResolucion;
 use App\Services\Resoluciones\Articulos;
+use App\Services\Resoluciones\Documento;
 use App\Services\Resoluciones\LectorDocumento;
+use App\Services\Resoluciones\Numeracion;
+use App\Services\Resoluciones\Tipos;
+use App\Services\Resoluciones\Versiones;
 use App\Traits\AuthorizesOficina;
 use App\Traits\NotificaUi;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Mews\Purifier\Facades\Purifier;
@@ -30,7 +35,23 @@ class CrearResolucion extends Component
     #[Locked]
     public string $tipo;
 
-    public string $modo = ''; // 'completo' o 'personalizado'
+    /** Id de la resolución a copiar ("Usar como base" en la lista); se usa solo al abrir la pantalla. */
+    #[Url]
+    public ?int $base = null;
+
+    /** Id de la resolución a corregir ("Corregir documento", p. ej. tras un rechazo); se usa solo al abrir. */
+    #[Url]
+    public ?int $corregir = null;
+
+    /** La resolución que se está corrigiendo: al guardar se actualiza (con su versión anterior) en vez de crear otra. */
+    #[Locked]
+    public ?int $corrigiendoId = null;
+
+    public string $modo = ''; // 'plantilla' (datos editados en el documento) o 'personalizado' (editor libre)
+
+    /** Ya guardada en esta pantalla: evita guardarla dos veces con otro clic. */
+    #[Locked]
+    public ?int $resolucionGuardadaId = null;
 
     /** Posiciones (1..n) de los artículos de RESUELVE que se quitaron de la vista previa; ver Articulos. */
     #[Locked]
@@ -46,148 +67,125 @@ class CrearResolucion extends Component
     #[Locked]
     public ?array $sugerencia = null;
 
-    /** Tipos de resolución con formulario (los mismos nombres que prototipos.*). */
-    public const TIPOS = [
-        'Cancelaciones', 'Resciciones', 'Transferencias', 'Transferencia-Cancelacion',
-        'Rectificacion', 'AplicarPagos', 'ReconocimientoCuotaPagadaDosVeces', 'ReconocimientoCuotaPagadaNoCargada',
-    ];
-
-    // Usar array para mejor organización
-    public array $datos = [
-        'fecha_res' => '',
-        'num_exp' => '',
-        'num_res' => '',
-        'manzana' => '',
-        'lote' => '',
-        'nombre_barrio' => '',
-        'num_foja_solicitud' => '',
-        'num_foja_informe' => '',
-        'fecha_cancelacion' => '',
-        'num_foja_darrd' => '',
-        'num_foja_dictamen' => '',
-        'nombre_titular' => '',
-        'dni_titular' => '',
-        'nombre_cotitular' => '',
-        'dni_cotitular' => '',
-        'num_escritura' => '',
-        'fecha_escritura' => '',
-        'nombre_escribano' => '',
-        'num_foja_boleto' => '',
-        'num_dictamen' => '',
-        'num_foja_social' => '',
-        'num_res_adjudicacion' => '',
-        'nombre_titular_anterior' => '',
-        'dni_titular_anterior' => '',
-        'nombre_cotitular_anterior' => '',
-        'dni_cotitular_anterior' => '',
-        'fecha_boleto' => '',
-        'num_res_reglamentacion' => '',
-        'num_res_modificatoria' => '',
-        'unidad' => '',
-        'sector' => '',
-        'estado_civil_titular_nuevo' => '',
-        'estado_civil_cotitular_nuevo' => '',
-        // Campos específicos de AplicarPagos (nombre_barrio ya está arriba)
-        'año_cuotas' => '',
-        'fecha_primer_pago' => '',
-        'codigo_pago' => '',
-        'causante' => 'DEPARTAMENTO RECURSOS FINANCIEROS',
-        'fecha_documento' => '',
-        'jefe_computos' => '',
-        'monto' => '',
-        'cuotas_adeudadas' => '',
-        'firma_1_nombre' => '',
-        'firma_1_cargo' => '',
-        'firma_2_nombre' => '',
-        'firma_2_cargo' => '',
-        // Campos específicos de Rectificación
-        'texto_rectificacion' => '',
-        'texto_adjudicacion' => '',
-        'texto_donde_dice' => '',
-        'tabla_datos' => '',
-        'res_reglamentacion' => '185/2017',
-        'res_modificatoria' => '779/2017',
-        'fecha_res_adjudicacion' => '',
-        'orden' => '',
-        'num_foja_dni' => '',
-        'num_foja_resolucion' => '',
-        'num_foja_darrd_conf' => '',
-        'cantidad_viviendas' => '',
-        'cantidad_letras' => '',
-        // Campos específicos de Resición
-        'nombre_emprendimiento' => '',
-        'departamento' => '',
-        'monto_deuda' => '',
-        'fecha_deuda' => '',
-        'fecha_dictamen' => '',
-        // Campos específicos de Transferencia
-        'nombre_plan' => '',
-        'nombre_titular_nuevo' => '',
-        'dni_titular_nuevo' => '',
-        'fecha_nacimiento_titular' => '',
-        'nombre_cotitular_nuevo' => '',
-        'dni_cotitular_nuevo' => '',
-        'fecha_nacimiento_cotitular' => '',
-        'fecha_instrumento' => '',
-        'num_foja_plan' => '',
-        'num_foja_recursos' => '',
-        'num_foja_promocion' => '',
-        'num_foja_ratificacion' => '',
-        'num_foja_regularizacion' => '',
-        'num_cuotas' => '',
-        'monto_cuota' => '',
-        'tasa_interes' => '',
-        'fecha_tasa' => '',
-        'numero_tramite' => '',
-        // Campos específicos de ReconocimientoCuotaPagadaDosVeces
-        'quien_suscribe' => '',
-        'dni_suscribe' => '',
-        'cuota_sin_gastos' => '',
-        'nro_ultima_cuota' => '',
-        'vencimiento_ultima_cuota' => '',
-        'plazo_total_plan' => '',
-    ];
+    /** Datos de la resolución: lo que se tipea en el documento (ver Tipos::datosVacios()). */
+    public array $datos = [];
 
     // Plantilla para el modo personalizado
     public string $plantilla = '';
 
-    // Cache para la vista previa
-    private ?string $vistaPrevia = null;
-
     public function getDisplayNameProperty(): string
     {
-        return match ($this->tipo) {
-            'ReconocimientoCuotaPagadaDosVeces' => 'Reconocimiento de Cuota Pagada Dos Veces',
-            'ReconocimientoCuotaPagadaNoCargada' => 'Recon. de cta. pagadas y no cargadas',
-            default => $this->tipo,
-        };
+        return $this->tipo === 'Otros' ? 'Otra resolución' : Tipos::nombre($this->tipo);
     }
 
     public function mount($tipo)
     {
         $this->autorizarPermiso('resolucion_editar');
 
-        // Solo letras y guiones: evita que un tipo con '.' o '/' apunte a otra vista.
-        abort_unless(is_string($tipo) && preg_match('/^[\pL\-]+$/u', $tipo), 404);
+        // Solo letras, números y guiones: evita que un tipo con '.' o '/' apunte a otra vista.
+        abort_unless(is_string($tipo) && preg_match('/^[\pL\pN\-]+$/u', $tipo), 404);
+
+        // No heredar PDFs temporales de un borrador anterior en la misma sesión.
+        session()->forget('archivos_pdf_resolucion');
 
         $this->tipo = $tipo;
+        $this->datos = Tipos::datosVacios();
         // Establecer la fecha inicial en el formato correcto
         $this->datos['fecha_res'] = date('Y-m-d');
+
+        // Viene de "Usar como base" en la lista de resoluciones.
+        if ($this->base) {
+            $this->cargarBase($this->base);
+            $this->base = null;
+        }
+
+        if ($this->corregir) {
+            $this->cargarCorreccion($this->corregir);
+            $this->corregir = null;
+        }
 
         // Viene de "Autocompletar": precarga los datos del documento y abre el formulario.
         $sugerida = session('sugerencia_resolucion');
         if (is_array($sugerida) && ($sugerida['tipo'] ?? null) === $tipo) {
             session()->forget('sugerencia_resolucion');
             $cargados = $this->aplicarDatosDetectados($sugerida['datos'] ?? []);
-            $this->modo = 'completo';
+            $this->modo = 'plantilla';
             $this->toast('info', "Completé {$cargados} campos con los datos del documento. Revisalos antes de guardar y volvé a adjuntar el archivo si lo necesitás.", 8000);
         }
     }
 
-    public function usarCompleto()
+    /** "Usar como base": copia los datos de otra resolución del mismo tipo; queda sin número y con la fecha de hoy. */
+    private function cargarBase(int $id): void
     {
-        $this->modo = 'completo';
-        $this->resetearVistaPrevia();
+        $base = Resolucion::find($id);
+        if (! $base || $base->tipo !== $this->tipo || ! $base->esPlantillaCompleta()) {
+            return;
+        }
+        $this->autorizarResolucion($base, 'resolucion_editar');
+
+        /** @var array{campos: array<string, mixed>, articulos_quitados?: list<int>} $guardados */
+        $guardados = $base->datos;
+        foreach ($guardados['campos'] as $campo => $valor) {
+            if (array_key_exists($campo, $this->datos)) {
+                $this->datos[$campo] = $valor;
+            }
+        }
+        $this->datos['num_res'] = '';
+        $this->datos['fecha_res'] = date('Y-m-d');
+        $this->articulosQuitados = array_map('intval', $guardados['articulos_quitados'] ?? []);
+        $this->modo = 'plantilla';
+        $this->toast('info', 'Copié los datos de la resolución '.($base->numero_resolucion ?: 'sin número').'. Revisalos y cambiá lo que corresponda.', 8000);
+    }
+
+    /**
+     * "Corregir documento": abre la resolución guardada para editarla, con su número y su fecha. Solo la oficina
+     * que la creó y mientras ninguna otra oficina la tenga (Versiones::modificar lo vuelve a comprobar al guardar).
+     */
+    private function cargarCorreccion(int $id): void
+    {
+        $resolucion = Resolucion::findOrFail($id);
+        $this->autorizarResolucion($resolucion, 'resolucion_editar');
+        abort_unless($resolucion->tipo === $this->tipo && Versiones::documentoCorregible($resolucion), 404);
+
+        if ($resolucion->paseActivo()) {
+            $this->toast('error', 'Está enviada a otra oficina: no se puede corregir hasta que la rechacen o se cancele el pase.', 6000);
+
+            return;
+        }
+
+        $this->corrigiendoId = $resolucion->id;
+
+        /** @var array{campos?: array<string, mixed>, articulos_quitados?: list<int>} $guardados */
+        $guardados = $resolucion->datos;
+        if ($resolucion->esPlantillaCompleta()) {
+            foreach ($guardados['campos'] as $campo => $valor) {
+                if (array_key_exists($campo, $this->datos)) {
+                    $this->datos[$campo] = $valor;
+                }
+            }
+            $this->articulosQuitados = array_map('intval', $guardados['articulos_quitados'] ?? []);
+            $this->modo = 'plantilla';
+        } else {
+            $this->plantilla = Documento::rutasRelativas((string) $resolucion->plantilla);
+            $this->modo = 'personalizado';
+        }
+
+        $this->datos['num_exp'] = (string) $resolucion->numero_exp;
+        $this->datos['num_res'] = (string) $resolucion->numero_resolucion;
+        $this->datos['fecha_res'] = (string) $resolucion->fecha;
+    }
+
+    public function usarPlantilla(): void
+    {
+        // Sin resetear: si se llegó desde "Autocompletar", los datos del documento ya están cargados.
+        $this->modo = 'plantilla';
+    }
+
+    /** Para x-resolucion.derivado: el número en letras tal como saldrá al guardar. Sin re-render. */
+    #[Renderless]
+    public function enLetras(mixed $valor): string
+    {
+        return num2letras(trim((string) $valor));
     }
 
     public function usarPersonalizado()
@@ -196,36 +194,18 @@ class CrearResolucion extends Component
         $this->cargarPlantillaEditable();
     }
 
-    public function verPlantillaCompleta()
-    {
-        $this->modo = 'plantilla';
-        $this->resetFormulario();
-        $this->cargarPlantillaHtml();
-    }
-
-    public function cargarPlantillaHtml(): void
-    {
-        $this->plantilla = $this->plantillaCompletaHtml();
-    }
-
     /**
-     * HTML del prototipo con datos de ejemplo. La vista lo imprime sin escapar, por
-     * eso se genera en el servidor en vez de leer $plantilla (que el cliente puede
-     * modificar vía wire:model).
+     * Documento del modo 'plantilla' con los datos como inputs (ligados a $wire.datos). La vista lo imprime
+     * sin escapar: se arma en el servidor y los datos van escapados por Blade dentro de los componentes.
      */
-    public function plantillaCompletaHtml(): string
+    public function documentoEditable(): string
     {
         try {
-            $datosConFunciones = array_merge($this->getDatosEjemplo(), [
-                'formatearFecha' => 'formatearFecha',
-                'formatearFechaLarga' => 'formatearFechaLarga',
-                'formatearMoneda' => 'formatearMoneda',
-                'num2letras' => 'num2letras',
-            ]);
+            return Documento::html($this->tipo, $this->datos, $this->articulosQuitados, true);
+        } catch (\Throwable $e) {
+            report($e);
 
-            return View::make("prototipos.{$this->tipo}", $datosConFunciones)->render();
-        } catch (\Exception $e) {
-            return e($this->mensajePlantillaNoDisponible());
+            return "<div class='text-red-500'>No se pudo mostrar la plantilla.</div>";
         }
     }
 
@@ -234,115 +214,67 @@ class CrearResolucion extends Component
         return "Todavía no hay una plantilla completa para \"{$this->tipo}\". Podés escribir el contenido en el modo \"Personalizado\".";
     }
 
-    private function getDatosEjemplo(): array
+    /**
+     * "Guardar resolución" del modo 'plantilla'. El documento se arma en el servidor desde $datos (lo que se tipeó
+     * en los campos del documento), no desde el DOM. Devuelve la URL para imprimirla, o null si no se guardó:
+     * en ese caso la pantalla queda como estaba (los datos no se pierden).
+     */
+    public function guardarPlantilla(): ?string
     {
-        return [
-            'fecha_res' => '[FECHA_RESOLUCIÓN]',
-            'num_exp' => '[NÚMERO_EXPEDIENTE]',
-            'num_res' => '[NÚMERO_RESOLUCIÓN]',
-            'numero_tramite' => '[NÚMERO_TRÁMITE]',
-            'manzana' => '[MANZANA]',
-            'lote' => '[LOTE]',
-            'nombre_barrio' => '[NOMBRE_BARRIO]',
-            'num_foja_solicitud' => '[FOJA_SOLICITUD]',
-            'num_foja_informe' => '[FOJA_INFORME]',
-            'fecha_cancelacion' => '[FECHA_CANCELACIÓN]',
-            'num_foja_darrd' => '[FOJA_DARRD]',
-            'num_foja_dictamen' => '[FOJA_DICTAMEN]',
-            'nombre_titular' => '[NOMBRE_TITULAR]',
-            'dni_titular' => '[DNI_TITULAR]',
-            'nombre_cotitular' => '[NOMBRE_COTITULAR]',
-            'dni_cotitular' => '[DNI_COTITULAR]',
-            'num_escritura' => '[NÚMERO_ESCRITURA]',
-            'fecha_escritura' => '[FECHA_ESCRITURA]',
-            'nombre_escribano' => '[NOMBRE_ESCRIBANO]',
-            // Campos específicos de Resciciones
-            'nombre_emprendimiento' => '[NOMBRE DEL EMPRENDIMIENTO]',
-            'departamento' => '[DEPARTAMENTO]',
-            'monto_deuda' => '[MONTO DE DEUDA]',
-            'fecha_deuda' => '[FECHA DEUDA]',
-            'fecha_dictamen' => '[FECHA DICTAMEN]',
-            'num_dictamen' => '[NÚMERO DICTAMEN]',
-            'num_res_adjudicacion' => '[NÚMERO RESOLUCIÓN ADJUDICACIÓN]',
-            // Campos específicos de Transferencia y Transferencia-Cancelacion
-            'nombre_plan' => '[NOMBRE DEL PLAN]',
-            'nombre_titular_anterior' => '[NOMBRE TITULAR ANTERIOR]',
-            'dni_titular_anterior' => '[DNI TITULAR ANTERIOR]',
-            'nombre_cotitular_anterior' => '[NOMBRE COTITULAR ANTERIOR]',
-            'dni_cotitular_anterior' => '[DNI COTITULAR ANTERIOR]',
-            'num_foja_boleto' => '[FOJA BOLETO]',
-            'nombre_titular_nuevo' => '[NOMBRE NUEVO TITULAR]',
-            'dni_titular_nuevo' => '[DNI NUEVO TITULAR]',
-            'fecha_nacimiento_titular' => '[FECHA NACIMIENTO TITULAR]',
-            'nombre_cotitular_nuevo' => '[NOMBRE NUEVO COTITULAR]',
-            'dni_cotitular_nuevo' => '[DNI NUEVO COTITULAR]',
-            'fecha_nacimiento_cotitular' => '[FECHA NACIMIENTO COTITULAR]',
-            'fecha_instrumento' => '[FECHA INSTRUMENTO]',
-            'num_foja_plan' => '[FOJA PLAN]',
-            'num_foja_recursos' => '[FOJA RECURSOS]',
-            'num_foja_promocion' => '[FOJA PROMOCIÓN]',
-            'num_foja_ratificacion' => '[FOJA RATIFICACIÓN]',
-            'num_foja_regularizacion' => '[FOJA REGULARIZACIÓN]',
-            'num_cuotas' => '[NÚMERO DE CUOTAS]',
-            'monto_cuota' => '[MONTO CUOTA]',
-            'tasa_interes' => '[TASA DE INTERÉS]',
-            'fecha_tasa' => '[FECHA TASA]',
-            'num_res_reglamentacion' => '[NÚMERO RESOLUCIÓN REGLAMENTACIÓN]',
-            'num_res_modificatoria' => '[NÚMERO RESOLUCIÓN MODIFICATORIA]',
-            'unidad' => '[UNIDAD]',
-            'sector' => '[SECTOR]',
-            'estado_civil_titular_nuevo' => '[ESTADO CIVIL]',
-            'estado_civil_cotitular_nuevo' => '[ESTADO CIVIL]',
-            // Campos específicos de Rectificación
-            'texto_rectificacion' => '',
-            'texto_adjudicacion' => '',
-            'texto_donde_dice' => '',
-            'tabla_datos' => '',
-            'res_reglamentacion' => '185/2017',
-            'res_modificatoria' => '779/2017',
-            'fecha_res_adjudicacion' => '[FECHA RESOLUCIÓN ADJUDICACIÓN]',
-            'orden' => '[ORDEN]',
-            'num_foja_dni' => '[FOJA DNI]',
-            'num_foja_resolucion' => '[FOJA RESOLUCIÓN]',
-            'num_foja_darrd_conf' => '[FOJA DARRD CONF]',
-            'cantidad_viviendas' => '[CANTIDAD]',
-            'cantidad_letras' => '[CANTIDAD EN LETRAS]',
-            // Campos específicos de ReconocimientoCuotaPagadaDosVeces
-            'quien_suscribe' => '[EL/QUE SUSCRIBE]',
-            'dni_suscribe' => '[DNI]',
-            'cuota_sin_gastos' => '[CUOTA S/GASTOS]',
-            'nro_ultima_cuota' => '[NRO ÚLTIMA CUOTA]',
-            'vencimiento_ultima_cuota' => now()->addMonth()->format('Y-m-d'),
-            'plazo_total_plan' => '[PLAZO TOTAL PLAN]',
-            // Campos específicos de AplicarPagos
-            'año_cuotas' => '[AÑO]',
-            'fecha_primer_pago' => '[FECHA PRIMER PAGO]',
-            'codigo_pago' => '[CÓDIGO PAGO]',
-            'causante' => 'DEPARTAMENTO RECURSOS FINANCIEROS',
-            'fecha_documento' => '[FECHA DOCUMENTO]',
-            'jefe_computos' => '[JEFE CÓMPUTOS]',
-            'monto' => '[MONTO]',
-            'cuotas_adeudadas' => '[CUOTAS ADEUDADAS]',
-            'firma_1_nombre' => '[FIRMA 1]',
-            'firma_1_cargo' => '[CARGO 1]',
-            'firma_2_nombre' => '[FIRMA 2]',
-            'firma_2_cargo' => '[CARGO 2]',
-        ];
+        if ($this->resolucionGuardadaId) {
+            return route('resoluciones.imprimir', $this->resolucionGuardadaId);
+        }
+
+        if (! Documento::existe($this->tipo)) {
+            $this->toast('error', $this->mensajePlantillaNoDisponible(), 6000);
+
+            return null;
+        }
+
+        $this->validarConAviso($this->rules(), $this->messages());
+
+        try {
+            $resolucion = $this->persistirResolucion(
+                numeroExp: trim($this->datos['num_exp']),
+                numeroResolucion: $this->datos['num_res'] ?? null,
+                fecha: $this->datos['fecha_res'],
+                codBarrio: $this->datos['manzana'] ?? null,
+                codCasa: $this->datos['lote'] ?? null,
+                barrio: $this->barrioDeDatos(),
+                plantilla: Documento::html($this->tipo, $this->datos, $this->articulosQuitados),
+                tipo: $this->tipo,
+                datos: ['campos' => $this->datos, 'articulos_quitados' => $this->articulosQuitados],
+            );
+        } catch (\Exception $e) {
+            $this->flashErrorGuardado($e);
+
+            return null;
+        }
+
+        $resolucion->regenerarDocumento();
+        $this->resolucionGuardadaId = $resolucion->id;
+        // La lista lo muestra con el enlace para imprimir (por si el navegador bloqueó la pestaña nueva).
+        session()->put('resolucion_guardada', ['id' => $resolucion->id, 'numero_exp' => $resolucion->numero_exp]);
+        $this->toast('success', $this->corrigiendoId ? 'Resolución corregida (quedó la versión anterior). Abriendo el PDF…' : 'Resolución guardada. Abriendo el PDF…', 4000);
+
+        return route('resoluciones.imprimir', $resolucion);
     }
 
-    // Botón "Guardar resolución" del modo 'plantilla': mismo guardado que el personalizado.
-    public function guardarPlantilla()
-    {
-        $this->guardarPersonalizado();
-    }
-
+    /**
+     * @param  array<string, mixed>|null  $datos  ['campos' => ..., 'articulos_quitados' => ...] o ['personalizado' => true]
+     * @param  'default'|'resolucion'  $purificador  config de Purifier ('resolucion' conserva las clases del prototipo)
+     */
     private function persistirResolucion(
         string $numeroExp,
         ?string $numeroResolucion,
         string $fecha,
         ?string $codBarrio,
         ?string $codCasa,
-        string $plantilla
+        ?string $barrio,
+        string $plantilla,
+        ?string $tipo = null,
+        ?array $datos = null,
+        string $purificador = 'default',
     ): Resolucion {
         // Sin oficina la resolución quedaría visible y editable para todas las
         // oficinas (ver AuthorizesOficina::autorizarResolucion()).
@@ -352,46 +284,43 @@ class CrearResolucion extends Component
         }
 
         $rutasGuardadas = [];
+        $atributos = [
+            'numero_exp' => $numeroExp,
+            'numero_resolucion' => $numeroResolucion !== null && trim($numeroResolucion) !== '' ? trim($numeroResolucion) : null,
+            'fecha' => $fecha,
+            // Vivienda (manzana, lote y barrio) como texto: hay manzanas y lotes con letra ("B", "6A").
+            // Los tipos que no la usan llegan como '' y se guardan null.
+            'cod_barrio' => self::textoONull($codBarrio),
+            'cod_casa' => self::textoONull($codCasa),
+            'barrio' => self::textoONull($barrio),
+            // Sanitizado antes de guardar: en modo personalizado 'plantilla' es HTML editado a mano
+            // en el navegador y podría contener HTML/JS malicioso si se muestra a otros usuarios.
+            'plantilla' => Purifier::clean($plantilla, $purificador),
+            'tipo' => $tipo,
+            'datos' => $datos,
+        ];
 
         try {
-            $resolucion = DB::transaction(function () use ($oficinaId, $numeroExp, $numeroResolucion, $fecha, $codBarrio, $codCasa, $plantilla, &$rutasGuardadas) {
-                $resolucion = Resolucion::create([
-                    'oficina_id' => $oficinaId,
-                    'numero_exp' => $numeroExp,
-                    'numero_resolucion' => $numeroResolucion,
-                    'fecha' => $fecha,
-                    // cod_barrio/cod_casa son integer: los tipos que no usan manzana/lote
-                    // llegan como '' (string vacío) y no como null, lo que rompe el insert
-                    // en modo estricto de MySQL.
-                    'cod_barrio' => $codBarrio !== '' ? $codBarrio : null,
-                    'cod_casa' => $codCasa !== '' ? $codCasa : null,
-                    // Sanitizado antes de guardar: 'plantilla' llega del editor Quill en modo
-                    // personalizado (HTML libre del usuario) y podría contener HTML/JS
-                    // malicioso si se muestra sin escapar a otros usuarios/oficinas.
-                    'plantilla' => Purifier::clean($plantilla),
-                ]);
+            if ($this->corrigiendoId) {
+                // Corrección: se actualiza la misma (conserva oficina, pases y adjuntos) y queda la versión anterior.
+                $resolucion = Resolucion::findOrFail($this->corrigiendoId);
+                $this->autorizarResolucion($resolucion, 'resolucion_editar');
+                Numeracion::reservar($atributos['numero_resolucion'], $resolucion->id, $resolucion->numero_resolucion,
+                    fn () => Versiones::modificar($resolucion, auth()->user(), function (Resolucion $resolucion) use ($atributos, &$rutasGuardadas) {
+                        // Corregida: si esperaba el número en el texto, ya lo tiene.
+                        $resolucion->forceFill(['numero_falta_en_texto_at' => null]);
+                        $resolucion->update($atributos);
+                        $this->guardarAdjuntos($resolucion, $rutasGuardadas);
+                    }));
+            } else {
+                $resolucion = Numeracion::reservar($atributos['numero_resolucion'], null, null,
+                    fn () => DB::transaction(function () use ($oficinaId, $atributos, &$rutasGuardadas) {
+                        $resolucion = Resolucion::create(['oficina_id' => $oficinaId] + $atributos);
+                        $this->guardarAdjuntos($resolucion, $rutasGuardadas);
 
-                foreach ($this->archivosPDF as $archivo) {
-                    // Nombre generado a partir de la extensión, no del nombre original del
-                    // cliente (ver updatedTempArchivos(): mismo riesgo de path traversal).
-                    // Disco privado ('local'): los PDFs tienen DNI y datos personales; se
-                    // sirven solo por la ruta autorizada 'resoluciones.archivo'.
-                    $nombreArchivo = uniqid('resolucion_').'.'.$archivo->getClientOriginalExtension();
-                    $ruta = $archivo->storeAs('resoluciones', $nombreArchivo, 'local');
-                    $rutasGuardadas[] = $ruta;
-
-                    ResolucionArchivo::create([
-                        'resolucion_id' => $resolucion->id,
-                        'nombre_original' => $archivo->getClientOriginalName(),
-                        'nombre_archivo' => $nombreArchivo,
-                        'ruta' => $ruta,
-                        'tipo' => $archivo->getMimeType(),
-                        'tamano' => $archivo->getSize(),
-                    ]);
-                }
-
-                return $resolucion;
-            });
+                        return $resolucion;
+                    }));
+            }
         } catch (\Throwable $e) {
             // La transacción deshace la base, pero no los archivos ya copiados.
             Storage::disk('local')->delete($rutasGuardadas);
@@ -402,6 +331,29 @@ class CrearResolucion extends Component
         $this->limpiarArchivosTemporales();
 
         return $resolucion;
+    }
+
+    /** @param  array<int, mixed>  $rutasGuardadas  se van anotando para borrarlas si falla el guardado */
+    private function guardarAdjuntos(Resolucion $resolucion, array &$rutasGuardadas): void
+    {
+        foreach ($this->archivosPDF as $archivo) {
+            // Nombre generado a partir de la extensión, no del nombre original del
+            // cliente (ver updatedTempArchivos(): mismo riesgo de path traversal).
+            // Disco privado ('local'): los PDFs tienen DNI y datos personales; se
+            // sirven solo por la ruta autorizada 'resoluciones.archivo'.
+            $nombreArchivo = uniqid('resolucion_').'.'.$archivo->getClientOriginalExtension();
+            $ruta = $archivo->storeAs('resoluciones', $nombreArchivo, 'local');
+            $rutasGuardadas[] = $ruta;
+
+            ResolucionArchivo::create([
+                'resolucion_id' => $resolucion->id,
+                'nombre_original' => $archivo->getClientOriginalName(),
+                'nombre_archivo' => $nombreArchivo,
+                'ruta' => $ruta,
+                'tipo' => $archivo->getMimeType(),
+                'tamano' => $archivo->getSize(),
+            ]);
+        }
     }
 
     private function limpiarArchivosTemporales(): void
@@ -518,14 +470,14 @@ class CrearResolucion extends Component
         if ($resultado['tipo'] !== $this->tipo) {
             // Los datos viajan por sesión al formulario correcto (no por el cliente).
             session()->put('sugerencia_resolucion', $resultado);
-            $this->sugerencia = ['tipo' => $resultado['tipo'], 'nombre' => self::nombreDeTipo($resultado['tipo'])];
-            $this->toast('info', 'Este documento parece ser de otro tipo: '.self::nombreDeTipo($resultado['tipo']).'.', 6000);
+            $this->sugerencia = ['tipo' => $resultado['tipo'], 'nombre' => Tipos::nombre($resultado['tipo'])];
+            $this->toast('info', 'Este documento parece ser de otro tipo: '.Tipos::nombre($resultado['tipo']).'.', 6000);
 
             return;
         }
 
         $cargados = $this->aplicarDatosDetectados($resultado['datos']);
-        $this->modo = 'completo';
+        $this->modo = 'plantilla';
         if (strtolower($archivo->getClientOriginalExtension()) === 'pdf') {
             $this->adjuntar($archivo);
         }
@@ -536,7 +488,7 @@ class CrearResolucion extends Component
     public function aplicarSugerencia() // redirección: devuelve el redirect de Livewire
     {
         $tipo = session('sugerencia_resolucion.tipo');
-        abort_unless(is_string($tipo) && in_array($tipo, self::TIPOS, true), 404);
+        abort_unless(is_string($tipo) && in_array($tipo, Tipos::TODOS, true), 404);
 
         return $this->redirectRoute('resoluciones.crear', ['tipo' => $tipo], navigate: true);
     }
@@ -551,66 +503,20 @@ class CrearResolucion extends Component
                 $cargados++;
             }
         }
-        $this->resetearVistaPrevia();
 
         return $cargados;
     }
 
-    public static function nombreDeTipo(string $tipo): string
+    /** Devuelve la URL para imprimir la resolución guardada, o null si no se guardó. */
+    public function guardarPersonalizado(): ?string
     {
-        return match ($tipo) {
-            'Cancelaciones' => 'Cancelaciones',
-            'Resciciones' => 'Rescisiones',
-            'Transferencias' => 'Transferencias',
-            'Transferencia-Cancelacion' => 'Transferencia y Cancelación',
-            'Rectificacion' => 'Rectificación',
-            'AplicarPagos' => 'Aplicar pagos',
-            'ReconocimientoCuotaPagadaDosVeces' => 'Reconocimiento de cuota pagada dos veces',
-            'ReconocimientoCuotaPagadaNoCargada' => 'Reconocimiento de cuota pagada y no cargada',
-            default => $tipo,
-        };
-    }
-
-    public function guardar()
-    {
-        if (! View::exists("prototipos.{$this->tipo}")) {
-            $this->toast('error', $this->mensajePlantillaNoDisponible(), 6000);
-
-            return;
+        if ($this->resolucionGuardadaId) {
+            return route('resoluciones.imprimir', $this->resolucionGuardadaId);
         }
 
-        $this->validarConAviso($this->rules(), $this->messages());
-
-        try {
-            $html = Articulos::procesar(View::make("prototipos.{$this->tipo}", array_merge($this->datos, [
-                'formatearFecha' => 'formatearFecha',
-                'formatearFechaLarga' => 'formatearFechaLarga',
-                'formatearMoneda' => 'formatearMoneda',
-                'num2letras' => 'num2letras',
-            ]))->render(), $this->articulosQuitados, false);
-
-            $cantidadArchivos = count($this->archivosPDF);
-
-            $this->persistirResolucion(
-                numeroExp: $this->datos['num_exp'],
-                numeroResolucion: $this->datos['num_res'] ?? null,
-                fecha: $this->datos['fecha_res'],
-                codBarrio: $this->datos['manzana'] ?? null,
-                codCasa: $this->datos['lote'] ?? null,
-                plantilla: $html,
-            );
-
-            $this->toast('success', 'Resolución guardada exitosamente'.($cantidadArchivos ? " con {$cantidadArchivos} archivo(s)" : ''), 4000);
-            $this->resetFormulario();
-        } catch (\Exception $e) {
-            $this->flashErrorGuardado($e);
-        }
-    }
-
-    public function guardarPersonalizado()
-    {
         $this->validarConAviso([
             'datos.num_exp' => ['required', 'string', 'max:50', $this->reglaExpedienteExiste()],
+            'datos.num_res' => ['nullable', 'string', 'max:50', $this->reglaNumero(($this->datos['fecha_res'] ?? '') ?: now()->toDateString())],
             'plantilla' => [
                 'required',
                 function (string $atributo, mixed $valor, \Closure $fallar) {
@@ -622,7 +528,7 @@ class CrearResolucion extends Component
                     }
 
                     // Marcadores de la plantilla ([NÚMERO_EXPEDIENTE], [FECHA_RESOLUCIÓN]...) sin reemplazar.
-                    if (preg_match_all('/\[[A-ZÁÉÍÓÚÜÑ0-9]+(?:_[A-ZÁÉÍÓÚÜÑ0-9]+)*\]/u', $texto, $m)) {
+                    if (preg_match_all('/\[[A-ZÁÉÍÓÚÜÑ0-9][A-ZÁÉÍÓÚÜÑ0-9 _\/\.]*\]/u', $texto, $m)) {
                         $lista = implode(', ', array_slice(array_unique($m[0]), 0, 5));
                         $fallar("Todavía hay datos sin completar: {$lista}. Reemplazalos por los datos reales antes de guardar.");
                     }
@@ -630,25 +536,36 @@ class CrearResolucion extends Component
             ],
         ]);
 
-        try {
-            $cantidadArchivos = count($this->archivosPDF);
+        // Si viene del documento de la plantilla se guarda con el tipo, para imprimirlo con su diseño.
+        $conDiseno = Documento::existe($this->tipo) && str_contains($this->plantilla, 'documento-resolucion');
 
-            $this->persistirResolucion(
+        try {
+            $resolucion = $this->persistirResolucion(
                 numeroExp: trim($this->datos['num_exp']),
                 numeroResolucion: $this->datos['num_res'] ?? null,
-                fecha: $this->datos['fecha_res'] ?? now()->toDateString(),
+                fecha: ($this->datos['fecha_res'] ?? '') ?: now()->toDateString(),
                 codBarrio: $this->datos['manzana'] ?? null,
                 codCasa: $this->datos['lote'] ?? null,
-                plantilla: $this->plantilla,
+                barrio: $this->barrioDeDatos(),
+                plantilla: $conDiseno ? Documento::rutasRelativas($this->plantilla) : $this->plantilla,
+                tipo: $conDiseno ? $this->tipo : null,
+                datos: $conDiseno ? ['personalizado' => true] : null,
+                purificador: $conDiseno ? 'resolucion' : 'default',
             );
-
-            $this->toast('success', 'Resolución guardada exitosamente'.($cantidadArchivos ? " con {$cantidadArchivos} archivo(s)" : ''), 4000);
-            // Vuelve al selector: evita guardar la misma resolución dos veces con otro clic.
-            $this->plantilla = '';
-            $this->modo = '';
         } catch (\Exception $e) {
             $this->flashErrorGuardado($e);
+
+            return null;
         }
+
+        $this->resolucionGuardadaId = $resolucion->id;
+        session()->put('resolucion_guardada', ['id' => $resolucion->id, 'numero_exp' => $resolucion->numero_exp]);
+        $this->toast('success', $this->corrigiendoId ? 'Resolución corregida (quedó la versión anterior). Abriendo el PDF…' : 'Resolución guardada. Abriendo el PDF…', 4000);
+        // Vuelve al selector: evita guardar la misma resolución dos veces con otro clic.
+        $this->plantilla = '';
+        $this->modo = '';
+
+        return route('resoluciones.imprimir', $resolucion);
     }
 
     /**
@@ -663,30 +580,21 @@ class CrearResolucion extends Component
             $cantidad = count($e->errors());
             $primero = collect($e->errors())->flatten()->first() ?: 'Revisá los datos.';
             $this->toast('error', $primero.($cantidad > 1 ? ' (y '.($cantidad - 1).' más)' : ''), 6000);
+            // El editor de la plantilla marca en rojo esos campos dentro del documento.
+            $this->dispatch('campos-con-error', campos: collect(array_keys($e->errors()))
+                ->filter(fn ($k) => str_starts_with($k, 'datos.'))
+                ->map(fn ($k) => explode('.', substr($k, strlen('datos.')))[0])
+                ->unique()->values()->all());
 
             throw $e;
         }
     }
 
-    public function updated($propertyName)
-    {
-        // Resetear cache cuando cambien los datos
-        if (str_starts_with($propertyName, 'datos.')) {
-            $this->resetearVistaPrevia();
-        }
-    }
-
-    /** Saca un artículo de la vista previa (y de lo que se guarda); los siguientes se renumeran solos. */
+    /** Saca un artículo del documento (y de lo que se guarda); los siguientes se renumeran solos. */
     public function quitarArticulo(int $posicion): void
     {
         try {
-            $total = Articulos::contar(View::make("prototipos.{$this->tipo}", array_merge($this->datos, [
-                'formatearFecha' => 'formatearFecha',
-                'formatearFechaLarga' => 'formatearFechaLarga',
-                'formatearMoneda' => 'formatearMoneda',
-                'num2letras' => 'num2letras',
-                'numero_tramite' => '',
-            ]))->render());
+            $total = Articulos::contar(Documento::html($this->tipo, $this->datos));
         } catch (\Throwable $e) {
             report($e);
 
@@ -704,199 +612,53 @@ class CrearResolucion extends Component
         }
 
         $this->articulosQuitados[] = $posicion;
-        $this->resetearVistaPrevia();
     }
 
     public function restaurarArticulos(): void
     {
         $this->articulosQuitados = [];
-        $this->resetearVistaPrevia();
     }
 
-    public function getVistaPrevia(): string
-    {
-        if ($this->vistaPrevia === null) {
-            $this->vistaPrevia = $this->generarVistaPrevia();
-        }
-
-        return $this->vistaPrevia;
-    }
-
-    private function generarVistaPrevia(): string
-    {
-        try {
-            $datos = array_merge($this->datos, [
-                'formatearFecha' => 'formatearFecha',
-                'formatearFechaLarga' => 'formatearFechaLarga',
-                'formatearMoneda' => 'formatearMoneda',
-                'num2letras' => 'num2letras',
-                'numero_tramite' => $this->generarNumeroTramite(),
-            ]);
-
-            return Articulos::procesar(View::make("prototipos.{$this->tipo}", $datos)->render(), $this->articulosQuitados, true);
-        } catch (\Exception $e) {
-            report($e);
-
-            return "<div class='text-red-500'>No se pudo generar la vista previa.</div>";
-        }
-    }
-
-    private function resetearVistaPrevia(): void
-    {
-        $this->vistaPrevia = null;
-    }
-
-    private function resetFormulario(): void
-    {
-        $this->datos = array_fill_keys(array_keys($this->datos), '');
-        // Restaurar el valor por defecto de la fecha, manteniéndolo en Y-m-d
-        $this->datos['fecha_res'] = date('Y-m-d');
-        $this->articulosQuitados = [];
-        $this->resetearVistaPrevia();
-    }
-
+    /**
+     * Personalizado: el mismo documento de la plantilla (con su diseño) y todo el texto editable. Arranca con los
+     * datos ya cargados y, donde falta uno, con su marcador ([NÚMERO DE DICTAMEN]...) resaltado.
+     */
     protected function cargarPlantillaEditable(): void
     {
         try {
-            $datosConFunciones = array_merge($this->getDatosEjemplo(), [
-                'formatearFecha' => 'formatearFecha',
-                'formatearFechaLarga' => 'formatearFechaLarga',
-                'formatearMoneda' => 'formatearMoneda',
-                'num2letras' => 'num2letras',
-            ]);
-
-            // Renderizar el prototipo con datos placeholder
-            $contenidoHTML = View::make("prototipos.{$this->tipo}", $datosConFunciones)->render();
-
-            // Convertir a texto plano manteniendo estructura
-            $this->plantilla = $this->convertirHTMLaTexto($contenidoHTML);
-
-        } catch (\Exception $e) {
+            $this->plantilla = Documento::rutasRelativas(Documento::separarEstilos(
+                Documento::html($this->tipo, $this->datos, $this->articulosQuitados, marcadores: true)
+            )['cuerpo']);
+        } catch (\Throwable $e) {
+            report($e);
             // Sin plantilla base: se deja vacío para que la persona escriba desde cero
             // en vez de precargar un mensaje de error que podría guardarse por accidente.
             $this->plantilla = '';
         }
     }
 
-    private function convertirHTMLaTexto(string $html): string
+    /** Los <style> del prototipo, para mostrar el documento del modo Personalizado con su diseño. */
+    public function estilosPersonalizado(): string
     {
-        // Usar DOMDocument para un procesamiento más robusto
-        $dom = new \DOMDocument;
-        @$dom->loadHTML($html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        return Documento::existe($this->tipo) ? Documento::estilos($this->tipo) : '';
+    }
 
-        // Remover scripts y styles
-        $xpath = new \DOMXPath($dom);
-        foreach ($xpath->query('//script | //style') as $node) {
-            $node->parentNode->removeChild($node);
+    /**
+     * Datos obligatorios de la plantilla de este tipo, para el aviso "Faltan N datos" del editor.
+     *
+     * @return list<string>
+     */
+    public function obligatorios(): array
+    {
+        $campos = [];
+        foreach ($this->rules() as $clave => $regla) {
+            $lista = is_array($regla) ? $regla : explode('|', $regla);
+            if (in_array('required', $lista, true) && ! str_contains($clave, '*')) {
+                $campos[] = substr($clave, strlen('datos.'));
+            }
         }
 
-        // Convertir a texto manteniendo estructura
-        $texto = $dom->textContent;
-
-        // Limpiar espacios extra
-        $texto = preg_replace('/\s+/', ' ', $texto);
-
-        // Agregar saltos de línea para mejor legibilidad
-        $texto = str_replace(['. ', ':', 'Resolución Nº'], [".\n\n", ":\n", "\nResolución Nº"], $texto);
-
-        return trim($texto);
-    }
-
-    public function generarNumeroTramite(): string
-    {
-        $año = date('Y');
-        do {
-            $numero = str_pad((string) rand(1, 9999), 4, '0', STR_PAD_LEFT);
-            $numeroTramite = "{$numero}/440-{$año}";
-        } while (\App\Models\Resolucion::where('numero_exp', $numeroTramite)->exists());
-
-        return $numeroTramite;
-    }
-
-    protected function rules(): array
-    {
-        return [
-            'datos.fecha_res' => 'required|date',
-            'datos.num_exp' => ['required', 'string', 'max:50', $this->reglaExpedienteExiste()],
-            'datos.num_res' => 'required|string|max:50',
-            // Se guardan en cod_barrio/cod_casa, columnas integer.
-            'datos.manzana' => 'nullable|integer|min:0',
-            'datos.lote' => 'nullable|integer|min:0',
-            'datos.nombre_barrio' => 'nullable|string|max:255',
-            'datos.num_foja_solicitud' => 'nullable|string|max:50',
-            'datos.num_foja_informe' => 'nullable|string|max:50',
-            'datos.fecha_cancelacion' => 'nullable|date',
-            'datos.num_foja_dictamen' => 'nullable|string|max:50',
-            // El titular que se exige depende del formulario: Transferencias usa el titular
-            // nuevo y Rectificación no tiene titular (antes no se podían guardar nunca).
-            'datos.nombre_titular' => [$this->tipoConTitular() ? 'required' : 'nullable', 'string', 'max:255'],
-            'datos.dni_titular' => [$this->tipoConTitular() ? 'required' : 'nullable', 'string', 'max:20'],
-            'datos.nombre_cotitular' => 'nullable|string|max:255',
-            'datos.dni_cotitular' => 'nullable|string|max:20',
-            'datos.num_escritura' => 'nullable|string|max:50',
-            'datos.fecha_escritura' => 'nullable|date',
-            'datos.nombre_escribano' => 'nullable|string|max:255',
-            // Campos específicos de Resciciones
-            'datos.nombre_emprendimiento' => 'nullable|string|max:255',
-            'datos.departamento' => 'nullable|string|max:100',
-            'datos.monto_deuda' => 'nullable|numeric|min:0',
-            'datos.fecha_deuda' => 'nullable|date',
-            'datos.fecha_dictamen' => 'nullable|date',
-            'datos.num_res_adjudicacion' => 'nullable|string|max:50',
-            // Campos específicos de Transferencia
-            'datos.nombre_plan' => 'nullable|string|max:255',
-            'datos.nombre_titular_nuevo' => [$this->tipoConTitularNuevo() ? 'required' : 'nullable', 'string', 'max:255'],
-            'datos.dni_titular_nuevo' => [$this->tipoConTitularNuevo() ? 'required' : 'nullable', 'string', 'max:20'],
-            'datos.fecha_nacimiento_titular' => 'nullable|date',
-            'datos.nombre_cotitular_nuevo' => 'nullable|string|max:255',
-            'datos.dni_cotitular_nuevo' => 'nullable|string|max:20',
-            'datos.fecha_nacimiento_cotitular' => 'nullable|date',
-            'datos.fecha_instrumento' => 'nullable|date',
-            'datos.num_foja_plan' => 'nullable|string|max:50',
-            'datos.num_foja_recursos' => 'nullable|string|max:50',
-            'datos.num_foja_promocion' => 'nullable|string|max:50',
-            'datos.num_foja_ratificacion' => 'nullable|string|max:50',
-            'datos.num_foja_regularizacion' => 'nullable|string|max:50',
-            'datos.num_cuotas' => 'nullable|integer|min:1',
-            'datos.monto_cuota' => 'nullable|numeric|min:0',
-            'datos.tasa_interes' => 'nullable|numeric|min:0',
-            'datos.fecha_tasa' => 'nullable|date',
-            // Campos específicos de Transferencia-Cancelacion
-            'datos.num_res_reglamentacion' => 'nullable|string|max:50',
-            'datos.num_res_modificatoria' => 'nullable|string|max:50',
-            'datos.unidad' => 'nullable|string|max:20',
-            'datos.sector' => 'nullable|string|max:20',
-            'datos.estado_civil_titular_nuevo' => 'nullable|string|max:30',
-            'datos.estado_civil_cotitular_nuevo' => 'nullable|string|max:30',
-            // Campos específicos de Rectificación
-            'datos.texto_rectificacion' => 'nullable|string',
-            'datos.texto_adjudicacion' => 'nullable|string',
-            'datos.texto_donde_dice' => 'nullable|string',
-            'datos.tabla_datos' => 'nullable|string',
-            'datos.res_reglamentacion' => 'nullable|string|max:20',
-            'datos.res_modificatoria' => 'nullable|string|max:20',
-            'datos.fecha_res_adjudicacion' => 'nullable|date',
-            'datos.orden' => 'nullable|string|max:10',
-            'datos.num_foja_darrd' => 'nullable|string|max:20',
-            'datos.num_foja_dni' => 'nullable|string|max:20',
-            'datos.num_foja_resolucion' => 'nullable|string|max:20',
-            'datos.num_foja_darrd_conf' => 'nullable|string|max:20',
-            'datos.cantidad_viviendas' => 'nullable|string|max:20',
-            'datos.cantidad_letras' => 'nullable|string|max:100',
-            // Campos específicos de AplicarPagos
-            'datos.año_cuotas' => 'nullable|integer|min:2020|max:2100',
-            'datos.fecha_primer_pago' => 'nullable|date',
-        ];
-    }
-
-    private function tipoConTitularNuevo(): bool
-    {
-        return in_array($this->tipo, ['Transferencias', 'Transferencia-Cancelacion'], true);
-    }
-
-    private function tipoConTitular(): bool
-    {
-        return ! $this->tipoConTitularNuevo() && $this->tipo !== 'Rectificacion';
+        return $campos;
     }
 
     /** Toda resolución va vinculada a un expediente real: se comprueba en mitivdb (sistema viejo). */
@@ -916,16 +678,16 @@ class CrearResolucion extends Component
 
     /**
      * Estado del número de expediente tipeado, para el aviso debajo del campo:
-     * ['estado' => 'vacio'|'ok'|'no'|'error', 'detalle' => ?string].
+     * ['estado' => 'vacio'|'ok'|'no'|'error', 'detalle' => ?string, 'causante' => ?string].
      *
-     * @return array{estado: string, detalle: ?string}
+     * @return array{estado: string, detalle: ?string, causante: ?string}
      */
     #[Computed]
     public function expedienteVinculado(): array
     {
         $numero = trim((string) ($this->datos['num_exp'] ?? ''));
         if (mb_strlen($numero) < 3) {
-            return ['estado' => 'vacio', 'detalle' => null];
+            return ['estado' => 'vacio', 'detalle' => null, 'causante' => null];
         }
 
         try {
@@ -933,27 +695,92 @@ class CrearResolucion extends Component
         } catch (\Throwable $e) {
             report($e);
 
-            return ['estado' => 'error', 'detalle' => null];
+            return ['estado' => 'error', 'detalle' => null, 'causante' => null];
         }
 
         return $exp
-            ? ['estado' => 'ok', 'detalle' => trim(($exp->causante ?? '').' — '.($exp->asunto ?? ''), ' —')]
-            : ['estado' => 'no', 'detalle' => null];
+            ? ['estado' => 'ok', 'detalle' => trim(($exp->causante ?? '').' — '.($exp->asunto ?? ''), ' —'), 'causante' => $exp->causante ?: null]
+            : ['estado' => 'no', 'detalle' => null, 'causante' => null];
+    }
+
+    /**
+     * El causante del expediente (sistema viejo) como titular, si este tipo de resolución lleva titular y todavía
+     * no se cargó uno. Es una sugerencia que la persona acepta: no siempre el causante es el titular.
+     */
+    #[Computed]
+    public function titularSugerido(): ?string
+    {
+        $campo = Tipos::campoTitular($this->tipo);
+        if (! $campo || trim((string) ($this->datos[$campo] ?? '')) !== '') {
+            return null;
+        }
+
+        return $this->expedienteVinculado()['causante'];
+    }
+
+    public function usarTitularSugerido(): void
+    {
+        $campo = Tipos::campoTitular($this->tipo);
+        $causante = $this->titularSugerido();
+        if ($campo && $causante) {
+            $this->datos[$campo] = mb_strtoupper($causante);
+        }
+    }
+
+    protected function rules(): array
+    {
+        $reglas = Tipos::reglas($this->tipo, $this->reglaExpedienteExiste());
+        // Número nuevo: formato nnnnnnn/aaaa, lo pone la oficina que numera y no se repite.
+        $reglas['datos.num_res'] = ['nullable', 'string', 'max:50', $this->reglaNumero($this->datos['fecha_res'] ?? null)];
+
+        return $reglas;
+    }
+
+    /** Al corregir, su propio número no cuenta como repetido (y si no cambió, no se vuelve a validar). */
+    private function reglaNumero(?string $fecha): \Closure
+    {
+        $original = $this->corrigiendoId ? Resolucion::find($this->corrigiendoId) : null;
+
+        return Numeracion::regla($original?->id, $original?->numero_resolucion, $fecha, $original ? (string) $original->fecha : null);
+    }
+
+    /** El siguiente número de resolución del año de la fecha de la resolución, para sugerirlo en el editor. */
+    #[Computed]
+    public function numeroSugerido(): string
+    {
+        return Numeracion::siguiente(Numeracion::anioDe($this->datos['fecha_res'] ?? null));
+    }
+
+    /** ¿Esta oficina numera? (si ninguna está marcada como numeradora, numeran todas, como antes). */
+    #[Computed]
+    public function puedeNumerar(): bool
+    {
+        return Numeracion::puedeNumerar(auth()->user());
+    }
+
+    private static function textoONull(?string $texto): ?string
+    {
+        $texto = trim((string) $texto);
+
+        return $texto === '' ? null : $texto;
+    }
+
+    /** Unifica nombre_barrio, nombre_plan (Transferencias) y nombre_emprendimiento (Rescisiones) en la columna barrio. */
+    private function barrioDeDatos(): ?string
+    {
+        foreach (['nombre_barrio', 'nombre_plan', 'nombre_emprendimiento'] as $clave) {
+            $valor = self::textoONull($this->datos[$clave] ?? null);
+            if ($valor !== null) {
+                return $valor;
+            }
+        }
+
+        return null;
     }
 
     protected function messages(): array
     {
-        return [
-            'datos.nombre_titular_nuevo.required' => 'El nombre del nuevo titular es obligatorio',
-            'datos.dni_titular_nuevo.required' => 'El DNI del nuevo titular es obligatorio',
-            'datos.fecha_res.required' => 'La fecha de resolución es obligatoria',
-            'datos.num_exp.required' => 'El número de expediente es obligatorio',
-            'datos.num_res.required' => 'El número de resolución es obligatorio',
-            'datos.nombre_titular.required' => 'El nombre del titular es obligatorio',
-            'datos.dni_titular.required' => 'El DNI del titular es obligatorio',
-            'datos.*.max' => 'El campo excede la longitud máxima permitida',
-            'datos.*.date' => 'El campo debe ser una fecha válida',
-        ];
+        return Tipos::mensajes();
     }
 
     public function render()

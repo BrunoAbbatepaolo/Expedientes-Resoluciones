@@ -35,6 +35,8 @@ class ListaUsuario extends Component
     // Claves de CatalogoPermisos::claves() (un test comprueba que coinciden).
     public array $permisos = [
         'rrhh_ver' => false,
+        'rrhh_editar' => false,
+        'rrhh_imprimir' => false,
         'rrhh_sensibles' => false,
         'rrhh_horarios' => false,
         'rrhh_confirmar_pedidos' => false,
@@ -45,11 +47,28 @@ class ListaUsuario extends Component
         'lista_usuario_ver' => false,
         'lista_usuario_editar' => false,
         'admin_ver' => false,
+        'exportar_listados' => false,
     ];
 
     // Permisos que tenía el usuario al abrir la ventana: sirve para mostrar qué se va a cambiar.
     #[Locked]
     public array $permisosOriginales = [];
+
+    /** Multi-oficina: '' = permisos que valen en todas sus oficinas; un id = solo en esa oficina. */
+    public string $alcancePermisos = '';
+
+    /** Permisos que ya tiene en todas sus oficinas (se ven tildados y bloqueados al editar una oficina). */
+    public array $heredados = [];
+
+    /** Oficinas del usuario de la ventana de permisos: [id => nombre]. */
+    #[Locked]
+    public array $oficinasSeleccionado = [];
+
+    /** Oficinas del usuario de la ventana de oficinas: list<{id, nombre, principal}>. */
+    #[Locked]
+    public array $oficinasUsuario = [];
+
+    public ?int $oficinaExtra = null;
 
     #[Locked]
     public ?int $editingUserId = null;
@@ -166,17 +185,38 @@ class ListaUsuario extends Component
             return;
         }
 
-        foreach (array_keys($this->permisos) as $permiso) {
-            $this->permisos[$permiso] = Permiso::query()
-                ->where('user_id', $this->usuarioSeleccionado->id)
-                ->where('nombre', $permiso)
-                ->exists();
-        }
-
-        $this->permisosOriginales = $this->permisos;
+        $ids = Permiso::query()->where('user_id', $id)->where('nombre', 'oficina_asignada')->orderBy('id')->pluck('oficina_id')->filter()->all();
+        $nombres = Oficina::query()->whereIn('id', $ids)->pluck('nombre', 'id');
+        $this->oficinasSeleccionado = collect($ids)->mapWithKeys(fn ($o) => [(int) $o => $nombres[$o] ?? 'Oficina #'.$o])->all();
+        $this->alcancePermisos = '';
+        $this->cargarPermisosAlcance();
 
         // Se abre recién con los permisos de este usuario cargados (no los del anterior).
         $this->dispatch('open-modal', 'modal-permisos');
+    }
+
+    /** Cambió "Aplica a" en la ventana de permisos: se cargan los de ese alcance. */
+    public function updatedAlcancePermisos(): void
+    {
+        if ($this->alcancePermisos !== '' && ! array_key_exists((int) $this->alcancePermisos, $this->oficinasSeleccionado)) {
+            $this->alcancePermisos = '';
+        }
+        $this->cargarPermisosAlcance();
+    }
+
+    /** Toggles del alcance elegido: los que valen en todas (oficina_id null) o los de una oficina. */
+    private function cargarPermisosAlcance(): void
+    {
+        $filas = Permiso::query()->where('user_id', $this->usuarioSeleccionado?->id)
+            ->whereIn('nombre', array_keys($this->permisos))->get(['nombre', 'oficina_id']);
+        $oficina = $this->alcancePermisos === '' ? null : (int) $this->alcancePermisos;
+
+        foreach (array_keys($this->permisos) as $permiso) {
+            $this->permisos[$permiso] = $filas->contains(fn ($f) => $f->nombre === $permiso
+                && ($oficina === null ? $f->oficina_id === null : (int) $f->oficina_id === $oficina));
+        }
+        $this->heredados = $oficina === null ? [] : $filas->whereNull('oficina_id')->pluck('nombre')->mapWithKeys(fn ($n) => [$n => true])->all();
+        $this->permisosOriginales = $this->permisos;
     }
 
     public function editarOficina(int $userId): void
@@ -190,8 +230,57 @@ class ListaUsuario extends Component
         $this->editingUserId = $userId;
         $perm = Permiso::oficinaAsignada($userId);
         $this->oficina_id = $perm?->oficina_id;
+        $this->oficinaExtra = null;
+        $this->cargarOficinasUsuario();
 
         $this->dispatch('open-modal', 'modal-oficina');
+    }
+
+    private function cargarOficinasUsuario(): void
+    {
+        $ids = Permiso::query()->where('user_id', $this->editingUserId)->where('nombre', 'oficina_asignada')->orderBy('id')->pluck('oficina_id')->filter()->values();
+        $nombres = Oficina::query()->whereIn('id', $ids->all())->pluck('nombre', 'id');
+        $this->oficinasUsuario = $ids->map(fn ($id, $i) => ['id' => (int) $id, 'nombre' => $nombres[$id] ?? 'Oficina #'.$id, 'principal' => $i === 0])->all();
+    }
+
+    /** Multi-oficina: suma otra oficina al usuario (por ejemplo el archivo de su oficina). */
+    public function agregarOficinaExtra(): void
+    {
+        abort_unless((bool) auth()->user()?->permiso('lista_usuario_editar') && $this->editingUserId, 403);
+        if (! $this->oficinaExtra || ! Oficina::query()->whereKey($this->oficinaExtra)->exists()) {
+            $this->addError('oficinaExtra', 'Elegí una oficina.');
+
+            return;
+        }
+
+        Permiso::agregarOficina($this->editingUserId, $this->oficinaExtra);
+        if ($usuario = User::on('mysql_admin')->find($this->editingUserId)) {
+            Audit::registrar($usuario, 'oficina_agregada', [], ['oficina_id' => $this->oficinaExtra]);
+        }
+        $this->oficinaExtra = null;
+        $this->cargarOficinasUsuario();
+        $this->dispatch('toast', type: 'success', message: 'Oficina agregada.');
+    }
+
+    /** Quita una oficina y los permisos propios de esa oficina (nunca la última). */
+    public function quitarOficinaDe(int $oficinaId): void
+    {
+        abort_unless((bool) auth()->user()?->permiso('lista_usuario_editar') && $this->editingUserId, 403);
+
+        try {
+            Permiso::quitarOficina($this->editingUserId, $oficinaId);
+        } catch (\DomainException $e) {
+            $this->dispatch('toast', type: 'error', message: $e->getMessage());
+
+            return;
+        }
+
+        if ($usuario = User::on('mysql_admin')->find($this->editingUserId)) {
+            Audit::registrar($usuario, 'oficina_quitada', ['oficina_id' => $oficinaId], []);
+        }
+        $this->cargarOficinasUsuario();
+        $this->oficina_id = $this->oficinasUsuario[0]['id'] ?? null;
+        $this->dispatch('toast', type: 'success', message: 'Oficina quitada.');
     }
 
     public function guardarOficina(): void
@@ -370,9 +459,24 @@ class ListaUsuario extends Component
             $permisosUI = CatalogoPermisos::claves();
             $activos = CatalogoPermisos::normalizar(array_keys(array_filter($this->permisos)));
 
+            // Multi-oficina: en una oficina solo se guardan los permisos que pueden ser por oficina (los demás
+            // valen en todas y se editan en "Todas sus oficinas"), aunque el cliente mande otros.
+            $oficina = $this->alcancePermisos === '' ? null : (int) $this->alcancePermisos;
+            if ($oficina !== null && ! array_key_exists($oficina, $this->oficinasSeleccionado)) {
+                $this->dispatch('toast', type: 'error', message: 'Esa oficina no es del usuario.');
+
+                return;
+            }
+            if ($oficina !== null) {
+                $permisosUI = CatalogoPermisos::porOficina();
+                // Lo que ya tiene en todas sus oficinas no se repite en la oficina (ej. "ver" que arrastra "editar").
+                $globales = Permiso::query()->where('user_id', $userId)->whereNull('oficina_id')->pluck('nombre')->all();
+                $activos = array_values(array_diff(array_intersect($activos, $permisosUI), $globales));
+            }
+
             // Solo quien ya tiene admin_ver puede otorgarlo o quitarlo: si no, queda como estaba
             // (lista_usuario_editar solo no alcanza para darse el panel de Administración).
-            if (! auth()->user()->permiso('admin_ver')) {
+            if ($oficina === null && ! auth()->user()->permiso('admin_ver')) {
                 $teniaAdmin = Permiso::query()->where('user_id', $userId)->where('nombre', 'admin_ver')->exists();
                 $activos = array_values(array_diff($activos, ['admin_ver']));
                 if ($teniaAdmin) {
@@ -382,23 +486,18 @@ class ListaUsuario extends Component
 
             $antes = [];
 
-            DB::connection((new Permiso)->getConnectionName())->transaction(function () use ($userId, $permisosUI, $activos, &$antes) {
-                $antes = Permiso::query()
-                    ->where('user_id', $userId)
-                    ->whereIn('nombre', $permisosUI)
-                    ->pluck('nombre')
-                    ->all();
+            DB::connection((new Permiso)->getConnectionName())->transaction(function () use ($userId, $permisosUI, $activos, $oficina, &$antes) {
+                $delAlcance = fn () => Permiso::query()->where('user_id', $userId)->whereIn('nombre', $permisosUI)
+                    ->when($oficina === null, fn ($q) => $q->whereNull('oficina_id'), fn ($q) => $q->where('oficina_id', $oficina));
 
-                Permiso::query()
-                    ->where('user_id', $userId)
-                    ->whereIn('nombre', $permisosUI)
-                    ->delete();
+                $antes = $delAlcance()->pluck('nombre')->all();
+                $delAlcance()->delete();
 
                 foreach ($activos as $nombre) {
                     Permiso::query()->create([
                         'user_id' => $userId,
                         'nombre' => $nombre,
-                        'oficina_id' => null,
+                        'oficina_id' => $oficina,
                     ]);
                 }
             });
@@ -407,8 +506,9 @@ class ListaUsuario extends Component
             $agregados = array_values(array_diff($activos, $antes));
             $quitados = array_values(array_diff($antes, $activos));
             if ($agregados !== [] || $quitados !== []) {
-                Audit::registrar($this->usuarioSeleccionado, 'permisos', ['permisos' => array_values($antes)], [
+                Audit::registrar($this->usuarioSeleccionado, 'permisos', ['permisos' => array_values($antes), 'oficina_id' => $oficina], [
                     'permisos' => $activos,
+                    'oficina_id' => $oficina,
                     'agregados' => $agregados,
                     'quitados' => $quitados,
                 ]);
@@ -569,15 +669,7 @@ class ListaUsuario extends Component
     public function cancelar(): void
     {
         if ($this->usuarioSeleccionado) {
-            $permisosActuales = Permiso::query()
-                ->where('user_id', $this->usuarioSeleccionado->id)
-                ->whereIn('nombre', array_keys($this->permisos))
-                ->pluck('nombre')
-                ->toArray();
-
-            foreach (array_keys($this->permisos) as $permiso) {
-                $this->permisos[$permiso] = in_array($permiso, $permisosActuales, true);
-            }
+            $this->cargarPermisosAlcance();
         }
 
         $this->dispatch('close-modal', 'modal-permisos');
@@ -607,7 +699,7 @@ class ListaUsuario extends Component
         $permisosOficina = Permiso::query()
             ->whereIn('user_id', $userIds)
             ->where('nombre', 'oficina_asignada')
-            ->get(['user_id', 'oficina_id']);
+            ->get(['id', 'user_id', 'oficina_id']);
 
         $oficinaIds = $permisosOficina->pluck('oficina_id')->filter()->unique()->values()->all();
 
@@ -617,14 +709,10 @@ class ListaUsuario extends Component
             ->get(['id', 'nombre'])
             ->keyBy('id');
 
-        /** @var Collection<int,string> $oficinaPorUsuario */
-        $oficinaPorUsuario = collect();
-
-        foreach ($permisosOficina as $perm) {
-            $oficinaPorUsuario[$perm->user_id] = $perm->oficina_id
-                ? ($oficinasById[$perm->oficina_id]->nombre ?? 'Sin asignar')
-                : 'Sin asignar';
-        }
+        /** @var Collection<int,string> $oficinaPorUsuario multi-oficina: todas, la principal primero */
+        $oficinaPorUsuario = $permisosOficina->sortBy('id')->groupBy('user_id')
+            ->map(fn ($filas) => $filas->map(fn ($p) => $p->oficina_id ? ($oficinasById[$p->oficina_id]->nombre ?? 'Sin asignar') : 'Sin asignar')
+                ->unique()->implode(' · '));
 
         // Legajos de esta página que siguen activos en el IPV. null = el sistema viejo
         // no respondió y no se marca a nadie.

@@ -6,6 +6,7 @@ use App\Models\Audit;
 use App\Models\Expediente;
 use App\Models\Resolucion;
 use App\Models\User;
+use App\Services\Resoluciones\SinExpediente;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ class PanelAdmin extends Component
 {
     use WithPagination;
 
-    public const PESTANIAS = ['resumen' => 'Resumen', 'auditoria' => 'Auditoría', 'accesos' => 'Accesos', 'sistema' => 'Sistema'];
+    public const PESTANIAS = ['resumen' => 'Resumen', 'auditoria' => 'Auditoría', 'accesos' => 'Accesos', 'firmantes' => 'Firmantes', 'sistema' => 'Sistema'];
 
     private const ACCESOS = ['login', 'login_fallido'];
 
@@ -90,6 +91,7 @@ class PanelAdmin extends Component
             'auditoria' => $this->datosAuditoria(false),
             'accesos' => $this->datosAuditoria(true),
             'sistema' => ['sistema' => $this->sistema()],
+            'firmantes' => [], // componente propio: Admin\Firmantes
             default => $this->resumen(),
         };
 
@@ -183,7 +185,7 @@ class PanelAdmin extends Component
 
         $sinExpediente = function (): string {
             try {
-                $n = app(\App\Services\Resoluciones\SinExpediente::class)->buscar()->count();
+                $n = app(SinExpediente::class)->buscar()->count();
 
                 return $n === 0 ? 'Ninguna' : $n.' (ver con: php artisan resoluciones:sin-expediente)';
             } catch (\Throwable) {
