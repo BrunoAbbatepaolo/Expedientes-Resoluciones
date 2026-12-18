@@ -85,6 +85,9 @@ class CrearResolucion extends Component
         // Solo letras, números y guiones: evita que un tipo con '.' o '/' apunte a otra vista.
         abort_unless(is_string($tipo) && preg_match('/^[\pL\pN\-]+$/u', $tipo), 404);
 
+        // No heredar PDFs temporales de un borrador anterior en la misma sesión.
+        session()->forget('archivos_pdf_resolucion');
+
         $this->tipo = $tipo;
         $this->datos = Tipos::datosVacios();
         // Establecer la fecha inicial en el formato correcto
