@@ -8,9 +8,12 @@
         'ingresos' => ['label' => 'Ingresos a oficina', 'ruta' => route('expedientes.ipv.ingresos'), 'detalle' => 'Qué entró a una oficina en un período'],
         'pases' => ['label' => 'Pases emitidos', 'ruta' => route('expedientes.ipv.pases'), 'detalle' => 'Qué salió de una oficina y a dónde'],
     ];
-    // Los informes piden además el permiso de listados.
+    // Ingresos exige además exportar_listados; Pases emitidos alcanza con expediente_ver.
     if (! auth()->user()?->puedeVerListados()) {
-        unset($tabs['ingresos'], $tabs['pases']);
+        unset($tabs['ingresos']);
+    }
+    if (! auth()->user()?->puedeImprimirPases()) {
+        unset($tabs['pases']);
     }
 @endphp
 

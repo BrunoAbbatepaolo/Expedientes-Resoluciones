@@ -104,7 +104,7 @@ class ConsultaIpv extends Component
         return view('livewire.consulta-ipv', compact('expedientes', 'oficinas', 'error') + [
             'desdeOficinas' => $this->origen === 'oficinas',
             // "Imprimir pases" (planilla de pases emitidos, como en mitiv): arranca en la oficina activa del usuario.
-            'puedeImprimirPases' => (bool) $usuario?->puedeVerListados(),
+            'puedeImprimirPases' => (bool) $usuario?->puedeImprimirPases(),
             'origenPlanilla' => Oficina::whereKey($usuario?->oficinaAsignadaId())->value('mitiv_oficina_id'),
         ]);
     }

@@ -101,7 +101,7 @@ test('la planilla se puede acotar por hora dentro del mismo día', function () {
     $this->actingAs($this->user)->get(route('expedientes.ipv.pases.imprimir', $q + ['hora_desde' => '25:00']))->assertStatus(422);
 });
 
-test('Expedientes IPV ofrece "Imprimir pases" con la oficina activa elegida, solo a quien puede ver listados', function () {
+test('Expedientes IPV ofrece "Imprimir pases" con la oficina activa elegida a quien puede ver expedientes', function () {
     $oficina = Oficina::factory()->create(['nombre' => 'LEGAL', 'mitiv_oficina_id' => $this->legal]);
     Permiso::setOficinaAsignada($this->user->id, $oficina->id);
 
@@ -112,7 +112,7 @@ test('Expedientes IPV ofrece "Imprimir pases" con la oficina activa elegida, sol
 
     $soloVer = User::factory()->create();
     Permiso::create(['user_id' => $soloVer->id, 'nombre' => 'expediente_ver']);
-    Livewire::withoutLazyLoading()->actingAs($soloVer)->test(ConsultaIpv::class)->assertDontSee('Imprimir pases');
+    Livewire::withoutLazyLoading()->actingAs($soloVer)->test(ConsultaIpv::class)->assertSee('Imprimir pases');
 });
 
 test('el CSV baja con cabecera y datos, y la impresión sale en A4', function () {
@@ -140,11 +140,18 @@ test('Ingresos a oficina también se imprime', function () {
     $this->actingAs(User::factory()->create())->get(route('expedientes.ipv.ingresos.imprimir', ['oficina' => $this->legal, 'desde' => '2026-09-01', 'hasta' => '2026-09-30']))->assertForbidden();
 });
 
-test('sin exportar_listados no se abre el informe y el CSV se rechaza', function () {
+test('sin exportar_listados puede ver e imprimir pases emitidos, pero el CSV se rechaza', function () {
     $dia = now()->startOfMonth()->addDay()->format('Y-m-d');
+    MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->mesa, $dia.' 09:00'], [$this->legal, $dia.' 10:00']]);
     $soloVer = User::factory()->create();
     Permiso::create(['user_id' => $soloVer->id, 'nombre' => 'expediente_ver']);
 
-    Livewire::actingAs($soloVer)->test(PasesEmitidos::class)->assertForbidden();
+    Livewire::actingAs($soloVer)->test(PasesEmitidos::class)
+        ->set('desde', $dia)
+        ->set('hasta', $dia)
+        ->assertOk()
+        ->assertSee('Imprimir')
+        ->assertDontSee('expedientes/ipv/pases-emitidos/csv', false);
+    $this->actingAs($soloVer)->get(route('expedientes.ipv.pases.imprimir', ['desde' => $dia, 'hasta' => $dia]))->assertOk();
     $this->actingAs($soloVer)->get(route('expedientes.ipv.pases.csv', ['desde' => $dia, 'hasta' => $dia]))->assertForbidden();
 });

@@ -11,7 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Salidas de los informes de expedientes del IPV (mitivdb, solo lectura): impresión A4 de
- * "Ingresos a oficina" y "Pases emitidos", y CSV de "Pases emitidos" (este pide además exportar_listados).
+ * "Ingresos a oficina" (expediente_ver + exportar_listados) y "Pases emitidos" (alcanza con
+ * expediente_ver), y CSV de "Pases emitidos" (exige además exportar_listados).
  */
 class InformesExpedientesController extends Controller
 {
@@ -30,7 +31,7 @@ class InformesExpedientesController extends Controller
 
     public function pasesImprimir(Request $request): View
     {
-        $this->exigirPermiso($request);
+        abort_unless((bool) $request->user()?->puedeImprimirPases(), 403);
         [$desde, $hasta] = $this->periodo($request);
         $origen = $this->oficina($request->query('origen'), obligatoria: false);
         [$horaDesde, $horaHasta] = $this->horas($request, $desde, $hasta);

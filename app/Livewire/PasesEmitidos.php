@@ -31,7 +31,7 @@ class PasesEmitidos extends Component
 
     public function mount(): void
     {
-        abort_unless((bool) auth()->user()?->puedeVerListados(), 403);
+        abort_unless((bool) auth()->user()?->puedeImprimirPases(), 403);
 
         // Sin filtros en la URL abre como la planilla del día: hoy y la oficina activa del usuario.
         if ($this->desde === '' && $this->hasta === '') {
@@ -49,7 +49,7 @@ class PasesEmitidos extends Component
 
     public function render(ExpedientesIpv $ipv): View
     {
-        abort_unless((bool) auth()->user()?->puedeVerListados(), 403);
+        abort_unless((bool) auth()->user()?->puedeImprimirPases(), 403);
 
         $oficinas = collect();
         $filas = null;

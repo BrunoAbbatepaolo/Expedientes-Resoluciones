@@ -74,10 +74,16 @@ class User extends Authenticatable
             && ($p->oficina_id === null || (int) $p->oficina_id === $oficina));
     }
 
-    /** Informes "Ingresos a oficina" y "Pases emitidos": ver expedientes y además el permiso de listados. */
+    /** Informes "Ingresos a oficina" y CSV: ver expedientes y además el permiso de listados. */
     public function puedeVerListados(): bool
     {
         return $this->permiso('expediente_ver') && $this->permiso('exportar_listados');
+    }
+
+    /** Planilla de pases emitidos (ver e imprimir): alcanza con ver expedientes (el CSV exige además exportar_listados). */
+    public function puedeImprimirPases(): bool
+    {
+        return $this->permiso('expediente_ver');
     }
 
     /**
