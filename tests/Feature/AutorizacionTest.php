@@ -6,6 +6,7 @@ use App\Livewire\ListaUsuario;
 use App\Models\Expediente;
 use App\Models\Oficina;
 use App\Models\Permiso;
+use App\Models\Resolucion;
 use App\Models\User;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
@@ -196,4 +197,18 @@ test('el panel muestra expedientes recientes a quien tiene permiso de ver expedi
         ->assertSee('777/440-2026')
         ->assertSee('Activos registrados')
         ->assertDontSee('Resoluciones del mes');
+});
+
+test('el panel cuenta solo las resoluciones del mes de la oficina activa', function () {
+    $oficina = Oficina::factory()->create();
+    $otra = Oficina::factory()->create();
+    $user = usuarioConPermisos($oficina, ['resolucion_ver']);
+
+    Resolucion::factory()->create(['oficina_id' => $oficina->id, 'fecha' => now()->toDateString()]);
+    Resolucion::factory()->count(2)->create(['oficina_id' => $otra->id, 'fecha' => now()->toDateString()]);
+    Resolucion::factory()->create(['oficina_id' => $oficina->id, 'fecha' => now()->subMonthNoOverflow()->toDateString()]);
+
+    Livewire::actingAs($user)->test(DashboardPanel::class)
+        ->assertSee('Resoluciones del mes')
+        ->assertViewHas('resoluciones', 1);
 });

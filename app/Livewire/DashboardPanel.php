@@ -63,7 +63,8 @@ class DashboardPanel extends Component
         }
 
         if ($verResoluciones) {
-            $resoluciones = Resolucion::whereBetween('fecha', [$mesInicio, $mesFin])
+            $resoluciones = Resolucion::where('oficina_id', $oficina)
+                ->whereBetween('fecha', [$mesInicio, $mesFin])
                 ->whereNull('deleted_at')
                 ->count();
         }
