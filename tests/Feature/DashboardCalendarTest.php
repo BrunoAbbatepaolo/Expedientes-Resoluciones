@@ -146,3 +146,50 @@ test('usuario de oficina A solo ve sus tareas y recibe 403 al operar tareas de o
 
     expect($tareaA->fresh()->title)->toBe('Tarea oficina A editada');
 });
+
+test('la migración asigna a Cómputos las tareas existentes sin oficina y completa user_id', function () {
+    $legal = Oficina::factory()->create(['nombre' => 'LEGAL']);
+    $computos = Oficina::factory()->create(['nombre' => 'DPTO. COMPUTOS']);
+
+    $creador = User::factory()->create();
+    Permiso::setOficinaAsignada($creador->id, $computos->id);
+
+    $hoy = now()->toDateString();
+
+    $tareaVieja = Task::create([
+        'oficina_id' => null,
+        'title' => 'Tarea histórica',
+        'due_date' => $hoy,
+        'color' => 'blue',
+        'assigned_to' => $creador->name,
+        'created_by' => $creador->id,
+        'user_id' => null,
+        'is_completed' => false,
+    ]);
+
+    $tareaLegal = Task::create([
+        'oficina_id' => $legal->id,
+        'title' => 'Tarea de Legal',
+        'due_date' => $hoy,
+        'color' => 'red',
+        'assigned_to' => 'Alguien',
+        'created_by' => $creador->id,
+        'user_id' => $creador->id,
+        'is_completed' => false,
+    ]);
+
+    $migracion = require database_path('migrations/2026_12_18_100100_asignar_oficina_computos_a_tareas_existentes.php');
+    $migracion->up();
+
+    expect($tareaVieja->fresh())
+        ->oficina_id->toBe($computos->id)
+        ->and((int) $tareaVieja->fresh()->user_id)->toBe($creador->id);
+
+    expect((int) $tareaLegal->fresh()->oficina_id)->toBe($legal->id);
+
+    $this->actingAs($creador);
+
+    Volt::test('dashboard-calendar')
+        ->assertSee('Tarea histórica')
+        ->assertDontSee('Tarea de Legal');
+});
