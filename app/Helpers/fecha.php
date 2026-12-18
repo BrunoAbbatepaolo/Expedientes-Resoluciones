@@ -30,32 +30,47 @@ if (! function_exists('formatearFechaLarga')) {
     }
 }
 
+if (! function_exists('normalizarMonto')) {
+    /**
+     * Lee un monto escrito a mano (formato argentino "1.500.000,50", "$ 12.500" o "1500.5") y lo
+     * devuelve como número con punto decimal ("1500000.50"). Null si no es un monto.
+     * Lo comparten formatearMoneda y num2letras para que el número y las letras coincidan.
+     */
+    function normalizarMonto($monto): ?string
+    {
+        $limpio = preg_replace('/[\$\s]+/u', '', trim((string) ($monto ?? '')));
+
+        if ($limpio === '' || $limpio === null) {
+            return null;
+        }
+
+        if (str_contains($limpio, ',')) {
+            return preg_match('/^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d+$/', $limpio)
+                ? str_replace(['.', ','], ['', '.'], $limpio)
+                : null;
+        }
+        if (preg_match('/^-?\d+\.\d{1,2}$/', $limpio) || preg_match('/^-?\d+$/', $limpio)) {
+            return $limpio;
+        }
+        if (preg_match('/^-?\d{1,3}(?:\.\d{3})+$/', $limpio)) {
+            return str_replace('.', '', $limpio);
+        }
+
+        return null;
+    }
+}
+
 if (! function_exists('formatearMoneda')) {
     function formatearMoneda($monto): string
     {
         $original = (string) ($monto ?? '');
-        $limpio = preg_replace('/[\$\s]+/u', '', trim($original));
-
-        if ($limpio === '' || $limpio === null) {
+        if (trim($original) === '') {
             return '';
         }
 
-        if (str_contains($limpio, ',')) {
-            if (! preg_match('/^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d+$/', $limpio)) {
-                return $original;
-            }
-            $normalizado = str_replace(['.', ','], ['', '.'], $limpio);
-        } elseif (preg_match('/^-?\d+\.\d{1,2}$/', $limpio)) {
-            $normalizado = $limpio;
-        } elseif (preg_match('/^-?\d{1,3}(?:\.\d{3})+$/', $limpio)) {
-            $normalizado = str_replace('.', '', $limpio);
-        } elseif (preg_match('/^-?\d+$/', $limpio)) {
-            $normalizado = $limpio;
-        } else {
-            return $original;
-        }
+        $normalizado = normalizarMonto($original);
 
-        return number_format((float) $normalizado, 2, ',', '.');
+        return $normalizado === null ? $original : number_format((float) $normalizado, 2, ',', '.');
     }
 }
 
@@ -65,8 +80,11 @@ if (! function_exists('num2letras')) {
         if (empty($numero)) {
             return '';
         }
-        $numero = str_replace(['$', ',', ' '], '', $numero);
-        $numero = (float) $numero;
+        $normalizado = normalizarMonto($numero);
+        if ($normalizado === null) {
+            return '';
+        }
+        $numero = (float) $normalizado;
         if ($numero == 0) {
             return 'CERO';
         }

@@ -185,9 +185,7 @@ class CrearResolucion extends Component
     #[Renderless]
     public function enLetras(mixed $valor): string
     {
-        $valor = trim((string) $valor);
-
-        return is_numeric(str_replace(['$', ',', ' '], '', $valor)) ? num2letras($valor) : '';
+        return num2letras(trim((string) $valor));
     }
 
     public function usarPersonalizado()
