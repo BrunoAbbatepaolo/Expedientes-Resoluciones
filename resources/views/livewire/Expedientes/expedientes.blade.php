@@ -113,18 +113,18 @@
                     </tbody>
                 </table>
             @else
-                <table class="w-full table-fixed sm:min-w-[640px]">
+                <table class="w-full">
                     <thead>
                         <tr>
-                            <th class="w-28 px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50">Número</th>
-                            <th class="hidden w-16 px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 lg:table-cell">Fojas</th>
-                            <th class="hidden w-24 px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 sm:table-cell">Ingreso</th>
-                            <th class="hidden w-36 px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 sm:table-cell">Causante</th>
-                            <th class="hidden px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 lg:table-cell">Asunto</th>
-                            <th class="px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 sm:w-48">Hoy está en (IPV)</th>
-                            <th class="hidden w-24 px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 md:table-cell">Salida</th>
+                            <th class="whitespace-nowrap px-2.5 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50">Número</th>
+                            <th class="hidden whitespace-nowrap px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 xl:table-cell">Fojas</th>
+                            <th class="hidden whitespace-nowrap px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 sm:table-cell">Ingreso</th>
+                            <th class="hidden px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 sm:table-cell">Causante</th>
+                            <th class="hidden px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 lg:table-cell">Asunto</th>
+                            <th class="px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50">Hoy está en (IPV)</th>
+                            <th class="hidden whitespace-nowrap px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 md:table-cell">Salida</th>
                             @if (auth()->user()->permiso('expediente_editar'))
-                                <th class="w-16 px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50">Acciones</th>
+                                <th class="whitespace-nowrap px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50">Acciones</th>
                             @endif
                         </tr>
                     </thead>
@@ -132,39 +132,43 @@
                         @forelse ($expedientes as $expediente)
                             <tr wire:key="exp-{{ $expediente->id }}" class="hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
                                 <td wire:click="verDetalle({{ $expediente->id }})"
-                                    class="cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap px-3 py-2.5 text-center text-sm text-ipv-ink dark:text-ipv-ink-dark">
+                                    class="cursor-pointer whitespace-nowrap px-2.5 py-2.5 text-center text-sm text-ipv-ink dark:text-ipv-ink-dark">
                                     {{ $expediente->num_exp }}
                                 </td>
-                                <td class="hidden overflow-hidden text-ellipsis whitespace-nowrap px-3 py-2.5 text-center text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/70 lg:table-cell">
+                                <td class="hidden whitespace-nowrap px-2 py-2.5 text-center text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/70 xl:table-cell">
                                     {{ $expediente->folio }}
                                 </td>
-                                <td class="hidden overflow-hidden text-ellipsis whitespace-nowrap px-3 py-2.5 text-center text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/70 sm:table-cell">
+                                <td class="hidden whitespace-nowrap px-2 py-2.5 text-center text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/70 sm:table-cell">
                                     {{ $this->obtenerDMY($expediente->fecha_ingreso) }}
                                 </td>
-                                <td class="hidden overflow-hidden text-ellipsis whitespace-nowrap px-3 py-2.5 text-center text-sm text-ipv-ink dark:text-ipv-ink-dark sm:table-cell" title="{{ $this->formatearCausante($expediente->causante) }}">
-                                    {{ $this->formatearCausante($expediente->causante) }}
+                                <td class="hidden px-2 py-2.5 text-center sm:table-cell">
+                                    <div class="mx-auto max-w-[125px] truncate text-sm text-ipv-ink dark:text-ipv-ink-dark" title="{{ $this->formatearCausante($expediente->causante) }}">
+                                        {{ $this->formatearCausante($expediente->causante) }}
+                                    </div>
                                 </td>
-                                <td class="hidden px-3 py-2.5 text-center lg:table-cell">
-                                    <div class="truncate text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/70" title="{{ $expediente->asunto }}">{{ $expediente->asunto }}</div>
+                                <td class="hidden px-2 py-2.5 text-center lg:table-cell">
+                                    <div class="mx-auto max-w-[155px] truncate text-sm text-ipv-ink/70 xl:max-w-[170px] dark:text-ipv-ink-dark/70" title="{{ $expediente->asunto }}">{{ $expediente->asunto }}</div>
                                 </td>
-                                <td class="px-3 py-2.5 text-center text-sm">
-                                    @php($ipv = $ubicacionesIpv->get($expediente->num_exp))
-                                    @if ($ipv)
-                                        <a href="{{ route('expedientes.ipv.ficha', $ipv->id) }}" wire:navigate.hover
-                                            class="group inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-md px-1.5 py-0.5 transition hover:bg-ipv-blue/[0.06] sm:flex-nowrap"
-                                            title="Ver recorrido completo">
-                                            <span class="text-ipv-ink/80 sm:truncate group-hover:text-ipv-blue dark:text-ipv-ink-dark/80 dark:group-hover:text-ipv-blue-light">{{ $ipv->ubicacion ?? 'Sin pases' }}</span>
-                                            <x-dias-badge :dias="$ipv->dias_en_ubicacion" />
-                                        </a>
-                                    @else
-                                        <span class="text-xs text-ipv-ink/40 dark:text-ipv-ink-dark/40">No figura en IPV</span>
-                                    @endif
+                                <td class="px-2 py-2.5 text-center text-sm">
+                                    <div class="mx-auto max-w-[180px]">
+                                        @php($ipv = $ubicacionesIpv->get($expediente->num_exp))
+                                        @if ($ipv)
+                                            <a href="{{ route('expedientes.ipv.ficha', $ipv->id) }}" wire:navigate.hover
+                                                class="group inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-md px-1.5 py-0.5 transition hover:bg-ipv-blue/[0.06] sm:flex-nowrap"
+                                                title="Ver recorrido completo">
+                                                <span class="text-ipv-ink/80 sm:truncate group-hover:text-ipv-blue dark:text-ipv-ink-dark/80 dark:group-hover:text-ipv-blue-light">{{ $ipv->ubicacion ?? 'Sin pases' }}</span>
+                                                <x-dias-badge :dias="$ipv->dias_en_ubicacion" />
+                                            </a>
+                                        @else
+                                            <span class="text-xs text-ipv-ink/40 dark:text-ipv-ink-dark/40">No figura en IPV</span>
+                                        @endif
+                                    </div>
                                 </td>
-                                <td class="hidden overflow-hidden text-ellipsis whitespace-nowrap px-3 py-2.5 text-center text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/70 md:table-cell">
+                                <td class="hidden whitespace-nowrap px-2 py-2.5 text-center text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/70 md:table-cell">
                                     {{ $this->obtenerDMY($expediente->fecha_salida) }}
                                 </td>
                                 @if (auth()->user()->permiso('expediente_editar'))
-                                    <td class="px-3 py-2.5 text-center">
+                                    <td class="whitespace-nowrap px-2 py-2.5 text-center">
                                         <div class="relative inline-block"
                                             x-data="{
                                                 open: false,
