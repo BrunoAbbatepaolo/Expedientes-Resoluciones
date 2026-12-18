@@ -114,6 +114,12 @@ class Asistencia extends Component
     {
         $this->exigir($this->alcance()->rrhh);
 
+        if (! config('sirex.relojes_activo')) {
+            $this->avisoSincronizacion = ['error' => true, 'texto' => 'La lectura de relojes está desactivada.'];
+
+            return;
+        }
+
         $resultados = $sincronizador->sincronizar();
 
         if ($resultados === []) {

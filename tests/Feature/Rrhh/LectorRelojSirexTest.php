@@ -6,6 +6,7 @@ use App\Models\RrhhReloj;
 use App\Models\User;
 use App\Services\Rrhh\Contracts\LectorReloj;
 use App\Services\Rrhh\Mitiv\LectorRelojMitiv;
+use App\Services\Rrhh\Relojes\ClienteZk;
 use App\Services\Rrhh\Relojes\FabricaClienteReloj;
 use App\Services\Rrhh\Relojes\LectorRelojSirex;
 use Carbon\CarbonImmutable;
@@ -134,4 +135,22 @@ test('Asistencia: el botón sincroniza los relojes al instante y resume el resul
         ->assertSee('Sincronizar ahora')
         ->call('sincronizarAhora')
         ->assertSee('3 fichadas nuevas de 2 relojes.');
+});
+
+test('Asistencia: con la lectura de relojes desactivada sincronizarAhora no conecta y avisa', function () {
+    config(['sirex.relojes_activo' => false]);
+    relojConContacto('Mesa de entradas', '192.168.7.198', '2026-10-20 09:59:00');
+    app()->instance(FabricaClienteReloj::class, new class implements FabricaClienteReloj
+    {
+        public function crear(string $ip, int $puerto): ClienteZk
+        {
+            throw new RuntimeException('No debía conectar con los relojes');
+        }
+    });
+    $rrhh = User::factory()->create();
+    Permiso::create(['user_id' => $rrhh->id, 'nombre' => 'rrhh_ver']);
+
+    Livewire::actingAs($rrhh)->test(Asistencia::class)
+        ->call('sincronizarAhora')
+        ->assertSee('La lectura de relojes está desactivada');
 });
