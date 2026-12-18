@@ -154,7 +154,7 @@
             Que, a fs. <x-resolucion.campo campo="num_foja_boleto" placeholder="[FOJA]" /> se encuentra adjunto el Boleto de Venta debidamente certificado por Escribano Público entre los
             <x-resolucion.segun si="nombre_cotitular_anterior" con="Señores" sin="Señor/a" /> <span class="font-bold"><x-resolucion.campo campo="nombre_titular_anterior" placeholder="[NOMBRE TITULAR ANTERIOR]" mayusculas /></span><x-resolucion.opcional si="nombre_cotitular_anterior">/<span class="font-bold"><x-resolucion.campo campo="nombre_cotitular_anterior" placeholder="[NOMBRE COTITULAR ANTERIOR]" mayusculas /></span></x-resolucion.opcional>
             a favor de
-            la Señora <span class="font-bold"><x-resolucion.campo campo="nombre_titular_nuevo" placeholder="[NOMBRE TITULAR NUEVO]" mayusculas /></span>.
+            <x-resolucion.segun si="nombre_cotitular_nuevo" con="los Señores" sin="el/la Señor/a" /> <span class="font-bold"><x-resolucion.campo campo="nombre_titular_nuevo" placeholder="[NOMBRE TITULAR NUEVO]" mayusculas /></span><x-resolucion.opcional si="nombre_cotitular_nuevo" espacio>y <span class="font-bold"><x-resolucion.campo campo="nombre_cotitular_nuevo" placeholder="[NOMBRE COTITULAR NUEVO]" mayusculas /></span></x-resolucion.opcional>.
         </p>
 
         <p>

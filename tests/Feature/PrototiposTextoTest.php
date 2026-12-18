@@ -14,6 +14,11 @@ test('Transferencias corrige el texto legal y condiciona plural y cónyuges al c
         ->toContain('a favor de los Señores')
         ->toContain('cónyuges en primeras nupcias');
 
+    $textoCon = preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($conCotitular), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    expect($textoCon)
+        ->toContain('a favor de los Señores JUAN PEREZ y MARIA GOMEZ.')
+        ->not->toContain('la Señora');
+
     $sinCotitular = Documento::html('Transferencias', [
         'nombre_titular_nuevo' => 'JUAN PEREZ',
         'nombre_cotitular_nuevo' => '',
@@ -23,6 +28,11 @@ test('Transferencias corrige el texto legal y condiciona plural y cónyuges al c
         ->toContain('a favor de el/la Señor/a')
         ->not->toContain('a favor de los Señores')
         ->not->toContain('cónyuges en primeras nupcias');
+
+    $textoSin = preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($sinCotitular), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    expect($textoSin)
+        ->toContain('a favor de el/la Señor/a JUAN PEREZ.')
+        ->not->toContain('la Señora');
 });
 
 test('Rectificacion corrige typos y elimina el /2012 fijo en el artículo 2', function () {
