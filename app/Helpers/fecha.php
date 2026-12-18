@@ -33,14 +33,29 @@ if (! function_exists('formatearFechaLarga')) {
 if (! function_exists('formatearMoneda')) {
     function formatearMoneda($monto): string
     {
-        if (empty($monto)) {
+        $original = (string) ($monto ?? '');
+        $limpio = preg_replace('/[\$\s]+/u', '', trim($original));
+
+        if ($limpio === '' || $limpio === null) {
             return '';
         }
-        try {
-            return number_format((float) str_replace(['$', ','], '', $monto), 2, ',', '.');
-        } catch (Exception $e) {
-            return $monto;
+
+        if (str_contains($limpio, ',')) {
+            if (! preg_match('/^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d+$/', $limpio)) {
+                return $original;
+            }
+            $normalizado = str_replace(['.', ','], ['', '.'], $limpio);
+        } elseif (preg_match('/^-?\d+\.\d{1,2}$/', $limpio)) {
+            $normalizado = $limpio;
+        } elseif (preg_match('/^-?\d{1,3}(?:\.\d{3})+$/', $limpio)) {
+            $normalizado = str_replace('.', '', $limpio);
+        } elseif (preg_match('/^-?\d+$/', $limpio)) {
+            $normalizado = $limpio;
+        } else {
+            return $original;
         }
+
+        return number_format((float) $normalizado, 2, ',', '.');
     }
 }
 
