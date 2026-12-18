@@ -904,3 +904,36 @@ test('completar desde el expediente: sugiere el causante como titular y lo carga
     Livewire::actingAs(editorDeResoluciones())->test(CrearResolucion::class, ['tipo' => 'AplicarPagos'])
         ->call('usarPlantilla')->set('datos.num_exp', '1234/440-2026')->assertDontSee('Usar «');
 });
+
+test('lista: "Modificar datos" sincroniza manzana, lote y borrado de número con documento_html', function () {
+    $user = editorDeResoluciones();
+    Permiso::create(['user_id' => $user->id, 'nombre' => 'resolucion_ver']);
+
+    Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Cancelacion8042'])
+        ->call('usarPlantilla')
+        ->set('datos.num_exp', '1234/440-2026')
+        ->set('datos.num_res', '150/2026')
+        ->set('datos.manzana', 'B')->set('datos.lote', '6A')->set('datos.nombre_barrio', '16 de Junio')
+        ->set('datos.nombre_titular', 'Maria Elena Brizuela')->set('datos.dni_titular', '16.784.569')
+        ->set('datos.num_dictamen', '1874/26')
+        ->call('guardarPlantilla')->assertHasNoErrors();
+
+    $res = Resolucion::sole();
+
+    Livewire::actingAs($user)->test(Resoluciones::class)
+        ->call('cargarResolucion', $res->id)
+        ->set('resolucionForm.numero_resolucion', '')
+        ->set('resolucionForm.cod_barrio', 'C')
+        ->set('resolucionForm.cod_casa', '12')
+        ->call('guardarEdicion')->assertHasNoErrors();
+
+    $res->refresh();
+    $texto = textoPlano($res->documento_html);
+
+    expect($res->numero_resolucion)->toBeNull()
+        ->and($res->datos['campos']['num_res'])->toBe('')
+        ->and($res->datos['campos']['manzana'])->toBe('C')
+        ->and($res->datos['campos']['lote'])->toBe('12')
+        ->and($texto)->not->toContain('150/2026')
+        ->and($texto)->toContain('MANZANA C - LOTE 12 DEL BARRIO 16 DE JUNIO');
+});

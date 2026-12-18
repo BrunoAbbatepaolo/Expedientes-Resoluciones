@@ -96,11 +96,13 @@ class ResolucionForm extends Form
         /** @var array{campos?: array<string, mixed>}|null $guardados cast 'array' del modelo */
         $guardados = $this->resolucion->datos;
         if (is_array($guardados) && isset($guardados['campos'])) {
-            $guardados['campos'] = array_merge($guardados['campos'], array_filter([
-                'num_exp' => $datos['numero_exp'] ?? null,
-                'num_res' => $datos['numero_resolucion'] ?? null,
-                'fecha_res' => $datos['fecha'] ?? null,
-            ], fn ($v) => $v !== null));
+            $guardados['campos'] = array_merge($guardados['campos'], [
+                'num_exp' => $datos['numero_exp'] ?? '',
+                'num_res' => $datos['numero_resolucion'] ?? '',
+                'fecha_res' => $datos['fecha'] ?? '',
+                'manzana' => $datos['cod_barrio'] ?? '',
+                'lote' => $datos['cod_casa'] ?? '',
+            ]);
             $datos['datos'] = $guardados;
         }
 
