@@ -41,6 +41,15 @@ test('busca por número (prefijo) y por causante', function () {
         ->and($this->servicio->buscar(['texto' => '100%'])->total())->toBe(0);
 });
 
+test('busca por DNI del causante y acepta número con guiones', function () {
+    MitivFalso::expediente('7780/440-2026', 'GARCIA, ANA', [], [], '30111222');
+    MitivFalso::expediente('3011/440-2026', 'LOPEZ, PEDRO', [], [], '25999888');
+
+    expect($this->servicio->buscar(['texto' => '30111222'])->items()[0]->numero)->toBe('7780/440-2026')
+        ->and($this->servicio->buscar(['texto' => '3011'])->total())->toBe(2)
+        ->and($this->servicio->buscar(['texto' => '7780-440-2026'])->items()[0]->numero)->toBe('7780/440-2026');
+});
+
 test('filtra por oficina donde está hoy el expediente', function () {
     MitivFalso::expediente('1/440-2026', 'A', [[$this->mesa, '2026-01-01 10:00'], [$this->legal, '2026-02-01 10:00']]);
     MitivFalso::expediente('2/440-2026', 'B', [[$this->legal, '2026-01-01 10:00'], [$this->mesa, '2026-02-01 10:00']]);

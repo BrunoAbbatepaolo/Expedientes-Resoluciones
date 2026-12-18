@@ -96,10 +96,16 @@ class ExpedientesIpv
         $texto = trim((string) ($filtros['texto'] ?? ''));
         if ($texto !== '') {
             $escapado = self::escaparLike($texto);
-            // Un número de expediente (ej. "7780/440-2026" o "7780") se busca por prefijo,
-            // que usa el índice único; cualquier otro texto, por causante o asunto.
-            if (preg_match('/^\d+(\/[\d\-]*)?$/', $texto)) {
-                $query->where('e.numero', $like, $escapado.'%');
+            // Solo dígitos: busca por prefijo del número de expediente y por documento del causante.
+            // Número con barra o guiones (ej. "7780/440-2026" o "7780-440-2026"): normaliza el primer guion a "/".
+            if (preg_match('/^\d+$/', $texto)) {
+                $query->where(function ($q) use ($like, $escapado) {
+                    $q->where('e.numero', $like, $escapado.'%')
+                        ->orWhere('c.numero_documento', $like, $escapado.'%');
+                });
+            } elseif (preg_match('/^(\d+)[\/\-]([\d\-]*)$/', $texto, $m)) {
+                $normalizado = self::escaparLike($m[1].'/'.$m[2]);
+                $query->where('e.numero', $like, $normalizado.'%');
             } else {
                 $query->where(function ($q) use ($like, $escapado) {
                     $q->where('c.nombre', $like, '%'.$escapado.'%')
