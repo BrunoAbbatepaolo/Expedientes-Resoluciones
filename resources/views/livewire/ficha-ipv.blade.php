@@ -199,15 +199,16 @@
             {{-- Resoluciones vinculadas a este expediente (se enlazan por su número) --}}
             @if (auth()->user()->permiso('resolucion_ver'))
                 @php
-                    $oficinaPropia = auth()->user()->oficinaAsignadaId();
+                    $oficinaPropia = auth()->user()->oficinaAsignadaId() ?? auth()->user()->oficinaIdPara('resolucion_ver');
                 @endphp
                 <section class="sirex-glass-card rounded-[14px] p-5" aria-labelledby="resoluciones-vinculadas">
                     <h2 id="resoluciones-vinculadas" class="mb-3 text-sm font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50">Resoluciones</h2>
                     <ul class="-mx-2 space-y-1 text-sm">
                         @forelse ($resoluciones as $res)
                             @php
-                                // Los PDF se sirven solo a la oficina que cargó la resolución (o si es una resolución vieja sin oficina).
-                                $accesible = $res->oficina_id === null || (int) $res->oficina_id === (int) $oficinaPropia;
+                                // Los PDF se sirven a la oficina dueña, a la que tiene un pase activo (o si es una resolución vieja sin oficina).
+                                $accesible = $res->oficina_id === null
+                                    || ($oficinaPropia && ((int) $res->oficina_id === (int) $oficinaPropia || $res->recibidaPor((int) $oficinaPropia)));
                                 $urlPdf = $accesible ? $res->urlPdf() : null;
                                 $tipoRes = $res->tipo ? \App\Services\Resoluciones\Tipos::nombre($res->tipo) : null;
                             @endphp
