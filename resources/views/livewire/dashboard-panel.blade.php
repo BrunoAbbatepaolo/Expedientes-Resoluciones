@@ -55,7 +55,7 @@
                             <th class="px-3 py-2.5 sm:px-5">Número</th>
                             <th class="px-3 py-2.5 sm:px-5">Asunto</th>
                             <th class="hidden px-3 py-2.5 sm:px-5 sm:table-cell">Ingreso</th>
-                            <th class="hidden px-3 py-2.5 sm:px-5 sm:table-cell xl:hidden 2xl:table-cell">Estado</th>
+                            <th class="hidden px-3 py-2.5 sm:px-5 sm:table-cell">Estado</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -79,7 +79,7 @@
                                     @endif
                                 </td>
                                 <td class="hidden whitespace-nowrap px-3 py-3 sm:px-5 tabular-nums text-ipv-ink/65 dark:text-ipv-ink-dark/65 sm:table-cell">{{ \Carbon\Carbon::parse($exp->fecha_ingreso)->format('d/m/Y') }}</td>
-                                <td class="hidden px-3 py-3 sm:px-5 sm:table-cell xl:hidden 2xl:table-cell">
+                                <td class="hidden px-3 py-3 sm:px-5 sm:table-cell">
                                     <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold
                                         {{ $egresado
                                             ? 'border-ipv-ink/15 bg-ipv-ink/[0.06] text-ipv-ink/65 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark/70'
