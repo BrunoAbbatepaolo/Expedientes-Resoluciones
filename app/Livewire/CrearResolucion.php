@@ -239,7 +239,7 @@ class CrearResolucion extends Component
                 fecha: $this->datos['fecha_res'],
                 codBarrio: $this->datos['manzana'] ?? null,
                 codCasa: $this->datos['lote'] ?? null,
-                barrio: $this->datos['nombre_barrio'] ?? null,
+                barrio: $this->barrioDeDatos(),
                 plantilla: Documento::html($this->tipo, $this->datos, $this->articulosQuitados),
                 tipo: $this->tipo,
                 datos: ['campos' => $this->datos, 'articulos_quitados' => $this->articulosQuitados],
@@ -545,7 +545,7 @@ class CrearResolucion extends Component
                 fecha: ($this->datos['fecha_res'] ?? '') ?: now()->toDateString(),
                 codBarrio: $this->datos['manzana'] ?? null,
                 codCasa: $this->datos['lote'] ?? null,
-                barrio: $this->datos['nombre_barrio'] ?? null,
+                barrio: $this->barrioDeDatos(),
                 plantilla: $conDiseno ? Documento::rutasRelativas($this->plantilla) : $this->plantilla,
                 tipo: $conDiseno ? $this->tipo : null,
                 datos: $conDiseno ? ['personalizado' => true] : null,
@@ -762,6 +762,19 @@ class CrearResolucion extends Component
         $texto = trim((string) $texto);
 
         return $texto === '' ? null : $texto;
+    }
+
+    /** Unifica nombre_barrio, nombre_plan (Transferencias) y nombre_emprendimiento (Rescisiones) en la columna barrio. */
+    private function barrioDeDatos(): ?string
+    {
+        foreach (['nombre_barrio', 'nombre_plan', 'nombre_emprendimiento'] as $clave) {
+            $valor = self::textoONull($this->datos[$clave] ?? null);
+            if ($valor !== null) {
+                return $valor;
+            }
+        }
+
+        return null;
     }
 
     protected function messages(): array

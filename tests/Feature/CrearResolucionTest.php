@@ -937,3 +937,30 @@ test('lista: "Modificar datos" sincroniza manzana, lote y borrado de número con
         ->and($texto)->not->toContain('150/2026')
         ->and($texto)->toContain('MANZANA C - LOTE 12 DEL BARRIO 16 DE JUNIO');
 });
+
+test('Transferencias y Resciciones guardan nombre_plan y nombre_emprendimiento en la columna barrio', function () {
+    $user = editorDeResoluciones();
+
+    Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Transferencias'])
+        ->call('usarPlantilla')
+        ->set('datos.num_exp', '1234/440-2026')
+        ->set('datos.nombre_plan', '60 Viviendas en Yerba Buena')
+        ->set('datos.nombre_titular_nuevo', 'Perez Juan')
+        ->set('datos.dni_titular_nuevo', '30.111.222')
+        ->set('datos.num_dictamen', '100/26')
+        ->call('guardarPlantilla')->assertHasNoErrors();
+
+    $transferencia = Resolucion::latest('id')->first();
+    expect($transferencia->barrio)->toBe('60 Viviendas en Yerba Buena');
+
+    Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Resciciones'])
+        ->call('usarPlantilla')
+        ->set('datos.num_exp', '1235/440-2026')
+        ->set('datos.nombre_emprendimiento', 'Lomas de Tafi Sector XII')
+        ->set('datos.nombre_titular', 'Gomez Ana')
+        ->set('datos.dni_titular', '28.333.444')
+        ->call('guardarPlantilla')->assertHasNoErrors();
+
+    $rescision = Resolucion::latest('id')->first();
+    expect($rescision->barrio)->toBe('Lomas de Tafi Sector XII');
+});
