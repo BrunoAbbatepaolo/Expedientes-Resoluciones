@@ -16,8 +16,8 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $empleado_id
  * @property list<int> $dias 1 = lunes … 7 = domingo
- * @property string $desde_maniana
- * @property string $hasta_maniana
+ * @property string|null $desde_maniana
+ * @property string|null $hasta_maniana
  * @property string|null $desde_tarde
  * @property string|null $hasta_tarde
  * @property int|null $tolerancia
