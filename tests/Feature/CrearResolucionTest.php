@@ -964,3 +964,44 @@ test('Transferencias y Resciciones guardan nombre_plan y nombre_emprendimiento e
     $rescision = Resolucion::latest('id')->first();
     expect($rescision->barrio)->toBe('Lomas de Tafi Sector XII');
 });
+
+test('avisa de forma no bloqueante si el expediente ya tiene resoluciones y destaca las del mismo tipo', function () {
+    $user = editorDeResoluciones();
+    $oficinaId = $user->oficinaAsignadaId();
+
+    $misma = Resolucion::factory()->create([
+        'oficina_id' => $oficinaId,
+        'tipo' => 'Cancelaciones',
+        'numero_resolucion' => '100/2026',
+        'numero_exp' => '1234/440-2026',
+    ]);
+    Resolucion::factory()->create([
+        'oficina_id' => $oficinaId,
+        'tipo' => 'AplicarPagos',
+        'numero_resolucion' => null,
+        'numero_exp' => '1234/440-2026',
+    ]);
+    Resolucion::factory()->create([
+        'oficina_id' => Oficina::factory()->create()->id,
+        'tipo' => 'Cancelaciones',
+        'numero_resolucion' => '999/2026',
+        'numero_exp' => '1234/440-2026',
+    ]);
+
+    Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Cancelaciones'])
+        ->call('usarPlantilla')
+        ->set('datos.num_exp', '1234/440-2026')
+        ->assertSee('100/2026')
+        ->assertSee('Mismo tipo')
+        ->assertSee('Aplicar pagos')
+        ->assertSee('Ver PDF')
+        ->assertSeeHtml(route('resoluciones.imprimir', $misma))
+        ->assertDontSee('999/2026')
+        ->set('datos.nombre_titular', 'Garcia Ana')
+        ->set('datos.dni_titular', '20.111.222')
+        ->set('datos.num_dictamen', '50/26')
+        ->call('guardarPlantilla')
+        ->assertHasNoErrors();
+
+    expect(Resolucion::where('oficina_id', $oficinaId)->count())->toBe(3);
+});

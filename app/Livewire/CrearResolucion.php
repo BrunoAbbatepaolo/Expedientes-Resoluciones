@@ -704,6 +704,40 @@ class CrearResolucion extends Component
     }
 
     /**
+     * Resoluciones visibles ya cargadas para este expediente (aviso no bloqueante en el editor).
+     *
+     * @return list<array{id: int, etiqueta: string, tipoNombre: string, mismoTipo: bool, urlPdf: ?string}>
+     */
+    #[Computed]
+    public function resolucionesDelExpediente(): array
+    {
+        $numero = trim((string) ($this->datos['num_exp'] ?? ''));
+        $usuario = auth()->user();
+        if (mb_strlen($numero) < 3 || ! $usuario) {
+            return [];
+        }
+
+        return Resolucion::query()
+            ->visiblesPara($usuario)
+            ->with('archivos')
+            ->where('numero_exp', $numero)
+            ->when($this->corrigiendoId, fn ($q) => $q->where('id', '!=', $this->corrigiendoId))
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(fn (Resolucion $r): array => [
+                'id' => (int) $r->id,
+                'etiqueta' => $r->numero_resolucion
+                    ? 'la resolución '.$r->numero_resolucion
+                    : (Tipos::esNota($r->tipo) ? 'una nota' : 'una resolución s/n'),
+                'tipoNombre' => $r->tipo ? Tipos::nombre($r->tipo) : 'Sin tipo',
+                'mismoTipo' => $r->tipo === $this->tipo,
+                'urlPdf' => $r->urlPdf(),
+            ])
+            ->all();
+    }
+
+    /**
      * El causante del expediente (sistema viejo) como titular, si este tipo de resolución lleva titular y todavía
      * no se cargó uno. Es una sugerencia que la persona acepta: no siempre el causante es el titular.
      */
