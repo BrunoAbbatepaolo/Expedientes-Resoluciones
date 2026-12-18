@@ -1005,3 +1005,20 @@ test('avisa de forma no bloqueante si el expediente ya tiene resoluciones y dest
 
     expect(Resolucion::where('oficina_id', $oficinaId)->count())->toBe(3);
 });
+
+test('pasar de Completar los datos a Cambiar el texto conserva los datos cargados', function () {
+    $user = editorDeResoluciones();
+
+    $c = Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Cancelacion8042'])
+        ->call('usarPlantilla')
+        ->set('datos.num_exp', '1234/440-2026')
+        ->set('datos.nombre_titular', 'Brizuela Maria')
+        ->set('datos.manzana', 'K')
+        ->set('modo', '')
+        ->call('usarPersonalizado');
+
+    expect($c->get('plantilla'))
+        ->toContain('1234/440-2026')
+        ->toContain('BRIZUELA MARIA')
+        ->toContain('K');
+});

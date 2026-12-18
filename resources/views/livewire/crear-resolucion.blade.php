@@ -61,7 +61,18 @@
 
         @elseif ($modo === 'plantilla')
         @include('livewire.partials.autocompletar-resolucion')
-        <div class="min-h-screen bg-black/[0.02] dark:bg-white/[0.02] -mx-6 -my-6 p-6">
+        <div class="min-h-screen bg-black/[0.02] dark:bg-white/[0.02] -mx-6 -my-6 p-6"
+            x-data="{ cambios: false, guardando: false, saliendo: false }"
+            x-on:input="cambios = true"
+            x-on:change="cambios = true"
+            x-on:beforeunload.window="if (cambios && ! guardando && ! saliendo) { $event.preventDefault(); $event.returnValue = ''; }"
+            x-on:livewire:navigate.document="
+                if (! cambios || guardando || saliendo) return;
+                $event.preventDefault();
+                const destino = $event.detail.url;
+                confirmar({ titulo: '¿Salir sin guardar?', texto: 'Se pierde lo que cargaste en la resolución.', boton: 'Salir igual', cancelar: 'Seguir editando', tono: 'peligro' })
+                    .then((ok) => { if (ok) { saliendo = true; Livewire.navigate(destino); } });
+            ">
             <div class="sirex-glass-card sticky top-2 z-30 mb-6 -mx-6 flex flex-wrap items-center justify-between gap-3 rounded-lg px-6 py-3">
                 <div class="flex items-center gap-4">
                     <button type="button" wire:click="$set('modo', '')"
@@ -95,7 +106,7 @@
                 @include('livewire.partials.numero-sugerido')
                 @include('livewire.partials.campo-expediente-barra')
                 {{-- La pestaña del PDF se abre al volver la respuesta; si el navegador la bloquea, se abre en esta. --}}
-                <button type="button" x-data="{ guardando: false }" x-bind:disabled="guardando"
+                <button type="button" x-bind:disabled="guardando"
                     x-on:click="
                         guardando = true;
                         $wire.guardarPlantilla().then((url) => {
@@ -136,6 +147,7 @@
             x-data="{
                 marcadores: 0,
                 guardando: false,
+                saliendo: false,
                 cambios: false,
                 async volver() {
                     if (this.cambios && ! await confirmar({ titulo: '¿Volver sin guardar?', texto: 'Se pierde lo que escribiste en el documento.', boton: 'Volver igual', cancelar: 'Seguir editando', tono: 'peligro' })) return;
@@ -167,7 +179,16 @@
                     }).catch(() => { this.guardando = false; });
                 },
             }"
-            x-on:beforeunload.window="if (cambios && ! guardando) { $event.preventDefault(); $event.returnValue = ''; }"
+            x-on:input="cambios = true"
+            x-on:change="cambios = true"
+            x-on:beforeunload.window="if (cambios && ! guardando && ! saliendo) { $event.preventDefault(); $event.returnValue = ''; }"
+            x-on:livewire:navigate.document="
+                if (! cambios || guardando || saliendo) return;
+                $event.preventDefault();
+                const destino = $event.detail.url;
+                confirmar({ titulo: '¿Salir sin guardar?', texto: 'Se pierde lo que escribiste en el documento.', boton: 'Salir igual', cancelar: 'Seguir editando', tono: 'peligro' })
+                    .then((ok) => { if (ok) { saliendo = true; Livewire.navigate(destino); } });
+            "
             x-init="
                 $nextTick(() => contar());
                 // Lo que se escribe en la barra (expediente y N° de resolución) se completa solo en el documento.
