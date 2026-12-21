@@ -1223,3 +1223,45 @@
 .sirex-crear-icono { animation: sirex-pop 380ms cubic-bezier(.3, 1.6, .5, 1) backwards; }
 .sirex-autocompletar:hover .sirex-autocompletar-subir { animation: sirex-flota 900ms ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .sirex-crear-icono, .sirex-autocompletar:hover .sirex-autocompletar-subir { animation: none; } }
+
+/* ── Modo de mayor legibilidad (U13) ──
+   Fuera de @layer para prevalecer sobre las utilidades de Tailwind v4. */
+html.sirex-legible { font-size: 112.5%; }
+
+html.sirex-legible:not(.dark) .sirex-glass {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(0, 81, 158, 0.2);
+}
+html.sirex-legible.dark .sirex-glass {
+    background: rgba(15, 23, 32, 0.94);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+html.sirex-legible:not(.dark) .sirex-glass-card {
+    background: rgba(255, 255, 255, 0.88);
+    border-color: rgba(0, 81, 158, 0.22);
+}
+html.sirex-legible.dark .sirex-glass-card {
+    background: rgba(22, 32, 44, 0.9);
+    border-color: rgba(255, 255, 255, 0.16);
+}
+html.sirex-legible:not(.dark) .sirex-campo {
+    border-color: rgba(0, 81, 158, 0.35);
+    background: rgba(255, 255, 255, 0.96);
+}
+html.sirex-legible.dark .sirex-campo {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.1);
+}
+html.sirex-legible:not(.dark) .sirex-ayuda,
+html.sirex-legible:not(.dark) .sirex-modal-subtitulo { color: rgba(31, 41, 55, 0.84); }
+html.sirex-legible.dark .sirex-ayuda,
+html.sirex-legible.dark .sirex-modal-subtitulo { color: rgba(229, 233, 238, 0.86); }
+html.sirex-legible:not(.dark) .sirex-etiqueta { color: rgba(31, 41, 55, 0.92); }
+html.sirex-legible.dark .sirex-etiqueta { color: rgba(229, 233, 238, 0.92); }
+
+html.sirex-legible:not(.dark) [class*="text-ipv-ink/4"],
+html.sirex-legible:not(.dark) [class*="text-ipv-ink/5"],
+html.sirex-legible:not(.dark) [class*="text-ipv-ink/6"] { color: rgba(31, 41, 55, 0.82); }
+html.sirex-legible.dark [class*="dark:text-ipv-ink-dark/4"],
+html.sirex-legible.dark [class*="dark:text-ipv-ink-dark/5"],
+html.sirex-legible.dark [class*="dark:text-ipv-ink-dark/6"] { color: rgba(229, 233, 238, 0.85); }

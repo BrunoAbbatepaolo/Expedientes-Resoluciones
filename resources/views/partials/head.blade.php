@@ -15,13 +15,18 @@
 @endphp
 <title>{{ $titulo ? $titulo.' · SiRex' : 'SiRex · Instituto Provincial de la Vivienda' }}</title>
 
-{{-- Aplica el tema antes de pintar para evitar el parpadeo claro/oscuro (ver window.aplicarTema en app.js). --}}
+{{-- Aplica el tema y el modo de legibilidad antes de pintar para evitar parpadeos (ver app.js). --}}
 <script>
     (function () {
         var tema = null;
-        try { tema = localStorage.getItem('theme'); } catch (e) {}
+        var legible = false;
+        try {
+            tema = localStorage.getItem('theme');
+            legible = localStorage.getItem('legibilidad') === '1';
+        } catch (e) {}
         var oscuro = tema === 'dark' || (!tema && window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.classList.toggle('dark', oscuro);
+        document.documentElement.classList.toggle('sirex-legible', legible);
     })();
 </script>
 @vite(['resources/css/app.css', 'resources/js/app.js'])

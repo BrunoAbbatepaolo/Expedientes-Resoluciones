@@ -132,13 +132,16 @@ window.aplicarTema = function (tema) {
 
 function reaplicarTema() {
     let tema = null
+    let legible = false
     try {
         tema = localStorage.getItem('theme')
+        legible = localStorage.getItem('legibilidad') === '1'
     } catch (e) {
         // localStorage bloqueado: se sigue al sistema.
     }
     const oscuro = tema === 'dark' || (!tema && window.matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.classList.toggle('dark', oscuro)
+    document.documentElement.classList.toggle('sirex-legible', legible)
 }
 
 // wire:navigate copia los atributos del <html> que manda el servidor (sin la clase 'dark') y
@@ -154,5 +157,29 @@ window.temaActual = function () {
         return localStorage.getItem('theme') || 'system'
     } catch (e) {
         return 'system'
+    }
+}
+
+window.aplicarLegibilidad = function (activo) {
+    const habilitado = Boolean(activo)
+    try {
+        if (habilitado) {
+            localStorage.setItem('legibilidad', '1')
+        } else {
+            localStorage.removeItem('legibilidad')
+        }
+    } catch (e) {
+        // localStorage bloqueado: se aplica igual en esta página.
+    }
+
+    document.documentElement.classList.toggle('sirex-legible', habilitado)
+    window.dispatchEvent(new CustomEvent('legibilidad-changed', { detail: { activo: habilitado } }))
+}
+
+window.legibilidadActiva = function () {
+    try {
+        return localStorage.getItem('legibilidad') === '1'
+    } catch (e) {
+        return false
     }
 }

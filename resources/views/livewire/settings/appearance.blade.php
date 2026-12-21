@@ -52,5 +52,23 @@ new class extends Component
                 </button>
             @endforeach
         </div>
+
+        <div x-data="{ legible: legibilidadActiva() }"
+            x-on:legibilidad-changed.window="legible = $event.detail.activo"
+            class="mt-6 flex items-center justify-between gap-4 rounded-xl border border-ipv-blue/15 bg-white/50 p-4 dark:border-white/12 dark:bg-white/[0.03]">
+            <div class="min-w-0">
+                <p id="legibilidad-titulo" class="text-sm font-semibold text-ipv-ink dark:text-ipv-ink-dark">Letra más grande y más contraste</p>
+                <p class="mt-0.5 text-xs leading-snug text-ipv-ink/60 dark:text-ipv-ink-dark/60">Agranda la letra base y refuerza el contraste de paneles y textos secundarios. Se guarda en este navegador.</p>
+            </div>
+            <button type="button" role="switch" aria-labelledby="legibilidad-titulo"
+                :aria-checked="legible.toString()"
+                @click="aplicarLegibilidad(! legible)"
+                :class="legible ? 'bg-ipv-blue dark:bg-ipv-blue-light' : 'bg-ipv-ink/20 dark:bg-white/20'"
+                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ipv-blue dark:focus-visible:outline-ipv-blue-light">
+                <span aria-hidden="true"
+                    :class="legible ? 'translate-x-5' : 'translate-x-0.5'"
+                    class="inline-block size-5 rounded-full bg-white shadow transition-transform dark:bg-[#0f1720]"></span>
+            </button>
+        </div>
     </x-settings.layout>
 </div>
