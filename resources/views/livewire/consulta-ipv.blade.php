@@ -70,6 +70,10 @@
                             <input id="planilla-hora-hasta" type="time" name="hora_hasta" x-model="horaHasta" class="sirex-campo" />
                         </div>
                     </div>
+                    <label class="flex cursor-pointer items-center gap-2 text-sm text-ipv-ink/85 dark:text-ipv-ink-dark/85">
+                        <input type="checkbox" name="por_destino" value="1" class="size-4 rounded border-ipv-blue/30 text-ipv-blue focus:ring-ipv-blue/30 dark:border-white/20 dark:bg-white/[0.06]" />
+                        <span>Una hoja por oficina destino</span>
+                    </label>
                     <p class="sirex-error" x-show="error" x-text="error" role="alert"></p>
                 </div>
                 <div class="sirex-modal-pie">

@@ -29,6 +29,8 @@ class PasesEmitidos extends Component
     #[Url(except: '')]
     public string $hasta = '';
 
+    public bool $porDestino = false;
+
     public function mount(): void
     {
         abort_unless((bool) auth()->user()?->puedeImprimirPases(), 403);

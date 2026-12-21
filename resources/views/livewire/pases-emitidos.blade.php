@@ -2,6 +2,7 @@
     $entrada = 'w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/30 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark';
     $boton = 'sirex-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium';
     $parametros = ['origen' => $origenId, 'desde' => $desde, 'hasta' => $hasta];
+    $parametrosImprimir = $parametros + ($porDestino ? ['por_destino' => 1] : []);
 @endphp
 
 <div class="space-y-4">
@@ -31,10 +32,14 @@
                 @if (auth()->user()->permiso('exportar_listados'))
                     <a href="{{ route('expedientes.ipv.pases.csv', $parametros) }}" class="{{ $boton }} flex-1 bg-ipv-blue text-white">CSV</a>
                 @endif
-                <a href="{{ route('expedientes.ipv.pases.imprimir', $parametros) }}" target="_blank" rel="noopener"
+                <a href="{{ route('expedientes.ipv.pases.imprimir', $parametrosImprimir) }}" target="_blank" rel="noopener"
                     class="{{ $boton }} flex-1 border border-ipv-blue/30 text-ipv-blue dark:border-white/20 dark:text-ipv-blue-light">Imprimir</a>
             </div>
         @endif
+        <label class="flex w-fit cursor-pointer items-center gap-2 text-sm text-ipv-ink/80 sm:col-span-2 lg:col-span-4 dark:text-ipv-ink-dark/80">
+            <input type="checkbox" wire:model.live="porDestino" class="size-4 rounded border-ipv-blue/30 text-ipv-blue focus:ring-ipv-blue/30 dark:border-white/20 dark:bg-white/[0.06]" />
+            <span>Una hoja por oficina destino</span>
+        </label>
     </div>
 
     @if ($error)
