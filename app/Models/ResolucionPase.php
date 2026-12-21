@@ -65,6 +65,7 @@ class ResolucionPase extends Model
         ];
     }
 
+    /** @return BelongsTo<Resolucion, $this> */
     public function resolucion(): BelongsTo
     {
         return $this->belongsTo(Resolucion::class);
