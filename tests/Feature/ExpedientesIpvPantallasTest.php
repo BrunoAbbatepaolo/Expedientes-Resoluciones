@@ -202,3 +202,21 @@ test('al cargar un expediente avisa si no lo encuentra y normaliza guiones al bu
         ->assertHasNoErrors('busquedaExp')
         ->assertSet('expedienteForm.num_exp', '1234/440-2026');
 });
+
+test('la consulta IPV usa el selector de oficinas con buscador y filtra por oficinaId', function () {
+    $mesa = MitivFalso::oficina('MESA DE ENTRADAS');
+    MitivFalso::expediente('100/440-2026', 'GARCIA, ANA', [[$this->legal, '2026-09-10 10:00']]);
+    MitivFalso::expediente('200/440-2026', 'LOPEZ, PEDRO', [[$mesa, '2026-09-10 10:00']]);
+
+    Livewire::withoutLazyLoading()->actingAs($this->user)
+        ->test(ConsultaIpv::class)
+        ->assertSeeHtml('role="combobox"')
+        ->assertSeeHtml('aria-autocomplete="list"')
+        ->assertSeeHtml("modelo: 'oficinaId'")
+        ->assertSeeHtml('this.$wire.set(this.modelo, opcion.id)')
+        ->set('oficinaId', $this->legal)
+        ->assertSee('100/440-2026')
+        ->assertDontSee('200/440-2026')
+        ->set('oficinaId', null)
+        ->assertSee('200/440-2026');
+});

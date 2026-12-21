@@ -14,16 +14,10 @@
         </p>
     </div>
 
-    <div class="sirex-glass-card grid gap-3 rounded-[14px] p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
-        <label class="block sm:col-span-2 lg:col-span-1">
-            <span class="sr-only">Oficina de origen</span>
-            <select wire:model.live="origenId" class="{{ $entrada }} dark:bg-[#141c26]">
-                <option value="">Todas las oficinas de origen</option>
-                @foreach ($oficinas as $ofi)
-                    <option value="{{ $ofi->id }}">{{ $ofi->nombre }}</option>
-                @endforeach
-            </select>
-        </label>
+    <div class="sirex-glass-card relative z-20 grid gap-3 rounded-[14px] p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
+        <div class="sm:col-span-2 lg:col-span-1">
+            <x-selector-oficina :oficinas="$oficinas" :valor="$origenId" modelo="origenId" etiqueta="Oficina de origen" vacio="Todas las oficinas de origen" />
+        </div>
         <label class="block">
             <span class="sr-only">Desde</span>
             <input type="date" wire:model.live="desde" title="Desde" class="{{ $entrada }}" />

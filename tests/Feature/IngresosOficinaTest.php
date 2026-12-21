@@ -136,3 +136,20 @@ test('preselecciona la oficina activa del usuario si no viene en la URL', functi
     Livewire::actingAs($this->user)->withQueryParams(['oficina' => $this->otra])->test(IngresosOficina::class)
         ->assertSet('oficinaId', $this->otra);
 });
+
+test('usa el selector de oficinas con buscador ligado a oficinaId', function () {
+    MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->legal, '2026-09-10 10:00']]);
+
+    Livewire::actingAs($this->user)->test(IngresosOficina::class)
+        ->assertSeeHtml('role="combobox"')
+        ->assertSeeHtml('aria-autocomplete="list"')
+        ->assertSeeHtml("modelo: 'oficinaId'")
+        ->assertSeeHtml('this.$wire.set(this.modelo, opcion.id)')
+        ->assertSee('DIRECCION AREA LEGAL')
+        ->set('desde', '2026-09-01')
+        ->set('hasta', '2026-09-30')
+        ->set('oficinaId', $this->legal)
+        ->assertSee('1/440-2026')
+        ->set('oficinaId', null)
+        ->assertSee('Elegí una oficina para ver sus ingresos.');
+});

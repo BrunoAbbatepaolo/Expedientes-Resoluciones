@@ -155,3 +155,19 @@ test('sin exportar_listados puede ver e imprimir pases emitidos, pero el CSV se 
     $this->actingAs($soloVer)->get(route('expedientes.ipv.pases.imprimir', ['desde' => $dia, 'hasta' => $dia]))->assertOk();
     $this->actingAs($soloVer)->get(route('expedientes.ipv.pases.csv', ['desde' => $dia, 'hasta' => $dia]))->assertForbidden();
 });
+
+test('usa el selector de oficinas con buscador ligado a origenId', function () {
+    MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->mesa, now()->format('Y-m-d').' 00:01'], [$this->legal, now()->format('Y-m-d').' 00:02']]);
+
+    Livewire::actingAs($this->user)->test(PasesEmitidos::class)
+        ->assertSeeHtml('role="combobox"')
+        ->assertSeeHtml('aria-autocomplete="list"')
+        ->assertSeeHtml("modelo: 'origenId'")
+        ->assertSeeHtml('this.$wire.set(this.modelo, opcion.id)')
+        ->assertSee('MESA DE ENTRADAS')
+        ->set('origenId', $this->mesa)
+        ->assertSee('1/440-2026')
+        ->set('origenId', $this->legal)
+        ->assertDontSee('1/440-2026');
+});
+
