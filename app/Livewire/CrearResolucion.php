@@ -16,6 +16,7 @@ use App\Traits\AuthorizesOficina;
 use App\Traits\NotificaUi;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -60,6 +61,13 @@ class CrearResolucion extends Component
     // Archivos temporales para PDFs
     public $archivosPDF = [];
 
+    /**
+     * Identifica la lista de vistas previas de esta pestaña en la sesión: con dos pestañas abiertas,
+     * cada una ve solo sus propios adjuntos (antes compartían la lista y se mezclaban por posición).
+     */
+    #[Locked]
+    public string $adjuntosToken = '';
+
     // Documento subido solo para leerlo y autocompletar (no se guarda con la resolución).
     public $documentoAnalizar = null;
 
@@ -85,8 +93,9 @@ class CrearResolucion extends Component
         // Solo letras, números y guiones: evita que un tipo con '.' o '/' apunte a otra vista.
         abort_unless(is_string($tipo) && preg_match('/^[\pL\pN\-]+$/u', $tipo), 404);
 
-        // No heredar PDFs temporales de un borrador anterior en la misma sesión.
-        session()->forget('archivos_pdf_resolucion');
+        // Lista de vistas previas propia de esta pestaña: no hereda la de un borrador anterior ni pisa la de
+        // otra pestaña abierta. Las copias abandonadas las borra resoluciones:limpiar-temporales (2 h sin uso).
+        $this->adjuntosToken = Str::random(24);
 
         $this->tipo = $tipo;
         $this->datos = Tipos::datosVacios();
@@ -369,7 +378,8 @@ class CrearResolucion extends Component
 
     private function limpiarArchivosTemporales(): void
     {
-        Storage::disk('local')->delete(session()->pull('archivos_pdf_resolucion', []));
+        Storage::disk('local')->delete($this->rutasTemporales());
+        $this->guardarRutasTemporales([]);
         $this->archivosPDF = [];
     }
 
@@ -391,12 +401,11 @@ class CrearResolucion extends Component
     {
         if (isset($this->archivosPDF[$index])) {
             // Eliminar archivo físico si existe
-            $sesionArchivos = session()->get('archivos_pdf_resolucion', []);
+            $sesionArchivos = $this->rutasTemporales();
             if (isset($sesionArchivos[$index])) {
                 Storage::disk('local')->delete($sesionArchivos[$index]);
                 unset($sesionArchivos[$index]);
-                $sesionArchivos = array_values($sesionArchivos);
-                session()->put('archivos_pdf_resolucion', $sesionArchivos);
+                $this->guardarRutasTemporales(array_values($sesionArchivos));
             }
 
             // Mismo reindexado que la sesión: la vista previa usa el índice para
@@ -432,7 +441,7 @@ class CrearResolucion extends Component
     /** Deja el archivo adjunto a la resolución que se está creando (se guarda con ella). */
     private function adjuntar($archivo): void
     {
-        $sesionArchivos = session()->get('archivos_pdf_resolucion', []);
+        $sesionArchivos = $this->rutasTemporales();
 
         // Copia temporal en disco privado para la vista previa. Nombre generado
         // a partir de la extensión ya validada, no del nombre original del
@@ -442,7 +451,25 @@ class CrearResolucion extends Component
 
         $this->archivosPDF[] = $archivo;
 
-        session()->put('archivos_pdf_resolucion', $sesionArchivos);
+        $this->guardarRutasTemporales($sesionArchivos);
+    }
+
+    /** @return list<string> copias de vista previa de esta pestaña */
+    private function rutasTemporales(): array
+    {
+        return array_values((array) (session('archivos_pdf_resolucion', [])[$this->adjuntosToken] ?? []));
+    }
+
+    /** @param  list<string>  $rutas */
+    private function guardarRutasTemporales(array $rutas): void
+    {
+        $listas = (array) session('archivos_pdf_resolucion', []);
+        if ($rutas === []) {
+            unset($listas[$this->adjuntosToken]);
+        } else {
+            $listas[$this->adjuntosToken] = $rutas;
+        }
+        session()->put('archivos_pdf_resolucion', $listas);
     }
 
     /**

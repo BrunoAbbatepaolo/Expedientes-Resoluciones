@@ -68,7 +68,7 @@
                     </div>
                     <div class="flex-1 overflow-hidden border-t border-ipv-blue/10 bg-black/[0.03] dark:border-white/10 dark:bg-white/[0.03]">
                         <iframe
-                            :src="pdfIndex !== null ? '/resoluciones/descargar-pdf/' + pdfIndex : ''"
+                            :src="pdfIndex !== null ? @js(url('/resoluciones/descargar-pdf/'.$adjuntosToken)) + '/' + pdfIndex : ''"
                             class="h-full w-full"
                             frameborder="0"
                         ></iframe>

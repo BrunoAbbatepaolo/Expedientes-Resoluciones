@@ -90,7 +90,8 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         ->name('resoluciones.crear');
 
     // PDFs de resoluciones: se sirven desde disco privado, con autorización.
-    Route::get('/resoluciones/descargar-pdf/{index}', [ResolucionArchivoController::class, 'temporal'])
+    Route::get('/resoluciones/descargar-pdf/{token}/{index}', [ResolucionArchivoController::class, 'temporal'])
+        ->whereAlphaNumeric('token')
         ->whereNumber('index')
         ->name('resoluciones.descargarPdf');
     Route::get('/resoluciones/archivo/{archivo}', [ResolucionArchivoController::class, 'archivo'])
