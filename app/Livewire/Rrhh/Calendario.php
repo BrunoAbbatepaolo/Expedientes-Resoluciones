@@ -31,9 +31,13 @@ class Calendario extends Component
     {
         $feriados = $this->consultar(fn () => $calendario->feriados($this->anio), collect());
         $hoy = Hora::hoy()->startOfDay();
+        $porMes = $feriados->groupBy(fn ($f) => $f->desde->month)->sortKeys();
+        if ($this->anio === $hoy->year) {
+            $porMes = $porMes->sortBy(fn ($_, int $mes) => [$mes < $hoy->month ? 1 : 0, $mes]);
+        }
 
         return view('livewire.rrhh.calendario', [
-            'porMes' => $feriados->groupBy(fn ($f) => $f->desde->month),
+            'porMes' => $porMes,
             'error' => $this->errorFuente,
             'hoy' => $hoy,
             // El próximo día no laborable (o el de hoy), para tenerlo a la vista sin recorrer los meses.
