@@ -12,6 +12,9 @@ Schedule::command('relojes:sincronizar')
     ->runInBackground()
     ->when(fn () => (bool) config('sirex.relojes_activo'));
 
+// Vistas previas de PDFs adjuntos que quedaron sin usar (borradores abandonados, sesiones vencidas).
+Schedule::command('resoluciones:limpiar-temporales')->hourly()->withoutOverlapping();
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
