@@ -21,17 +21,15 @@
         </section>
 
         <section class="sirex-glass-card space-y-3 rounded-[14px] p-4">
-            <h2 class="font-semibold text-ipv-ink dark:text-ipv-ink-dark">Presentismo mensual por oficina</h2>
+            <h2 class="font-semibold text-ipv-ink dark:text-ipv-ink-dark">Presentismo mensual</h2>
             <div class="grid gap-2 sm:grid-cols-2">
-                <x-rrhh.select etiqueta="Oficina" wire:model.live="oficinaPresentismo" vacio="Elegí una oficina" :opciones="$oficinas" />
+                <x-rrhh.select etiqueta="Oficina" wire:model.live="oficinaPresentismo" vacio="Todas las oficinas" :opciones="$oficinas" />
                 <input type="month" wire:model.live="mes" class="{{ $entrada }}" />
             </div>
-            @if ($oficinaPresentismo)
-                <div class="flex flex-wrap gap-2">
-                    <a href="{{ $url('presentismo', ['oficina' => $oficinaPresentismo, 'mes' => $mes]) }}" target="_blank" class="{{ $boton }}">Ver / imprimir</a>
-                    @if ($puedeCsv)<a href="{{ $url('presentismo', ['oficina' => $oficinaPresentismo, 'mes' => $mes], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>@endif
-                </div>
-            @endif
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ $url('presentismo', ['oficina' => $oficinaPresentismo, 'mes' => $mes]) }}" target="_blank" class="{{ $boton }}">Ver / imprimir</a>
+                @if ($puedeCsv)<a href="{{ $url('presentismo', ['oficina' => $oficinaPresentismo, 'mes' => $mes], true) }}" class="{{ $botonCsv }}">Excel (CSV)</a>@endif
+            </div>
         </section>
 
         <section class="sirex-glass-card space-y-3 rounded-[14px] p-4">
