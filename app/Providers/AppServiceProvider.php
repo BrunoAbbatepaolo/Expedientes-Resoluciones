@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -20,6 +21,12 @@ class AppServiceProvider extends ServiceProvider
         // Sin <link rel="preload">: el CSS ya se carga como stylesheet y con wire:navigate
         // el preload duplicado solo generaba advertencias en la consola.
         Vite::usePreloadTagAttributes(false);
+
+        // Detrás de un proxy, request()->ip() sería la del proxy: se confía en X-Forwarded-For solo si viene
+        // de los proxies configurados (SIREX_PROXIES_CONFIABLES).
+        if ($proxies = config('sirex.proxies_confiables')) {
+            TrustProxies::at($proxies);
+        }
 
         // Tope general de pedidos (incluye los de Livewire): por usuario si hay sesión, por IP si no.
         // Los usuarios con sesión tienen más margen porque la búsqueda en vivo y los refrescos automáticos

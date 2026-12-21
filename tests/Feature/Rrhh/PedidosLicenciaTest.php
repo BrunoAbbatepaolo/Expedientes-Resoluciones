@@ -141,3 +141,25 @@ test('con el interruptor apagado no se puede pedir', function () {
     expect(fn () => pedir($this, ['desde' => '2026-11-02', 'hasta' => '2026-11-03']))->toThrow(HttpException::class)
         ->and(PedidosLicencia::contadores($this->jefe))->toBe(['aprobar' => 0, 'confirmar' => 0]);
 });
+
+test('el confirmador no puede confirmar su propio pedido sin jefe', function () {
+    MitivFalso::empleadoRrhh(['legajo' => 333, 'oficina_id' => $this->otra]);
+    $this->rrhh->forceFill(['legajo' => '333'])->save();
+
+    $pedido = $this->servicio->crear(alcanceDeUsuario($this->rrhh), [
+        'tipo_ausencia_id' => $this->enfermedad,
+        'desde' => '2026-10-21',
+        'hasta' => '2026-10-21',
+    ]);
+
+    expect($pedido->estado)->toBe(EstadoPedido::AprobadoJefe);
+
+    try {
+        $this->servicio->confirmar(alcanceDeUsuario($this->rrhh), $pedido->id);
+        $this->fail('Debía impedir confirmar su propio pedido');
+    } catch (ValidationException $e) {
+        expect(collect($e->errors())->flatten()->implode(' '))->toContain('No podés confirmar tu propio pedido');
+    }
+
+    expect($pedido->fresh()->estado)->toBe(EstadoPedido::AprobadoJefe);
+});

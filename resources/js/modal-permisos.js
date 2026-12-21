@@ -14,15 +14,25 @@ export function modalPermisos(catalogo, puedeAdmin = true) {
         resaltadas: [],
         temporizador: null,
 
+        // Multi-oficina: al editar una oficina, lo que ya tiene en todas sus oficinas se ve tildado (y bloqueado).
         activo(clave) {
-            return !!this.$wire.permisos[clave]
+            return !!this.$wire.permisos[clave] || this.heredado(clave)
+        },
+        heredado(clave) {
+            return !!(this.$wire.heredados ?? {})[clave]
+        },
+        get enUnaOficina() {
+            return (this.$wire.alcancePermisos ?? '') !== ''
         },
         titulo(clave) {
             return permisosPorClave[clave]?.titulo ?? clave
         },
         // El servidor ignora los cambios de admin_ver si quien edita no lo tiene: acá se bloquea para no mentir en el resumen.
+        // En una oficina solo se editan los permisos que pueden ser por oficina; el resto vale en todas.
         bloqueado(clave) {
-            return clave === 'admin_ver' && !this.puedeAdmin
+            return (clave === 'admin_ver' && !this.puedeAdmin)
+                || this.heredado(clave)
+                || (this.enUnaOficina && !catalogo.porOficina.includes(clave))
         },
 
         // ---- Cambios ----
@@ -127,11 +137,11 @@ export function modalPermisos(catalogo, puedeAdmin = true) {
         // ---- Resumen de cambios ----
         get agregados() {
             const originales = this.$wire.permisosOriginales ?? {}
-            return todasLasClaves.filter((c) => this.activo(c) && !originales[c])
+            return todasLasClaves.filter((c) => !!this.$wire.permisos[c] && !originales[c])
         },
         get quitados() {
             const originales = this.$wire.permisosOriginales ?? {}
-            return todasLasClaves.filter((c) => !this.activo(c) && originales[c])
+            return todasLasClaves.filter((c) => !this.$wire.permisos[c] && originales[c])
         },
         get hayCambios() {
             return this.agregados.length + this.quitados.length > 0

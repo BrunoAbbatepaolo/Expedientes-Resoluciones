@@ -12,16 +12,10 @@
         </p>
     </div>
 
-    <div class="sirex-glass-card grid gap-3 rounded-[14px] p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto_auto]">
-        <label class="block sm:col-span-2 lg:col-span-1">
-            <span class="sr-only">Oficina</span>
-            <select wire:model.live="oficinaId" class="{{ $entrada }} dark:bg-[#141c26]">
-                <option value="">Elegí una oficina</option>
-                @foreach ($oficinas as $ofi)
-                    <option value="{{ $ofi->id }}">{{ $ofi->nombre }}</option>
-                @endforeach
-            </select>
-        </label>
+    <div class="sirex-glass-card relative z-20 grid gap-3 rounded-[14px] p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto_auto]">
+        <div class="sm:col-span-2 lg:col-span-1">
+            <x-selector-oficina :oficinas="$oficinas" :valor="$oficinaId" modelo="oficinaId" etiqueta="Oficina" vacio="Elegí una oficina" />
+        </div>
         <label class="block">
             <span class="sr-only">Desde</span>
             <input type="date" wire:model.live="desde" title="Desde" class="{{ $entrada }}" />
@@ -30,7 +24,7 @@
             <span class="sr-only">Hasta</span>
             <input type="date" wire:model.live="hasta" title="Hasta" class="{{ $entrada }}" />
         </label>
-        @if ($filas && $filas->total() > 0)
+        @if ($filas && $filas->total() > 0 && auth()->user()->permiso('exportar_listados'))
             <a href="{{ route('expedientes.ipv.ingresos.csv', ['oficina' => $oficinaId, 'desde' => $desde, 'hasta' => $hasta]) }}"
                 class="sirex-btn inline-flex items-center justify-center gap-1.5 rounded-lg bg-ipv-blue px-4 py-2 text-sm font-medium text-white">
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg>

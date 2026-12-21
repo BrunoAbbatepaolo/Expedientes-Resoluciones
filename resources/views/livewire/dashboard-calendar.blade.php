@@ -32,10 +32,6 @@ new class extends Component
 
     public $isEditing = true;
 
-    // TEMPORAL: Permisos manejados desde el front (forzamos a true para que puedas probar)
-    #[Locked]
-    public $hasPermission = true;
-
     public function mount()
     {
         $this->currentMonth = now()->month;
@@ -43,10 +39,42 @@ new class extends Component
     }
 
     #[Computed]
+    public function oficinaId(): ?int
+    {
+        return Auth::user()?->oficinaAsignadaId();
+    }
+
+    #[Computed]
+    public function hasPermission(): bool
+    {
+        return $this->oficinaId !== null;
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<Task> */
+    private function tareasDeOficina()
+    {
+        $oficinaId = $this->oficinaId;
+
+        return $oficinaId !== null
+            ? Task::query()->deOficina($oficinaId)
+            : Task::query()->whereRaw('1 = 0');
+    }
+
+    private function buscarTareaDeOficina(int $taskId): Task
+    {
+        abort_unless($this->hasPermission, 403);
+
+        $task = Task::findOrFail($taskId);
+        abort_unless($task->oficina_id !== null && (int) $task->oficina_id === $this->oficinaId, 403);
+
+        return $task;
+    }
+
+    #[Computed]
     public function availableNames()
     {
         // Compañeros de la oficina del usuario (antes era una lista fija en el código).
-        $oficinaId = Auth::user()->oficinaAsignadaId();
+        $oficinaId = $this->oficinaId;
         if (! $oficinaId) {
             return [Auth::user()->name];
         }
@@ -59,11 +87,6 @@ new class extends Component
             ->values()
             ->all();
     }
-
-    // public function getHasPermissionProperty()
-    // {
-    //     return Auth::user()->permiso('calendario_admin');
-    // }
 
     public function nextMonth()
     {
@@ -81,23 +104,19 @@ new class extends Component
 
     public function openModal($date = null, $taskId = null)
     {
-        if (! $this->hasPermission) {
-            return;
-        }
+        abort_unless($this->hasPermission, 403);
 
         $this->resetValidation();
 
         if ($taskId) {
-            $task = Task::find($taskId);
-            if ($task) {
-                $this->taskId = $task->id;
-                $this->taskTitle = $task->title;
-                $this->taskDescription = $task->description;
-                $this->taskDate = $task->due_date->format('Y-m-d');
-                $this->taskColor = $task->color;
-                $this->taskAssignedTo = $task->assigned_to;
-                $this->isEditing = false;
-            }
+            $task = $this->buscarTareaDeOficina((int) $taskId);
+            $this->taskId = $task->id;
+            $this->taskTitle = $task->title;
+            $this->taskDescription = $task->description;
+            $this->taskDate = $task->due_date->format('Y-m-d');
+            $this->taskColor = $task->color;
+            $this->taskAssignedTo = $task->assigned_to;
+            $this->isEditing = false;
         } else {
             $this->taskId = null;
             $this->taskTitle = '';
@@ -118,9 +137,7 @@ new class extends Component
 
     public function saveTask()
     {
-        if (! $this->hasPermission) {
-            return;
-        }
+        abort_unless($this->hasPermission, 403);
 
         $this->validate([
             'taskTitle' => 'required|string|max:255',
@@ -131,7 +148,7 @@ new class extends Component
         ]);
 
         if ($this->taskId) {
-            $task = Task::findOrFail($this->taskId);
+            $task = $this->buscarTareaDeOficina((int) $this->taskId);
             $task->update([
                 'title' => $this->taskTitle,
                 'description' => $this->taskDescription,
@@ -141,12 +158,14 @@ new class extends Component
             ]);
         } else {
             Task::create([
+                'oficina_id' => $this->oficinaId,
                 'title' => $this->taskTitle,
                 'description' => $this->taskDescription,
                 'due_date' => $this->taskDate,
                 'color' => $this->taskColor,
                 'assigned_to' => $this->taskAssignedTo,
                 'created_by' => Auth::id(),
+                'user_id' => Auth::id(),
                 'is_completed' => false,
             ]);
         }
@@ -156,24 +175,24 @@ new class extends Component
 
     public function toggleCompletion($taskId)
     {
-        if (! $this->hasPermission) {
-            return;
-        }
-
-        $task = Task::find($taskId);
-        if ($task) {
-            $task->update(['is_completed' => ! $task->is_completed]);
-        }
+        $task = $this->buscarTareaDeOficina((int) $taskId);
+        $task->update(['is_completed' => ! $task->is_completed]);
     }
 
     public function deleteTask($taskId)
     {
-        if (! $this->hasPermission) {
-            return;
+        $this->buscarTareaDeOficina((int) $taskId)->delete();
+        $this->closeModal();
+    }
+
+    #[Computed]
+    public function currentTask(): ?Task
+    {
+        if (! $this->taskId || ! $this->hasPermission) {
+            return null;
         }
 
-        Task::find($taskId)?->delete();
-        $this->closeModal();
+        return $this->tareasDeOficina()->find((int) $this->taskId);
     }
 
     #[Computed]
@@ -198,7 +217,11 @@ new class extends Component
     #[Computed]
     public function tasks()
     {
-        return Task::query()
+        if (! $this->hasPermission) {
+            return collect();
+        }
+
+        return $this->tareasDeOficina()
             ->whereYear('due_date', $this->currentYear)
             ->whereMonth('due_date', $this->currentMonth)
             ->get()
@@ -210,7 +233,11 @@ new class extends Component
     #[Computed]
     public function todayTasks()
     {
-        return Task::query()
+        if (! $this->hasPermission) {
+            return collect();
+        }
+
+        return $this->tareasDeOficina()
             ->whereDate('due_date', now()->format('Y-m-d'))
             ->get();
     }
@@ -229,10 +256,11 @@ new class extends Component
             Calendario de Tareas
         </h3>
 
+        @if($this->hasPermission)
         <div class="flex items-center justify-between">
-            <button wire:click="prevMonth" type="button"
-                class="rounded-md p-1 text-ipv-blue hover:bg-black/[0.03] dark:text-ipv-blue-light dark:hover:bg-white/5">
-                <svg class="size-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <button wire:click="prevMonth" type="button" aria-label="Mes anterior" title="Mes anterior"
+                class="grid size-9 place-items-center rounded-lg text-ipv-blue hover:bg-black/[0.03] dark:text-ipv-blue-light dark:hover:bg-white/5">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M15 6l-6 6 6 6" />
                 </svg>
@@ -240,16 +268,22 @@ new class extends Component
             <span class="whitespace-nowrap text-xs font-semibold capitalize text-ipv-ink/80 dark:text-ipv-ink-dark/85">
                 {{ \Carbon\Carbon::create()->month($currentMonth)->locale('es')->translatedFormat('F') }} {{ $currentYear }}
             </span>
-            <button wire:click="nextMonth" type="button"
-                class="rounded-md p-1 text-ipv-blue hover:bg-black/[0.03] dark:text-ipv-blue-light dark:hover:bg-white/5">
-                <svg class="size-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <button wire:click="nextMonth" type="button" aria-label="Mes siguiente" title="Mes siguiente"
+                class="grid size-9 place-items-center rounded-lg text-ipv-blue hover:bg-black/[0.03] dark:text-ipv-blue-light dark:hover:bg-white/5">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M9 6l6 6-6 6" />
                 </svg>
             </button>
         </div>
+        @endif
     </div>
 
+    @if(! $this->hasPermission)
+        <div class="flex flex-1 items-center justify-center p-6">
+            <x-vacio icono="caja">No tenés una oficina asignada. Cuando un administrador te asigne una vas a poder ver y cargar las tareas de tu oficina.</x-vacio>
+        </div>
+    @else
     <!-- Calendar Grid -->
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden p-2">
         <!-- Days of week -->
@@ -440,7 +474,7 @@ new class extends Component
                             <div class="flex flex-col">
                                 <span class="mb-1 text-[10.5px] font-bold uppercase tracking-wider text-ipv-ink/45 dark:text-ipv-ink-dark/45">Estado</span>
                                 @php
-                                    $task = App\Models\Task::find($taskId);
+                                    $task = $this->currentTask;
                                 @endphp
                                 <span class="inline-flex items-center gap-1.5 text-sm font-bold {{ $task && $task->is_completed ? 'text-emerald-600 dark:text-emerald-300' : 'text-[#7a5200] dark:text-ipv-gold-light' }}">
                                     @if ($task && $task->is_completed)
@@ -501,7 +535,7 @@ new class extends Component
                 <div class="sirex-modal-pie !justify-between">
                     <div>
                         @if($taskId)
-                            @php $currentTask = App\Models\Task::find($taskId); @endphp
+                            @php $currentTask = $this->currentTask; @endphp
                             <button wire:click="toggleCompletion({{ $taskId }})" type="button"
                                 class="sirex-boton sirex-boton-chico {{ $currentTask && $currentTask->is_completed ? 'sirex-boton-secundario' : 'sirex-boton-ok' }}">
                                 {{ $currentTask && $currentTask->is_completed ? 'Volver a activar' : 'Completar' }}
@@ -523,5 +557,6 @@ new class extends Component
                 </div>
             </div>
         </div>
+    @endif
     @endif
 </div>

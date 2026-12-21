@@ -20,7 +20,12 @@
                 class="sirex-glass-card overflow-hidden rounded-[14px] transition-shadow duration-200 hover:shadow-md">
                 <div class="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div class="min-w-0">
-                        <h2 class="truncate font-semibold text-ipv-ink dark:text-ipv-ink-dark">{{ $oficina->nombre }}</h2>
+                        <h2 class="flex flex-wrap items-center gap-2 font-semibold text-ipv-ink dark:text-ipv-ink-dark">
+                            <span class="truncate">{{ $oficina->nombre }}</span>
+                            @if ($oficina->numera_resoluciones)
+                                <span class="rounded-full bg-ipv-gold/25 px-2 py-0.5 text-[11px] font-semibold text-[#7a5200] dark:text-ipv-gold-light">Numera resoluciones</span>
+                            @endif
+                        </h2>
                         <p class="text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">
                             @if ($oficina->mitiv_oficina_id)
                                 En el IPV: <span class="font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/75">{{ $nombresIpv[$oficina->mitiv_oficina_id] ?? 'oficina #'.$oficina->mitiv_oficina_id }}</span>
@@ -31,13 +36,22 @@
                     </div>
                     <div class="flex shrink-0 gap-2">
                         @if ($oficina->mitiv_oficina_id)
-                            <a href="{{ route('expedientes.ipv', ['oficina' => $oficina->mitiv_oficina_id]) }}" wire:navigate.hover
-                                class="sirex-btn rounded-lg border border-ipv-blue/20 px-3 py-1.5 text-xs font-medium text-ipv-ink/75 transition hover:bg-white dark:border-white/15 dark:text-ipv-ink-dark/80 dark:hover:bg-white/[0.08]">
-                                Expedientes ahí
-                            </a>
+                            @if ($puedeVerExpedientes)
+                                <a href="{{ route('expedientes.ipv', ['oficina' => $oficina->mitiv_oficina_id, 'origen' => 'oficinas']) }}" wire:navigate.hover
+                                    class="sirex-btn rounded-lg border border-ipv-blue/20 px-3 py-1.5 text-xs font-medium text-ipv-ink/75 transition hover:bg-white dark:border-white/15 dark:text-ipv-ink-dark/80 dark:hover:bg-white/[0.08]">
+                                    Expedientes ahí
+                                </a>
+                            @endif
                             <button type="button" wire:click="alternarPersonal({{ $oficina->id }})" aria-expanded="{{ $expandida === $oficina->id ? 'true' : 'false' }}"
                                 class="sirex-btn rounded-lg border border-ipv-blue/20 px-3 py-1.5 text-xs font-medium text-ipv-ink/75 transition hover:bg-white dark:border-white/15 dark:text-ipv-ink-dark/80 dark:hover:bg-white/[0.08]">
                                 {{ $expandida === $oficina->id ? 'Ocultar personal' : 'Ver personal' }}
+                            </button>
+                        @endif
+                        @if ($puedeEditar && config('sirex.pases_resoluciones'))
+                            <button type="button" wire:click="alternarNumeradora({{ $oficina->id }})"
+                                @if (! $oficina->numera_resoluciones) data-confirmar="¿{{ $oficina->nombre }} lleva el correlativo de resoluciones?" data-confirmar-texto="Comparte el correlativo con las otras oficinas que numeran." data-confirmar-boton="Sí, numera" data-confirmar-tono="oro" @endif
+                                class="sirex-btn rounded-lg border border-ipv-blue/20 px-3 py-1.5 text-xs font-medium text-ipv-ink/75 transition hover:bg-white dark:border-white/15 dark:text-ipv-ink-dark/80 dark:hover:bg-white/[0.08]">
+                                {{ $oficina->numera_resoluciones ? 'Dejar de numerar' : 'Numera resoluciones' }}
                             </button>
                         @endif
                         @if ($puedeEditar)

@@ -8,7 +8,9 @@ use App\Models\Mitiv\Empleado;
 use App\Models\Mitiv\Horario;
 use App\Models\Mitiv\Inasistencia;
 use App\Models\Mitiv\RegistroReloj;
+use App\Models\RrhhCompensacionHoras;
 use App\Models\RrhhHorarioEspecial;
+use App\Models\RrhhJustificacion;
 use App\Services\Rrhh\Alcance;
 use App\Services\Rrhh\CalculoAsistencia;
 use App\Services\Rrhh\Contracts\Asistencias;
@@ -17,6 +19,8 @@ use App\Services\Rrhh\Contracts\Legajos;
 use App\Services\Rrhh\DiaAsistencia;
 use App\Services\Rrhh\Hora;
 use App\Services\Rrhh\HorariosEspeciales;
+use App\Services\Rrhh\HorasDevueltas;
+use App\Services\Rrhh\Justificaciones;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -55,8 +59,12 @@ class AsistenciasMitiv implements Asistencias
         return $empleados->map(fn (Empleado $e) => ['empleado' => $e, 'dia' => $dias[$e->id][0]])->values();
     }
 
-    public function grilla(Alcance $alcance, int $anio, int $mes, int $oficinaId): array
+    public function grilla(Alcance $alcance, int $anio, int $mes, ?int $oficinaId = null): array
     {
+        if ($oficinaId === null) {
+            $this->soloRrhh($alcance);
+        }
+
         $empleados = $this->legajos->equipo($alcance, $oficinaId);
         $desde = CarbonImmutable::create($anio, $mes, 1);
         $hasta = $desde->endOfMonth();
@@ -164,6 +172,14 @@ class AsistenciasMitiv implements Asistencias
         $feriados = $this->calendario->dias($desde, $hasta);
         // Un horario especial vigente (cargado por la jefatura de RRHH) reemplaza al del sistema viejo.
         $especiales = $this->especiales->vigentesEntre($ids, $desde, $hasta);
+        // Justificaciones de faltas (tablas de SiRex): sin el flag, ni se consultan.
+        $justificaciones = Justificaciones::habilitado()
+            ? Justificaciones::entre($ids, $desde, $hasta)->keyBy(fn (RrhhJustificacion $j) => $j->empleado_id.'|'.$j->fecha->toDateString())
+            : collect();
+        // Faltas de contratados compensadas con horas devueltas (tablas de SiRex, mismo flag).
+        $compensaciones = Justificaciones::habilitado()
+            ? HorasDevueltas::entre($ids, $desde, $hasta)->keyBy(fn (RrhhCompensacionHoras $c) => $c->empleado_id.'|'.$c->fecha->toDateString())
+            : collect();
         $ahora = Hora::ahora();
         $sinFichar = (array) config('sirex.rrhh_tipos_sin_fichar');
         $periodo = array_map(fn ($x) => CarbonImmutable::instance($x), CarbonPeriod::create($desde->startOfDay(), $hasta->startOfDay())->toArray());
@@ -177,7 +193,7 @@ class AsistenciasMitiv implements Asistencias
                     ->first(fn (Ausencia $a) => $a->desde->toDateString() <= $ymd && $a->hasta->toDateString() >= $ymd);
                 $inasistencia = $inasistencias[$empleado->id.'|'.$ymd] ?? null;
 
-                $resultado[$empleado->id][] = $this->calculo->dia(
+                $dia = $this->calculo->dia(
                     $fecha,
                     ($especiales[$empleado->id] ?? collect())->first(fn (RrhhHorarioEspecial $h) => $h->aplicaEn($fecha))?->comoHorario()
                         ?? $horarios[$empleado->id][$fecha->dayOfWeekIso] ?? null,
@@ -189,6 +205,14 @@ class AsistenciasMitiv implements Asistencias
                     $ahora,
                     $licencia !== null && in_array((int) $licencia->tipo_ausencias_id, $sinFichar, true),
                 );
+
+                $compensacion = $dia->justificable ? ($compensaciones[$empleado->id.'|'.$ymd] ?? null) : null;
+                $justificacion = $dia->justificable ? ($justificaciones[$empleado->id.'|'.$ymd] ?? null) : null;
+                $resultado[$empleado->id][] = match (true) {
+                    $compensacion !== null => HorasDevueltas::aplicar($dia, $compensacion),
+                    $justificacion !== null => Justificaciones::aplicar($dia, $justificacion),
+                    default => $dia,
+                };
             }
         }
 

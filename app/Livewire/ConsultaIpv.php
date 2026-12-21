@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Oficina;
 use App\Services\ExpedientesIpv;
 use App\Traits\AuthorizesOficina;
 use Illuminate\Contracts\View\View;
@@ -34,6 +35,10 @@ class ConsultaIpv extends Component
     #[Url(except: '')]
     public string $hasta = '';
 
+    /** "oficinas" cuando se llega desde el directorio de Oficinas: sin pestañas y con link para volver. */
+    #[Url(except: '')]
+    public string $origen = '';
+
     public function mount(): void
     {
         $this->autorizarPermiso('expediente_ver');
@@ -41,7 +46,7 @@ class ConsultaIpv extends Component
 
     public function placeholder(): View
     {
-        return view('livewire.consulta-ipv-placeholder');
+        return view('livewire.consulta-ipv-placeholder', ['desdeOficinas' => request()->query('origen') === 'oficinas']);
     }
 
     public function updated(string $propiedad): void
@@ -49,6 +54,24 @@ class ConsultaIpv extends Component
         if (in_array($propiedad, ['texto', 'oficinaId', 'desde', 'hasta'], true)) {
             $this->resetPage();
         }
+    }
+
+    /** Atajos del panel de fecha. */
+    public function rango(string $cual): void
+    {
+        $hoy = now();
+        [$this->desde, $this->hasta] = match ($cual) {
+            '30' => [$hoy->copy()->subDays(30)->toDateString(), $hoy->toDateString()],
+            'anio' => [$hoy->copy()->startOfYear()->toDateString(), $hoy->toDateString()],
+            default => [$hoy->copy()->startOfMonth()->toDateString(), $hoy->toDateString()],
+        };
+        $this->resetPage();
+    }
+
+    public function quitarFechas(): void
+    {
+        $this->reset(['desde', 'hasta']);
+        $this->resetPage();
     }
 
     public function limpiar(): void
@@ -76,6 +99,13 @@ class ConsultaIpv extends Component
             $error = true;
         }
 
-        return view('livewire.consulta-ipv', compact('expedientes', 'oficinas', 'error'));
+        $usuario = auth()->user();
+
+        return view('livewire.consulta-ipv', compact('expedientes', 'oficinas', 'error') + [
+            'desdeOficinas' => $this->origen === 'oficinas',
+            // "Imprimir pases" (planilla de pases emitidos, como en mitiv): arranca en la oficina activa del usuario.
+            'puedeImprimirPases' => (bool) $usuario?->puedeImprimirPases(),
+            'origenPlanilla' => Oficina::whereKey($usuario?->oficinaAsignadaId())->value('mitiv_oficina_id'),
+        ]);
     }
 }

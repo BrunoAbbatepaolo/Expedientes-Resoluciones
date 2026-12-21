@@ -24,6 +24,7 @@ class MitivFalso
         $s->create('causantes', function (Blueprint $t) {
             $t->id();
             $t->string('nombre');
+            $t->string('numero_documento')->nullable();
             $t->integer('tipo_causante_id')->default(1);
             $t->boolean('habilitado')->default(true);
         });
@@ -360,10 +361,10 @@ class MitivFalso
     /**
      * Crea un expediente con sus pases. $pases = [[oficinaId, 'Y-m-d H:i'], ...].
      */
-    public static function expediente(string $numero, string $causante = 'GARCIA, ANA', array $pases = [], array $datos = []): int
+    public static function expediente(string $numero, string $causante = 'GARCIA, ANA', array $pases = [], array $datos = [], ?string $documento = null): int
     {
         $db = DB::connection('pgsql_mitiv');
-        $causanteId = $db->table('causantes')->insertGetId(['nombre' => $causante]);
+        $causanteId = $db->table('causantes')->insertGetId(['nombre' => $causante, 'numero_documento' => $documento]);
 
         $id = $db->table('expedientes')->insertGetId($datos + [
             'numero' => $numero,

@@ -7,11 +7,13 @@ use App\Models\Mitiv\Ausencia;
 use App\Models\Mitiv\Empleado;
 use App\Models\Mitiv\Inasistencia;
 use App\Models\Mitiv\TipoAusencia;
+use App\Models\RrhhVacacionOtorgada;
 use App\Services\Rrhh\Alcance;
 use App\Services\Rrhh\CalculoVacaciones;
 use App\Services\Rrhh\Contracts\Calendario;
 use App\Services\Rrhh\Contracts\Licencias;
 use App\Services\Rrhh\Hora;
+use App\Services\Rrhh\Justificaciones;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -130,8 +132,16 @@ class LicenciasMitiv implements Licencias
             'anio_reconocimiento_municipal', 'mes_reconocimiento_municipal', 'dia_reconocimiento_municipal'];
         $empleados = Empleado::withoutGlobalScope('columnas_publicas')
             ->whereIn('empleados.id', $ids)
-            ->get(['empleados.id', ...array_map(fn ($c) => 'empleados.'.$c, $antiguedad)])
+            ->get(['empleados.id', 'empleados.situacion_laboral_id', ...array_map(fn ($c) => 'empleados.'.$c, $antiguedad)])
             ->keyBy('id');
+
+        // Contratados: no tienen vacaciones por antigüedad, solo los días que les otorga una resolución (cargados
+        // en SiRex). Va con el flag de las cargas de RRHH: sin él se calculan como siempre.
+        $contratados = Justificaciones::habilitado()
+            ? $empleados->filter(fn ($e) => in_array((int) $e->situacion_laboral_id, (array) config('sirex.rrhh_situaciones_contratado'), true))->keys()->all()
+            : [];
+        $otorgadas = $contratados === [] ? collect() : RrhhVacacionOtorgada::whereIn('empleado_id', $contratados)
+            ->where('periodo', $periodo)->orderBy('id')->get()->groupBy('empleado_id');
 
         $tiposVacaciones = $this->tiposVacaciones();
         $tiposAnticipo = (array) config('sirex.rrhh_tipos_anticipo_vacaciones');
@@ -177,8 +187,15 @@ class LicenciasMitiv implements Licencias
             $tomadas = (int) $detalle->reject($esAnticipo)->sum('dias_habiles');
             $anticipadas = (int) $detalle->filter($esAnticipo)->sum('dias_habiles') + (int) ($anticiposInasistencia[$id] ?? 0);
 
+            $contratado = in_array($id, $contratados, true);
+            if ($contratado) {
+                $corresponden = ['antiguedad' => 0, 'dias' => (int) ($otorgadas[$id] ?? collect())->sum('dias')];
+            }
+
             $v = new \stdClass;
             $v->periodo = $periodo;
+            $v->contratado = $contratado;
+            $v->otorgadas = $contratado ? ($otorgadas[$id] ?? collect())->values() : collect();
             $v->antiguedad = $corresponden['antiguedad'];
             $v->corresponden = $corresponden['dias'];
             $v->tomadas = $tomadas;

@@ -2,6 +2,7 @@
     $entrada = 'w-full rounded-lg border border-ipv-blue/20 bg-white/80 px-3 py-2 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/30 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark';
     $boton = 'sirex-btn inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium';
     $parametros = ['origen' => $origenId, 'desde' => $desde, 'hasta' => $hasta];
+    $parametrosImprimir = $parametros + ($porDestino ? ['por_destino' => 1] : []);
 @endphp
 
 <div class="space-y-4">
@@ -14,16 +15,10 @@
         </p>
     </div>
 
-    <div class="sirex-glass-card grid gap-3 rounded-[14px] p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
-        <label class="block sm:col-span-2 lg:col-span-1">
-            <span class="sr-only">Oficina de origen</span>
-            <select wire:model.live="origenId" class="{{ $entrada }} dark:bg-[#141c26]">
-                <option value="">Todas las oficinas de origen</option>
-                @foreach ($oficinas as $ofi)
-                    <option value="{{ $ofi->id }}">{{ $ofi->nombre }}</option>
-                @endforeach
-            </select>
-        </label>
+    <div class="sirex-glass-card relative z-20 grid gap-3 rounded-[14px] p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
+        <div class="sm:col-span-2 lg:col-span-1">
+            <x-selector-oficina :oficinas="$oficinas" :valor="$origenId" modelo="origenId" etiqueta="Oficina de origen" vacio="Todas las oficinas de origen" />
+        </div>
         <label class="block">
             <span class="sr-only">Desde</span>
             <input type="date" wire:model.live="desde" title="Desde" class="{{ $entrada }}" />
@@ -34,11 +29,17 @@
         </label>
         @if ($filas && $filas->total() > 0)
             <div class="flex gap-2">
-                <a href="{{ route('expedientes.ipv.pases.csv', $parametros) }}" class="{{ $boton }} flex-1 bg-ipv-blue text-white">CSV</a>
-                <a href="{{ route('expedientes.ipv.pases.imprimir', $parametros) }}" target="_blank" rel="noopener"
+                @if (auth()->user()->permiso('exportar_listados'))
+                    <a href="{{ route('expedientes.ipv.pases.csv', $parametros) }}" class="{{ $boton }} flex-1 bg-ipv-blue text-white">CSV</a>
+                @endif
+                <a href="{{ route('expedientes.ipv.pases.imprimir', $parametrosImprimir) }}" target="_blank" rel="noopener"
                     class="{{ $boton }} flex-1 border border-ipv-blue/30 text-ipv-blue dark:border-white/20 dark:text-ipv-blue-light">Imprimir</a>
             </div>
         @endif
+        <label class="flex w-fit cursor-pointer items-center gap-2 text-sm text-ipv-ink/80 sm:col-span-2 lg:col-span-4 dark:text-ipv-ink-dark/80">
+            <input type="checkbox" wire:model.live="porDestino" class="size-4 rounded border-ipv-blue/30 text-ipv-blue focus:ring-ipv-blue/30 dark:border-white/20 dark:bg-white/[0.06]" />
+            <span>Una hoja por oficina destino</span>
+        </label>
     </div>
 
     @if ($error)

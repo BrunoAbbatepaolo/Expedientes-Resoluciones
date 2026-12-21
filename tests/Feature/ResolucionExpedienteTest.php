@@ -5,7 +5,10 @@ use App\Livewire\Resoluciones;
 use App\Models\Oficina;
 use App\Models\Permiso;
 use App\Models\Resolucion;
+use App\Models\ResolucionPase;
 use App\Models\User;
+use App\Services\Resoluciones\CircuitoPases;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\Support\MitivFalso;
 
@@ -58,7 +61,7 @@ test('una resolución vieja con expediente inexistente se puede seguir editando 
 
     Livewire::actingAs($this->user)->test(Resoluciones::class)
         ->call('cargarResolucion', $res->id)
-        ->set('resolucionForm.numero_resolucion', '11/1999')
+        ->set('resolucionForm.numero_resolucion', '11/1999')->set('resolucionForm.fecha', '1999-05-03')
         ->call('guardarEdicion')
         ->assertHasNoErrors();
 
@@ -67,7 +70,7 @@ test('una resolución vieja con expediente inexistente se puede seguir editando 
 
 test('el listado enlaza el número de expediente a su ficha', function () {
     // En mitivdb real es una vista; en los tests se arma igual sobre las tablas falsas.
-    \Illuminate\Support\Facades\DB::connection('pgsql_mitiv')->statement(
+    DB::connection('pgsql_mitiv')->statement(
         'create view vista_expedientes as select e.id, e.numero, e.asunto, e.folio, e.fecha, c.nombre as causante from expedientes e join causantes c on c.id = e.causante_id'
     );
     resolucionDe('1234/440-2026', $this->oficina->id);
@@ -93,4 +96,23 @@ test('sin resolucion_ver la ficha no muestra resoluciones', function () {
     Permiso::create(['user_id' => $sin->id, 'nombre' => 'expediente_ver']);
 
     Livewire::withoutLazyLoading()->actingAs($sin)->test(FichaIpv::class, ['id' => $this->expId])->assertDontSee('938/2026');
+});
+
+test('la ficha del expediente habilita Ver PDF a la oficina receptora de un pase activo', function () {
+    $origen = Oficina::factory()->create();
+    $emisor = User::factory()->create();
+    Permiso::setOficinaAsignada($emisor->id, $origen->id);
+    Permiso::create(['user_id' => $emisor->id, 'nombre' => 'resolucion_editar']);
+
+    $recibida = resolucionDe('1234/440-2026', $origen->id, ['numero_resolucion' => '940/2026', 'pdf' => 'resoluciones/pase.pdf']);
+    app(CircuitoPases::class)->enviar($recibida, $this->oficina->id, array_key_first(ResolucionPase::MOTIVOS), null, $emisor);
+
+    $tercera = Oficina::factory()->create();
+    resolucionDe('1234/440-2026', $tercera->id, ['numero_resolucion' => '941/2026', 'pdf' => 'resoluciones/ajena.pdf']);
+
+    $c = Livewire::withoutLazyLoading()->actingAs($this->user)->test(FichaIpv::class, ['id' => $this->expId])
+        ->assertSeeHtml(route('resoluciones.pdf', $recibida))
+        ->assertSee('De otra oficina');
+
+    expect(substr_count($c->html(), 'Ver PDF'))->toBe(1);
 });

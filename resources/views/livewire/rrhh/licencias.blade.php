@@ -87,7 +87,7 @@
                                 @if ($t->permite_retroactivo)<span class="ml-1 rounded bg-black/[0.05] px-1.5 text-xs dark:bg-white/10">retroactivo</span>@endif
                                 @if ($t->requiere_adjunto)<span class="ml-1 rounded bg-black/[0.05] px-1.5 text-xs dark:bg-white/10">pide certificado</span>@endif
                             </span>
-                            <button type="button" wire:click="quitarTipo({{ $t->id }})" wire:confirm="¿Quitar este tipo?" class="text-xs text-ipv-magenta hover:underline">Quitar</button>
+                            <button type="button" wire:click="quitarTipo({{ $t->id }})" data-confirmar="¿Quitar este tipo de licencia?" data-confirmar-boton="Quitar" data-confirmar-tono="peligro" class="text-xs text-ipv-magenta hover:underline">Quitar</button>
                         </li>
                     @empty
                         <li class="py-2 text-ipv-ink/55 dark:text-ipv-ink-dark/55">No hay tipos habilitados: los empleados todavía no pueden pedir licencias.</li>

@@ -81,8 +81,8 @@ new class extends Component
 
         if ($this->profilePhoto) {
             // Eliminar la foto anterior si existe
-            if ($user->profile_photo_path && Storage::exists('public/'.$user->profile_photo_path)) {
-                Storage::delete('public/'.$user->profile_photo_path);
+            if ($user->profile_photo_path && Storage::disk('public')->exists($user->profile_photo_path)) {
+                Storage::disk('public')->delete($user->profile_photo_path);
             }
 
             // Guardar la nueva foto
@@ -109,8 +109,8 @@ new class extends Component
     {
         $user = Auth::user();
 
-        if ($user->profile_photo_path && Storage::exists('public/'.$user->profile_photo_path)) {
-            Storage::delete('public/'.$user->profile_photo_path);
+        if ($user->profile_photo_path && Storage::disk('public')->exists($user->profile_photo_path)) {
+            Storage::disk('public')->delete($user->profile_photo_path);
         }
 
         $user->profile_photo_path = null;
@@ -152,7 +152,7 @@ new class extends Component
                         @if ($profilePhoto && $profilePhoto->isPreviewable())
                             <img src="{{ $profilePhoto->temporaryUrl() }}" alt="{{ __('Vista previa de foto') }}" class="h-full w-full object-cover">
                         @elseif ($currentPhoto)
-                            <img src="{{ Storage::url($currentPhoto) }}" alt="{{ __('Foto actual') }}" class="h-full w-full object-cover">
+                            <img src="{{ Storage::disk('public')->url($currentPhoto) }}" alt="{{ __('Foto actual') }}" class="h-full w-full object-cover">
                         @else
                             <div class="flex h-full w-full items-center justify-center bg-ipv-gold text-2xl font-bold text-ipv-gold-ink dark:text-ipv-gold-ink-dark">
                                 {{ strtoupper(mb_substr($nombre, 0, 1).mb_substr($apellido, 0, 1)) }}
@@ -181,7 +181,7 @@ new class extends Component
                         @if ($profilePhoto)
                             <button type="button" wire:click="$set('profilePhoto', null)" class="sirex-boton sirex-boton-secundario sirex-boton-chico">{{ __('Cancelar cambio') }}</button>
                         @elseif ($currentPhoto)
-                            <button type="button" wire:click="deleteProfilePhoto" wire:confirm="¿Eliminar tu foto de perfil?" class="sirex-boton sirex-boton-chico text-ipv-magenta hover:bg-ipv-magenta/10 dark:text-ipv-magenta-light">{{ __('Eliminar Foto') }}</button>
+                            <button type="button" wire:click="deleteProfilePhoto" data-confirmar="¿Eliminar tu foto de perfil?" data-confirmar-boton="Eliminar" data-confirmar-tono="peligro" class="sirex-boton sirex-boton-chico text-ipv-magenta hover:bg-ipv-magenta/10 dark:text-ipv-magenta-light">{{ __('Eliminar Foto') }}</button>
                         @endif
                     </div>
                     @error('profilePhoto') <p class="sirex-error">{{ $message }}</p> @enderror
@@ -248,7 +248,5 @@ new class extends Component
                 </x-action-message>
             </div>
         </form>
-
-        <livewire:settings.delete-user-form />
     </x-settings.layout>
 </section>

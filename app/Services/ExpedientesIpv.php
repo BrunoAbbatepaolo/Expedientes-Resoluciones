@@ -96,10 +96,16 @@ class ExpedientesIpv
         $texto = trim((string) ($filtros['texto'] ?? ''));
         if ($texto !== '') {
             $escapado = self::escaparLike($texto);
-            // Un número de expediente (ej. "7780/440-2026" o "7780") se busca por prefijo,
-            // que usa el índice único; cualquier otro texto, por causante o asunto.
-            if (preg_match('/^\d+(\/[\d\-]*)?$/', $texto)) {
-                $query->where('e.numero', $like, $escapado.'%');
+            // Solo dígitos: busca por prefijo del número de expediente y por documento del causante.
+            // Número con barra o guiones (ej. "7780/440-2026" o "7780-440-2026"): normaliza el primer guion a "/".
+            if (preg_match('/^\d+$/', $texto)) {
+                $query->where(function ($q) use ($like, $escapado) {
+                    $q->where('e.numero', $like, $escapado.'%')
+                        ->orWhere('c.numero_documento', $like, $escapado.'%');
+                });
+            } elseif (preg_match('/^(\d+)[\/\-]([\d\-]*)$/', $texto, $m)) {
+                $normalizado = self::escaparLike($m[1].'/'.$m[2]);
+                $query->where('e.numero', $like, $normalizado.'%');
             } else {
                 $query->where(function ($q) use ($like, $escapado) {
                     $q->where('c.nombre', $like, '%'.$escapado.'%')
@@ -343,7 +349,6 @@ class ExpedientesIpv
             ->where('px.habilitado', true)
             ->whereNotExists(fn ($q) => $this->pasePosterior($q));
 
-
         if ($minDias > 0) {
             $query->where('px.fecha_hora', '<=', now()->subDays($minDias));
         }
@@ -484,25 +489,49 @@ class ExpedientesIpv
 
     /**
      * Pases que SALIERON de una oficina (o de todas) entre dos fechas: de dónde a dónde, quién y cuándo.
-     * Usa la vista `expediente_pases_origen` de mitivdb (origen = oficina del pase anterior del expediente);
-     * el alta del expediente no cuenta porque no tiene origen.
+     * Origen = oficina del pase habilitado anterior por fecha y hora (como la ficha). No se usa la vista
+     * `expediente_pases_origen` de mitivdb porque ordena por id: un pase cargado tarde con fecha atrasada
+     * le cambiaba el origen al siguiente y el pase no salía en la planilla de la oficina que lo emitió.
+     * El alta del expediente no cuenta porque no tiene origen.
      *
      * @return array{filas: Collection<int, \stdClass>, truncado: bool}
      */
-    public function pasesEmitidos(?int $origenId, string $desde, string $hasta): array
+    public function pasesEmitidos(?int $origenId, string $desde, string $hasta, ?string $horaDesde = null, ?string $horaHasta = null): array
     {
-        $filas = $this->db()->table('expediente_pases_origen as p')
+        // Horas opcionales (H:i), como el filtro de mitiv: sin hora, el día completo.
+        $inicio = $desde.' '.($horaDesde ?? '00:00').':00';
+        $fin = $hasta.' '.($horaHasta ?? '23:59').':59';
+
+        $origen = $this->db()->table('expediente_pases as pa')
+            ->select('pa.oficina_id')
+            ->whereColumn('pa.expediente_id', 'pr.expediente_id')
+            ->where('pa.habilitado', true)
+            ->where(function ($w) {
+                $w->whereColumn('pa.fecha_hora', '<', 'pr.fecha_hora')
+                    ->orWhere(fn ($x) => $x->whereColumn('pa.fecha_hora', 'pr.fecha_hora')->whereColumn('pa.id', '<', 'pr.id'));
+            })
+            ->orderByDesc('pa.fecha_hora')->orderByDesc('pa.id')
+            ->limit(1);
+
+        $pasesConOrigen = $this->db()->table('expediente_pases as pr')
+            ->select('pr.id', 'pr.expediente_id', 'pr.oficina_id', 'pr.empleado_id', 'pr.fecha_hora', 'pr.observacion', 'pr.habilitado')
+            ->selectSub($origen, 'origen_id')
+            ->where('pr.habilitado', true)
+            ->whereBetween('pr.fecha_hora', [$inicio, $fin]);
+
+        $filas = $this->db()->query()->fromSub($pasesConOrigen, 'p')
             ->join('expedientes as e', 'e.id', '=', 'p.expediente_id')
             ->join('causantes as c', 'c.id', '=', 'e.causante_id')
             ->join('expediente_oficinas as o', 'o.id', '=', 'p.origen_id')
             ->leftJoin('expediente_oficinas as d', 'd.id', '=', 'p.oficina_id')
             ->leftJoin('empleados as em', 'em.id', '=', 'p.empleado_id')
+            ->leftJoin('oficinas as ar', 'ar.id', '=', 'em.oficina_id')
             ->select('e.id', 'e.numero', 'e.asunto', 'c.nombre as causante', 'p.fecha_hora', 'p.observacion',
-                'o.nombre as origen', 'd.nombre as destino', 'em.apellido', 'em.nombre as nombre_empleado')
+                'o.nombre as origen', 'd.nombre as destino', 'em.apellido', 'em.nombre as nombre_empleado', 'ar.nombre as area')
             ->where('p.habilitado', true)
             ->where('e.habilitado', true)
             ->when($origenId, fn ($q) => $q->where('p.origen_id', $origenId))
-            ->whereBetween('p.fecha_hora', [$desde.' 00:00:00', $hasta.' 23:59:59'])
+            ->whereBetween('p.fecha_hora', [$inicio, $fin])
             ->orderBy('p.fecha_hora')->orderBy('p.id')
             ->limit(self::MAX_PASES_INGRESOS + 1)
             ->get();

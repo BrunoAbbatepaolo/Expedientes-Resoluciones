@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Rrhh\Asistencia;
+use App\Livewire\Rrhh\FichaEmpleado;
 use App\Livewire\Rrhh\Licencias;
 use App\Livewire\Rrhh\Personal;
 use App\Models\Permiso;
@@ -52,6 +53,27 @@ test('el tablero del día muestra quién llegó tarde y el estado del lector', f
         ->assertSee('GOMEZ, ANA')
         ->assertSee('Tarde')
         ->assertSee('El lector de relojes no responde');
+});
+
+test('el tablero del día muestra ingreso y salida; una segunda pasada al entrar no es salida', function () {
+    MitivFalso::fichada(321, '2026-10-20 08:25');
+    $sinSalida = Livewire::actingAs($this->rrhh)->test(Asistencia::class);
+    $sinSalida->assertSeeHtml('<span class="sr-only">Ingreso</span>08:20')->assertSee('sin salida');
+
+    $this->travelTo(CarbonImmutable::parse('2026-10-20 14:10'));
+    MitivFalso::fichada(321, '2026-10-20 14:05');
+    Livewire::actingAs($this->rrhh)->test(Asistencia::class)
+        ->assertSeeHtml('<span class="sr-only">, salida</span>14:05');
+});
+
+test('la ficha del empleado muestra ingreso y salida en cada día del calendario', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-21 10:00'));
+    MitivFalso::fichada(321, '2026-10-20 13:50');
+
+    Livewire::actingAs($this->rrhh)->test(FichaEmpleado::class, ['empleado' => $this->ana])
+        ->set('pestania', 'asistencia')
+        ->assertSeeHtml('<span class="sr-only">Ingreso</span>08:20')
+        ->assertSeeHtml('<span class="sr-only">, salida</span>13:50');
 });
 
 test('las fichadas crudas se filtran por legajo', function () {

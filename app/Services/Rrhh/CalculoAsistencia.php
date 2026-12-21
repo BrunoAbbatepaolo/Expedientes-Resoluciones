@@ -19,6 +19,8 @@ class CalculoAsistencia
         private int $tipoAusente,
         private int $tipoTarde,
         private int $limiteFalta = 30,
+        private int $margenEgreso = 60,
+        private int $esperaEgreso = 30,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ class CalculoAsistencia
         $horas = array_map(fn (CarbonImmutable $m) => $m->format('H:i'), $marcas);
         $texto = $this->textoHorario($horario);
         $nuevo = fn (EstadoDia $estado, string $motivo = '', int $tarde = 0) => new DiaAsistencia($fecha, $estado, $horas, $tarde, $motivo, $texto);
+        $falta = fn (string $motivo, int $tarde = 0) => new DiaAsistencia($fecha, EstadoDia::Falta, $horas, $tarde, $motivo, $texto, justificable: true);
 
         if ($fecha->gt($ahora->startOfDay())) {
             return $nuevo(EstadoDia::Futuro);
@@ -75,23 +78,64 @@ class CalculoAsistencia
         if ($marcas === []) {
             return $fecha->isSameDay($ahora) && $ahora->lte($limiteFalta)
                 ? $nuevo(EstadoDia::Pendiente, 'Todavía puede fichar la entrada')
-                : $nuevo(EstadoDia::Falta, 'Sin fichadas (no registrado aún por RRHH)');
+                : $falta('Sin fichadas (no registrado aún por RRHH)');
         }
 
         $primera = $marcas[0]->startOfMinute();
-        if ($primera->gt($entrada->addMinutes($tolerancia))) {
-            $minutos = (int) $entrada->diffInMinutes($primera);
-
-            return $primera->gt($limiteFalta)
-                ? $nuevo(EstadoDia::Falta, "Entró {$minutos} min tarde (más de ".max($this->limiteFalta, $tolerancia).'): cuenta como falta', $minutos)
-                : $nuevo(EstadoDia::Tarde, "Entró {$minutos} min después de las {$entrada->format('H:i')}", $minutos);
+        $minutos = $primera->gt($entrada->addMinutes($tolerancia)) ? (int) $entrada->diffInMinutes($primera) : 0;
+        if ($minutos > 0 && $primera->gt($limiteFalta)) {
+            return $falta("Entró {$minutos} min tarde (más de ".max($this->limiteFalta, $tolerancia).'): cuenta como falta', $minutos);
         }
 
         if ($this->faltaTurnoTarde($fecha, $horario, $marcas, $ahora)) {
             return $nuevo(EstadoDia::Incompleto, 'Sin fichada del turno tarde');
         }
 
-        return $nuevo(EstadoDia::Presente);
+        // Regla del IPV: ingreso sin egreso es falta (justificable). Tiene que haber una fichada cerca del fin del horario.
+        if ($fin = $this->sinEgreso($fecha, $horario, $marcas, $ahora)) {
+            return $falta("Entró a las {$primera->format('H:i')} y no fichó la salida (horario hasta las {$fin->format('H:i')})", $minutos);
+        }
+
+        // Tiempo que se quedó después del fin del horario (horas devueltas de los contratados).
+        $fin = $this->finHorario($fecha, $horario);
+        $ultima = end($marcas)->startOfMinute();
+        $extra = $fin !== null && $ultima->gt($fin) ? (int) $fin->diffInMinutes($ultima) : 0;
+
+        return $minutos > 0
+            ? new DiaAsistencia($fecha, EstadoDia::Tarde, $horas, $minutos, "Entró {$minutos} min después de las {$entrada->format('H:i')}", $texto, minutosExtra: $extra)
+            : new DiaAsistencia($fecha, EstadoDia::Presente, $horas, 0, '', $texto, minutosExtra: $extra);
+    }
+
+    /** Fin del horario del día: el del turno tarde si tiene, si no el de la mañana. */
+    private function finHorario(CarbonImmutable $fecha, ?object $horario): ?CarbonImmutable
+    {
+        $hasta = ! empty($horario->desde_tarde) && ! empty($horario->hasta_tarde) ? $horario->hasta_tarde : ($horario->hasta_maniana ?? null);
+
+        return empty($hasta) ? null : $fecha->setTimeFromTimeString($hasta);
+    }
+
+    public static function tardanzasPorFalta(?int $porFalta = null): int
+    {
+        return max(1, $porFalta ?? (int) config('sirex.rrhh_tardanzas_por_falta'));
+    }
+
+    /** Regla del IPV: cada N llegadas tarde en el mes (config sirex.rrhh_tardanzas_por_falta, 3) equivalen a una falta. */
+    public static function faltasPorTardanzas(int $tardanzas, ?int $porFalta = null): int
+    {
+        return intdiv(max(0, $tardanzas), self::tardanzasPorFalta($porFalta));
+    }
+
+    /** @return array{enCiclo: int, limite: int, faltas: int} */
+    public static function progresoTardanzas(int $tardanzas, ?int $porFalta = null): array
+    {
+        $tardanzas = max(0, $tardanzas);
+        $limite = self::tardanzasPorFalta($porFalta);
+
+        return [
+            'enCiclo' => $tardanzas % $limite,
+            'limite' => $limite,
+            'faltas' => self::faltasPorTardanzas($tardanzas, $limite),
+        ];
     }
 
     /** @return array{0: CarbonImmutable|null, 1: int} */
@@ -148,6 +192,33 @@ class CalculoAsistencia
         }
 
         return true;
+    }
+
+    /**
+     * Fin del horario si ya pasó (con la espera configurada) y no hay ninguna fichada desde $margenEgreso minutos antes
+     * de ese fin; null si fichó la salida, todavía puede hacerlo o el horario no tiene fin.
+     *
+     * @param  list<CarbonImmutable>  $marcas
+     */
+    private function sinEgreso(CarbonImmutable $fecha, ?object $horario, array $marcas, CarbonImmutable $ahora): ?CarbonImmutable
+    {
+        $fin = $this->finHorario($fecha, $horario);
+        if ($fin === null) {
+            return null;
+        }
+
+        if ($fin->lte($marcas[0]) || $ahora->lte($fin->addMinutes($this->esperaEgreso))) {
+            return null;
+        }
+
+        $desde = $fin->subMinutes($this->margenEgreso);
+        foreach ($marcas as $m) {
+            if ($m->gte($desde)) {
+                return null;
+            }
+        }
+
+        return $fin;
     }
 
     private function textoHorario(?object $horario): ?string

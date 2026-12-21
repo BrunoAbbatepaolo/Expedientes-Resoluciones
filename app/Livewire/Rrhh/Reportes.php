@@ -44,7 +44,7 @@ class Reportes extends Component
 
     public function mount(): void
     {
-        $this->exigir($this->alcance()->rrhh);
+        $this->exigir($this->alcance()->rrhh && $this->alcance()->imprimir);
         $hoy = Hora::hoy();
         $this->mes = $hoy->subMonth()->format('Y-m');
         $this->desde = $hoy->startOfYear()->toDateString();

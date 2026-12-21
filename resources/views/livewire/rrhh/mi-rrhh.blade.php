@@ -18,13 +18,34 @@
                 <p class="text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">Vacaciones pendientes (período {{ $vacaciones->periodo }})</p>
                 <p class="mt-1 text-2xl font-semibold {{ $vacaciones->pendientes < 0 ? 'text-ipv-magenta' : 'text-ipv-ink dark:text-ipv-ink-dark' }}">{{ $vacaciones->pendientes }} <span class="text-sm font-normal">días hábiles</span></p>
                 <p class="mt-1 text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">
-                    de {{ $vacaciones->corresponden }} · tomaste {{ $vacaciones->tomadas + $vacaciones->anticipadas }}
+                    de {{ $vacaciones->corresponden }}{{ ! empty($vacaciones->contratado) ? ' otorgados por resolución' : '' }} · tomaste {{ $vacaciones->tomadas + $vacaciones->anticipadas }}
                 </p>
             </div>
             <div class="sirex-glass-card rounded-[14px] p-4">
                 <p class="text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">Faltas en {{ $mesActual->translatedFormat('F') }}</p>
-                <p class="mt-1 text-2xl font-semibold {{ $faltas ? 'text-ipv-magenta' : 'text-ipv-ink dark:text-ipv-ink-dark' }}">{{ $faltas }}</p>
-                <p class="mt-1 text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">{{ $tardes }} llegada{{ $tardes === 1 ? '' : 's' }} tarde</p>
+                @php
+                    $totalFaltas = $faltas + $faltasPorTardanzas;
+                    $enPeriodo = $esMesActual ? 'este mes' : 'en '.$mesActual->translatedFormat('F');
+                    $cercaDeFalta = $tardanzasPorFalta > 1 && $tardanzasEnCiclo === $tardanzasPorFalta - 1;
+                @endphp
+                <p class="mt-1 text-2xl font-semibold {{ $totalFaltas ? 'text-ipv-magenta dark:text-ipv-magenta-light' : 'text-ipv-ink dark:text-ipv-ink-dark' }}">{{ $totalFaltas }}</p>
+                @if ($faltasPorTardanzas > 0)
+                    <p class="mt-1 text-xs text-ipv-ink/65 dark:text-ipv-ink-dark/65">
+                        {{ $tardes }} llegada{{ $tardes === 1 ? '' : 's' }} tarde = {{ $faltasPorTardanzas }} falta{{ $faltasPorTardanzas === 1 ? '' : 's' }} (cada {{ $tardanzasPorFalta }}) + {{ $faltas }} por día
+                    </p>
+                    <p @class(['mt-0.5 text-xs', 'font-medium text-ipv-gold-ink dark:text-ipv-gold-light' => $cercaDeFalta, 'text-ipv-ink/65 dark:text-ipv-ink-dark/65' => ! $cercaDeFalta])>
+                        Llevás {{ $tardanzasEnCiclo }} de {{ $tardanzasPorFalta }} hacia la próxima falta (cada {{ $tardanzasPorFalta }} llegadas tarde computa una falta)
+                    </p>
+                @else
+                    <p @class(['mt-1 text-xs', 'font-medium text-ipv-gold-ink dark:text-ipv-gold-light' => $cercaDeFalta, 'text-ipv-ink/65 dark:text-ipv-ink-dark/65' => ! $cercaDeFalta])>
+                        Llevás {{ $tardes }} de {{ $tardanzasPorFalta }} llegadas tarde {{ $enPeriodo }} (cada {{ $tardanzasPorFalta }} llegadas tarde computa una falta)
+                    </p>
+                @endif
+                <div class="mt-2 flex gap-1" aria-hidden="true">
+                    @for ($i = 0; $i < $tardanzasPorFalta; $i++)
+                        <span @class(['h-1.5 flex-1 rounded-full', 'bg-ipv-gold' => $i < $tardanzasEnCiclo, 'bg-ipv-ink/15 dark:bg-white/15' => $i >= $tardanzasEnCiclo])></span>
+                    @endfor
+                </div>
             </div>
             <div class="sirex-glass-card rounded-[14px] p-4">
                 <p class="text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">Próxima licencia</p>
@@ -56,6 +77,59 @@
                 <x-rrhh.calendario-mes :dias="$dias" />
             </div>
         </section>
+
+        {{-- Justificar faltas (ingreso sin egreso, sin fichadas o muy tarde): RRHH la aprueba o la rechaza. --}}
+        @if ($conJustificaciones && $faltasJustificables->isNotEmpty())
+            <section class="sirex-glass-card space-y-3 rounded-[14px] p-4">
+                <div>
+                    <h2 class="font-semibold text-ipv-ink dark:text-ipv-ink-dark">Faltas para justificar en {{ $mesActual->translatedFormat('F') }}</h2>
+                    <p class="text-xs text-ipv-ink/65 dark:text-ipv-ink-dark/65">Si te olvidaste de fichar o hubo un motivo, contalo: RRHH decide si el día queda presente.</p>
+                </div>
+                <ul class="divide-y divide-ipv-blue/10 text-sm dark:divide-white/10">
+                    @foreach ($faltasJustificables as $d)
+                        @php
+                            $ymd = $d->fecha->toDateString();
+                            $j = $justificaciones[$ymd] ?? null;
+                        @endphp
+                        <li wire:key="just-{{ $ymd }}" class="space-y-2 py-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="font-medium capitalize text-ipv-ink dark:text-ipv-ink-dark">{{ $d->fecha->translatedFormat('l j') }}</p>
+                                    <p class="text-xs text-ipv-ink/65 dark:text-ipv-ink-dark/65">{{ $d->motivo }}</p>
+                                </div>
+                                @if ($j)
+                                    <span @class([
+                                        'rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                                        'bg-ipv-gold/20 text-ipv-gold-ink dark:text-ipv-gold-light' => $j->estado === \App\Models\RrhhJustificacion::PENDIENTE,
+                                        'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' => $j->estado === \App\Models\RrhhJustificacion::APROBADA,
+                                        'bg-ipv-magenta/12 text-ipv-magenta dark:text-ipv-magenta-light' => $j->estado === \App\Models\RrhhJustificacion::RECHAZADA,
+                                    ])>{{ ['pendiente' => 'En RRHH', 'aprobada' => 'Aprobada', 'rechazada' => 'Rechazada'][$j->estado] ?? $j->estado }}</span>
+                                @elseif ($justificando !== $ymd)
+                                    <button type="button" wire:click="abrirJustificacion('{{ $ymd }}')" class="sirex-boton sirex-boton-secundario sirex-boton-chico">Justificar</button>
+                                @endif
+                            </div>
+                            @if ($j)
+                                <p class="text-xs text-ipv-ink/70 dark:text-ipv-ink-dark/70">Tu motivo: {{ $j->motivo }}</p>
+                                @if ($j->estado === \App\Models\RrhhJustificacion::RECHAZADA && $j->respuesta)
+                                    <p class="text-xs font-medium text-ipv-magenta dark:text-ipv-magenta-light">RRHH: {{ $j->respuesta }}</p>
+                                @endif
+                            @elseif ($justificando === $ymd)
+                                <form wire:submit="justificar" class="space-y-2">
+                                    <label class="sirex-etiqueta" for="motivo-just">¿Por qué?</label>
+                                    <textarea id="motivo-just" wire:model="motivoJustificacion" rows="2" maxlength="1000" class="sirex-campo" placeholder="Ej.: me olvidé de fichar la salida, salí a las 14 con el jefe de área"></textarea>
+                                    @error('motivoJustificacion') <p class="sirex-error">{{ $message }}</p> @enderror
+                                    @error('justificando') <p class="sirex-error">{{ $message }}</p> @enderror
+                                    <div class="flex gap-2">
+                                        <button type="button" wire:click="$set('justificando', null)" class="sirex-boton sirex-boton-secundario sirex-boton-chico">Cancelar</button>
+                                        <button type="submit" wire:loading.attr="disabled" class="sirex-boton sirex-boton-primario sirex-boton-chico">Enviar a RRHH</button>
+                                    </div>
+                                </form>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
 
         <div class="grid gap-4 lg:grid-cols-2">
             {{-- Licencias --}}
@@ -158,7 +232,7 @@
                                 <span class="flex items-center gap-2">
                                     <x-rrhh.estado :estado="$p->estado" />
                                     @if ($p->estado === \App\Enums\EstadoPedido::PendienteJefe)
-                                        <button type="button" wire:click="cancelarPedido({{ $p->id }})" wire:confirm="¿Cancelar este pedido?" class="text-xs text-ipv-magenta hover:underline">Cancelar</button>
+                                        <button type="button" wire:click="cancelarPedido({{ $p->id }})" data-confirmar="¿Cancelar este pedido?" data-confirmar-boton="Cancelar pedido" data-confirmar-tono="peligro" class="text-xs text-ipv-magenta hover:underline">Cancelar</button>
                                     @endif
                                 </span>
                             </div>
