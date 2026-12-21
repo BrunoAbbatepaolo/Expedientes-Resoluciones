@@ -549,12 +549,14 @@ class CrearResolucion extends Component
 
         // Si viene del documento de la plantilla se guarda con el tipo, para imprimirlo con su diseño.
         $conDiseno = Documento::existe($this->tipo) && str_contains($this->plantilla, 'documento-resolucion');
+        $fecha = ($this->datos['fecha_res'] ?? '') ?: now()->toDateString();
+        $this->sincronizarFechaEnPlantilla($fecha);
 
         try {
             $resolucion = $this->persistirResolucion(
                 numeroExp: trim($this->datos['num_exp']),
                 numeroResolucion: $this->datos['num_res'] ?? null,
-                fecha: ($this->datos['fecha_res'] ?? '') ?: now()->toDateString(),
+                fecha: $fecha,
                 codBarrio: $this->datos['manzana'] ?? null,
                 codCasa: $this->datos['lote'] ?? null,
                 barrio: $this->barrioDeDatos(),
@@ -654,6 +656,32 @@ class CrearResolucion extends Component
         }
     }
 
+    public function updatedDatosFechaRes(mixed $valor): void
+    {
+        if ($this->modo === 'personalizado') {
+            $this->sincronizarFechaEnPlantilla((string) $valor);
+        }
+    }
+
+    private function sincronizarFechaEnPlantilla(string $fecha): void
+    {
+        $fecha = trim($fecha);
+        if ($fecha === '' || ! str_contains($this->plantilla, 'dato-fecha_larga')) {
+            return;
+        }
+
+        $formateada = e(formatearFechaLarga($fecha));
+        $actualizada = preg_replace_callback(
+            '/(<span[^>]*class="[^"]*\bdato-fecha_larga\b[^"]*"[^>]*>).*?(<\/span>)/is',
+            fn (array $m) => $m[1].$formateada.$m[2],
+            $this->plantilla
+        );
+
+        if (is_string($actualizada)) {
+            $this->plantilla = $actualizada;
+        }
+    }
+
     /** Encabezado y estructura base para resoluciones sin plantilla predefinida ("Otra resolución"). */
     private function plantillaLibreInicial(): string
     {
@@ -662,17 +690,22 @@ class CrearResolucion extends Component
         $numRes = trim((string) ($this->datos['num_res'] ?? ''));
 
         return '<div style="text-align: center;">'
-            .'<img src="/images/Logo-ipv.png" alt="IPV" width="150" />'
+            .'<img src="/images/Logo-ipv.png" alt="IPV" width="150" style="display: block; margin: 0 auto;" />'
             .'<p><strong>INSTITUTO PROVINCIAL DE VIVIENDA Y DESARROLLO URBANO</strong><br><strong>DE TUCUMÁN</strong></p>'
             .'</div>'
-            .'<p style="text-align: right;">San Miguel de Tucumán, '.e(formatearFechaLarga($fecha)).'</p>'
+            .'<p style="text-align: right;">San Miguel de Tucumán, <span class="dato-fecha_larga">'.e(formatearFechaLarga($fecha)).'</span></p>'
             .'<p><u>Expte. N° <span class="dato-num_exp">'.e($numExp).'</span></u></p>'
             .'<h1 style="text-align: center;"><u>RESOLUCIÓN N° <span class="dato-num_res">'.e($numRes).'</span></u></h1>'
             .'<p><strong>VISTO:</strong> estas actuaciones mediante las cuales </p>'
             .'<p><strong>CONSIDERANDO:</strong></p>'
             .'<p>Que </p>'
             .'<p>Por ello,</p>'
-            .'<p style="text-align: center;"><strong>LA INTERVENCIÓN DEL INSTITUTO PROVINCIAL DE VIVIENDA Y DESARROLLO URBANO</strong><br><strong>RESUELVE:</strong></p>'
+            .'<div style="text-align: center;">'
+            .'<p><strong>LA INTERVENCION</strong><br>'
+            .'<strong>DEL INSTITUTO PROVINCIAL DE VIVIENDA Y DESARROLLO URBANO</strong><br>'
+            .'<strong>DE TUCUMAN</strong></p>'
+            .'<p><strong><u>R E S U E L V E</u></strong></p>'
+            .'</div>'
             .'<p><strong><u>Art. 1º.-</u></strong> </p>'
             .'<p><strong><u>Art. 2º.-</u></strong> Comuníquese, regístrese y archívese.</p>';
     }

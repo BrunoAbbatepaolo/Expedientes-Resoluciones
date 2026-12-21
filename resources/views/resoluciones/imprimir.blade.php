@@ -46,6 +46,7 @@
         .pase-aviso.error { background: #fdecf3; color: #a3195b; border: 1px solid #f5c2d8; }
         @media (max-width: 640px) { .pase-botones, .pase-botones form, .pase-botones button { width: 100%; } }
         .libre { width: 210mm; max-width: 100%; margin: 56px auto 32px; background: #fff; padding: 18mm 18mm; box-shadow: 0 2px 14px rgba(0, 0, 0, .18); font: 14px/1.5 'Times New Roman', Times, serif; text-align: justify; }
+        .libre img { display: inline-block; }
         @media print {
             html { background: #fff; }
             .acciones, .pase { display: none; }

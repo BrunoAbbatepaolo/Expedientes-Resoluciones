@@ -1045,3 +1045,31 @@ test('Otra resolución abre directo en el editor libre con encabezado institucio
     expect($guardada->fecha)->toBe('2026-06-15')
         ->and($guardada->tipo)->toBeNull();
 });
+
+test('Otra resolución sincroniza la fecha del documento, centra el logo y usa el bloque de autoridad institucional', function () {
+    $user = editorDeResoluciones();
+
+    $c = Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Otros'])
+        ->assertSeeHtml('dato-fecha_larga')
+        ->assertSeeHtml('.doc-personalizado img { display: inline-block; }')
+        ->assertSeeHtml("\$watch('\$wire.datos.fecha_res'");
+
+    expect($c->get('plantilla'))
+        ->toContain('<span class="dato-fecha_larga">')
+        ->toContain('LA INTERVENCION')
+        ->toContain('DEL INSTITUTO PROVINCIAL DE VIVIENDA Y DESARROLLO URBANO')
+        ->toContain('DE TUCUMAN')
+        ->toContain('R E S U E L V E');
+
+    $c->set('datos.num_exp', '1234/440-2026')
+        ->set('datos.fecha_res', '2026-06-15')
+        ->set('plantilla', $c->get('plantilla').'<p>Se resuelve aprobar el trámite extraordinario.</p>')
+        ->call('guardarPersonalizado')
+        ->assertHasNoErrors();
+
+    $guardada = Resolucion::sole();
+    expect($guardada->fecha)->toBe('2026-06-15')
+        ->and($guardada->plantilla)->toContain('15 de junio del 2026')
+        ->and($guardada->plantilla)->toContain('LA INTERVENCION')
+        ->and($guardada->plantilla)->toContain('R E S U E L V E');
+});

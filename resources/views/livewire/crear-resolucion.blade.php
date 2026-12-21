@@ -203,6 +203,14 @@
                     $refs.doc.querySelectorAll(`.dato-${c}`).forEach((e) => { e.textContent = v; e.classList.remove('marcador-dato'); });
                     contar();
                 }));
+                $watch('$wire.datos.fecha_res', (v) => {
+                    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v ?? '').trim());
+                    if (! m) return;
+                    const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+                    const texto = `${parseInt(m[3], 10)} de ${meses[parseInt(m[2], 10) - 1]} del ${m[1]}`;
+                    $refs.doc.querySelectorAll('.dato-fecha_larga').forEach((e) => { e.textContent = texto; e.classList.remove('marcador-dato'); });
+                    contar();
+                });
             ">
             <div class="sirex-glass-card sticky top-2 z-30 mb-4 -mx-6 flex flex-wrap items-center justify-between gap-3 rounded-lg px-6 py-3">
                 <div class="flex flex-wrap items-center gap-3">
@@ -272,6 +280,7 @@
                     <style>
                         .doc-personalizado .marcador-dato { background: #fef3c7; color: #92400e; border-radius: 3px; padding: 0 2px; box-shadow: inset 0 -1.5px 0 #f59e0b; cursor: pointer; }
                         .doc-personalizado [contenteditable]:focus { outline: none; }
+                        .doc-personalizado img { display: inline-block; }
                         .doc-personalizado .documento-resolucion .sheet { width: 100%; max-width: 1200px; }
                         @media (max-width: 640px) { .doc-personalizado .documento-resolucion { padding: 12px !important; } }
                     </style>
