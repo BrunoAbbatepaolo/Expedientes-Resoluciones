@@ -117,7 +117,7 @@
                     <thead>
                         <tr>
                             <th class="whitespace-nowrap px-2.5 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50">Número</th>
-                            <th class="hidden whitespace-nowrap px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 xl:table-cell">Fojas</th>
+                            <th class="sirex-col-fojas hidden whitespace-nowrap px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 xl:table-cell">Fojas</th>
                             <th class="hidden whitespace-nowrap px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 sm:table-cell">Ingreso</th>
                             <th class="hidden px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 sm:table-cell">Causante</th>
                             <th class="hidden px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 lg:table-cell">Asunto</th>
@@ -135,7 +135,7 @@
                                     class="cursor-pointer whitespace-nowrap px-2.5 py-2.5 text-center text-sm text-ipv-ink dark:text-ipv-ink-dark">
                                     {{ $expediente->num_exp }}
                                 </td>
-                                <td class="hidden whitespace-nowrap px-2 py-2.5 text-center text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/70 xl:table-cell">
+                                <td class="sirex-col-fojas hidden whitespace-nowrap px-2 py-2.5 text-center text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/70 xl:table-cell">
                                     {{ $expediente->folio }}
                                 </td>
                                 <td class="hidden whitespace-nowrap px-2 py-2.5 text-center text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/70 sm:table-cell">

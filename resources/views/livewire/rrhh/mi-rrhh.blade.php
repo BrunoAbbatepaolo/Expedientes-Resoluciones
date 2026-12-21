@@ -34,11 +34,11 @@
                         {{ $tardes }} llegada{{ $tardes === 1 ? '' : 's' }} tarde = {{ $faltasPorTardanzas }} falta{{ $faltasPorTardanzas === 1 ? '' : 's' }} (cada {{ $tardanzasPorFalta }}) + {{ $faltas }} por día
                     </p>
                     <p @class(['mt-0.5 text-xs', 'font-medium text-ipv-gold-ink dark:text-ipv-gold-light' => $cercaDeFalta, 'text-ipv-ink/65 dark:text-ipv-ink-dark/65' => ! $cercaDeFalta])>
-                        Llevás {{ $tardanzasEnCiclo }} de {{ $tardanzasPorFalta }} hacia la próxima falta (a la {{ $tardanzasPorFalta }}.ª computa una falta)
+                        Llevás {{ $tardanzasEnCiclo }} de {{ $tardanzasPorFalta }} hacia la próxima falta (cada {{ $tardanzasPorFalta }} llegadas tarde computa una falta)
                     </p>
                 @else
                     <p @class(['mt-1 text-xs', 'font-medium text-ipv-gold-ink dark:text-ipv-gold-light' => $cercaDeFalta, 'text-ipv-ink/65 dark:text-ipv-ink-dark/65' => ! $cercaDeFalta])>
-                        Llevás {{ $tardes }} de {{ $tardanzasPorFalta }} llegadas tarde {{ $enPeriodo }} (a la {{ $tardanzasPorFalta }}.ª computa una falta)
+                        Llevás {{ $tardes }} de {{ $tardanzasPorFalta }} llegadas tarde {{ $enPeriodo }} (cada {{ $tardanzasPorFalta }} llegadas tarde computa una falta)
                     </p>
                 @endif
                 <div class="mt-2 flex gap-1" aria-hidden="true">

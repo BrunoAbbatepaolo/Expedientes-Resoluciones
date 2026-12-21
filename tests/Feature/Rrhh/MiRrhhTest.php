@@ -125,11 +125,11 @@ test('Mi RRHH muestra cuánto falta para que las llegadas tarde computen una fal
     MitivFalso::fichada(779, '2026-10-06 14:02');
 
     Livewire::actingAs($user)->test(MiRrhh::class)
-        ->assertSee('Llevás 2 de 3 llegadas tarde este mes (a la 3.ª computa una falta)');
+        ->assertSee('Llevás 2 de 3 llegadas tarde este mes (cada 3 llegadas tarde computa una falta)');
 
     config()->set('sirex.rrhh_tardanzas_por_falta', 4);
     Livewire::actingAs($user)->test(MiRrhh::class)
-        ->assertSee('Llevás 2 de 4 llegadas tarde este mes (a la 4.ª computa una falta)');
+        ->assertSee('Llevás 2 de 4 llegadas tarde este mes (cada 4 llegadas tarde computa una falta)');
 
     config()->set('sirex.rrhh_tardanzas_por_falta', 3);
     foreach (['2026-10-07', '2026-10-08'] as $dia) {
@@ -140,5 +140,5 @@ test('Mi RRHH muestra cuánto falta para que las llegadas tarde computen una fal
     Livewire::actingAs($user)->test(MiRrhh::class)
         ->assertSee('4 llegadas tarde')
         ->assertSee('= 1 falta (cada 3)')
-        ->assertSee('Llevás 1 de 3 hacia la próxima falta (a la 3.ª computa una falta)');
+        ->assertSee('Llevás 1 de 3 hacia la próxima falta (cada 3 llegadas tarde computa una falta)');
 });

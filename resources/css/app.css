@@ -1265,3 +1265,7 @@ html.sirex-legible:not(.dark) [class*="text-ipv-ink/6"] { color: rgba(31, 41, 55
 html.sirex-legible.dark [class*="dark:text-ipv-ink-dark/4"],
 html.sirex-legible.dark [class*="dark:text-ipv-ink-dark/5"],
 html.sirex-legible.dark [class*="dark:text-ipv-ink-dark/6"] { color: rgba(229, 233, 238, 0.85); }
+
+@media (max-width: 1535px) {
+    html.sirex-legible .sirex-col-fojas { display: none; }
+}
