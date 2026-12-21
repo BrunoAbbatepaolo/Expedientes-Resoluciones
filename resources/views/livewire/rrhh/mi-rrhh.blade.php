@@ -23,16 +23,29 @@
             </div>
             <div class="sirex-glass-card rounded-[14px] p-4">
                 <p class="text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">Faltas en {{ $mesActual->translatedFormat('F') }}</p>
-                @php $totalFaltas = $faltas + $faltasPorTardanzas; @endphp
+                @php
+                    $totalFaltas = $faltas + $faltasPorTardanzas;
+                    $enPeriodo = $esMesActual ? 'este mes' : 'en '.$mesActual->translatedFormat('F');
+                    $cercaDeFalta = $tardanzasPorFalta > 1 && $tardanzasEnCiclo === $tardanzasPorFalta - 1;
+                @endphp
                 <p class="mt-1 text-2xl font-semibold {{ $totalFaltas ? 'text-ipv-magenta dark:text-ipv-magenta-light' : 'text-ipv-ink dark:text-ipv-ink-dark' }}">{{ $totalFaltas }}</p>
-                <p class="mt-1 text-xs text-ipv-ink/65 dark:text-ipv-ink-dark/65">
-                    {{ $tardes }} llegada{{ $tardes === 1 ? '' : 's' }} tarde
-                    @if ($faltasPorTardanzas)
-                        = {{ $faltasPorTardanzas }} falta{{ $faltasPorTardanzas === 1 ? '' : 's' }} (cada {{ $tardanzasPorFalta }}) + {{ $faltas }} por día
-                    @else
-                        · cada {{ $tardanzasPorFalta }} cuentan 1 falta
-                    @endif
-                </p>
+                @if ($faltasPorTardanzas > 0)
+                    <p class="mt-1 text-xs text-ipv-ink/65 dark:text-ipv-ink-dark/65">
+                        {{ $tardes }} llegada{{ $tardes === 1 ? '' : 's' }} tarde = {{ $faltasPorTardanzas }} falta{{ $faltasPorTardanzas === 1 ? '' : 's' }} (cada {{ $tardanzasPorFalta }}) + {{ $faltas }} por día
+                    </p>
+                    <p @class(['mt-0.5 text-xs', 'font-medium text-ipv-gold-ink dark:text-ipv-gold-light' => $cercaDeFalta, 'text-ipv-ink/65 dark:text-ipv-ink-dark/65' => ! $cercaDeFalta])>
+                        Llevás {{ $tardanzasEnCiclo }} de {{ $tardanzasPorFalta }} hacia la próxima falta (a la {{ $tardanzasPorFalta }}.ª computa una falta)
+                    </p>
+                @else
+                    <p @class(['mt-1 text-xs', 'font-medium text-ipv-gold-ink dark:text-ipv-gold-light' => $cercaDeFalta, 'text-ipv-ink/65 dark:text-ipv-ink-dark/65' => ! $cercaDeFalta])>
+                        Llevás {{ $tardes }} de {{ $tardanzasPorFalta }} llegadas tarde {{ $enPeriodo }} (a la {{ $tardanzasPorFalta }}.ª computa una falta)
+                    </p>
+                @endif
+                <div class="mt-2 flex gap-1" aria-hidden="true">
+                    @for ($i = 0; $i < $tardanzasPorFalta; $i++)
+                        <span @class(['h-1.5 flex-1 rounded-full', 'bg-ipv-gold' => $i < $tardanzasEnCiclo, 'bg-ipv-ink/15 dark:bg-white/15' => $i >= $tardanzasEnCiclo])></span>
+                    @endfor
+                </div>
             </div>
             <div class="sirex-glass-card rounded-[14px] p-4">
                 <p class="text-xs text-ipv-ink/55 dark:text-ipv-ink-dark/55">Próxima licencia</p>

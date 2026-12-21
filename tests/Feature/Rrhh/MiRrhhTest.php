@@ -114,3 +114,31 @@ test('el calendario muestra primero el mes actual en el año en curso y resalta 
         ->assertSeeInOrder(['enero', 'octubre']);
 });
 
+test('Mi RRHH muestra cuánto falta para que las llegadas tarde computen una falta usando la regla configurada', function () {
+    $id = MitivFalso::empleadoRrhh(['legajo' => 779, 'card_id' => 779, 'oficina_id' => $this->oficina, 'apellido' => 'PEREZ', 'nombre' => 'JUAN']);
+    MitivFalso::horarioSemana($id, '08:00', '14:00');
+    $user = User::factory()->create(['legajo' => '779']);
+
+    MitivFalso::fichada(779, '2026-10-05 08:15');
+    MitivFalso::fichada(779, '2026-10-05 14:02');
+    MitivFalso::fichada(779, '2026-10-06 08:15');
+    MitivFalso::fichada(779, '2026-10-06 14:02');
+
+    Livewire::actingAs($user)->test(MiRrhh::class)
+        ->assertSee('Llevás 2 de 3 llegadas tarde este mes (a la 3.ª computa una falta)');
+
+    config()->set('sirex.rrhh_tardanzas_por_falta', 4);
+    Livewire::actingAs($user)->test(MiRrhh::class)
+        ->assertSee('Llevás 2 de 4 llegadas tarde este mes (a la 4.ª computa una falta)');
+
+    config()->set('sirex.rrhh_tardanzas_por_falta', 3);
+    foreach (['2026-10-07', '2026-10-08'] as $dia) {
+        MitivFalso::fichada(779, "$dia 08:15");
+        MitivFalso::fichada(779, "$dia 14:02");
+    }
+
+    Livewire::actingAs($user)->test(MiRrhh::class)
+        ->assertSee('4 llegadas tarde')
+        ->assertSee('= 1 falta (cada 3)')
+        ->assertSee('Llevás 1 de 3 hacia la próxima falta (a la 3.ª computa una falta)');
+});
