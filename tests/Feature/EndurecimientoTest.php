@@ -87,6 +87,45 @@ test('auditoría en mysql_admin: rollback no deja registro y commit sí lo deja'
     expect(Audit::where('auditable_type', Expediente::class)->where('event', 'created')->count())->toBe(1);
 });
 
+test('un rollback en otra base no se lleva la auditoría de un cambio que sí quedó guardado', function () {
+    $oficina = Oficina::factory()->create();
+
+    // Transacción en la base principal (donde está la tabla audits) que falla; adentro se crea un expediente en
+    // mysql_admin, sin transacción propia: ese expediente queda guardado y su auditoría tiene que quedar.
+    try {
+        DB::transaction(function () use ($oficina) {
+            Expediente::factory()->create(['oficina_id' => $oficina->id, 'num_exp' => '300/440-2026']);
+
+            throw new RuntimeException('falla en la otra base');
+        });
+    } catch (RuntimeException) {
+    }
+
+    $exp = Expediente::where('num_exp', '300/440-2026')->first();
+    expect($exp)->not->toBeNull()
+        ->and(Audit::where('auditable_type', Expediente::class)->where('auditable_id', $exp->id)->where('event', 'created')->count())->toBe(1);
+});
+
+test('con transacciones en dos bases, la auditoría espera la de la base del cambio', function () {
+    $oficina = Oficina::factory()->create();
+
+    // El cambio está en mysql_admin (falla y se deshace) dentro de una transacción de la base principal que se
+    // confirma: no tiene que quedar auditoría de un expediente que no existe.
+    DB::transaction(function () use ($oficina) {
+        try {
+            DB::connection('mysql_admin')->transaction(function () use ($oficina) {
+                Expediente::factory()->create(['oficina_id' => $oficina->id, 'num_exp' => '301/440-2026']);
+
+                throw new RuntimeException('falla');
+            });
+        } catch (RuntimeException) {
+        }
+    });
+
+    expect(Expediente::where('num_exp', '301/440-2026')->exists())->toBeFalse()
+        ->and(Audit::where('auditable_type', Expediente::class)->count())->toBe(0);
+});
+
 test('al editar guarda solo los campos modificados en old_values y new_values y sin transacción abierta se graba igual', function () {
     MitivFalso::crear();
     $oficina = Oficina::factory()->create();
