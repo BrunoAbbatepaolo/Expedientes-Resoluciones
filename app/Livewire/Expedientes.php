@@ -300,13 +300,18 @@ class Expedientes extends Component
 
     public function buscar()
     {
+        $this->resetErrorBag('busquedaExp');
         $this->busquedaExp = trim($this->busquedaExp);
+        if (preg_match('/^(\d+)-([\d\-]*)$/', $this->busquedaExp, $m)) {
+            $this->busquedaExp = $m[1].'/'.$m[2];
+        }
 
         if (strlen($this->busquedaExp) > 0) {
             // Coincidencia exacta (sin distinguir mayúsculas): con '%...%' un número
             // parcial traía cualquier expediente que lo contuviera.
             try {
-                $this->expedienteEncontrado = VistaExpedientes::where('numero', 'ILIKE', addcslashes($this->busquedaExp, '%_\\'))->first();
+                $operador = DB::connection('pgsql_mitiv')->getDriverName() === 'pgsql' ? 'ILIKE' : 'LIKE';
+                $this->expedienteEncontrado = VistaExpedientes::where('numero', $operador, addcslashes($this->busquedaExp, '%_\\'))->first();
             } catch (\Throwable $e) {
                 report($e);
                 $this->expedienteEncontrado = null;
@@ -348,11 +353,12 @@ class Expedientes extends Component
                 }
                 $this->expedienteForm->causante = $this->causante;
                 $this->expedienteForm->fecha_ingreso = now()->format('Y-m-d');
-            } else { // Si no se encuentra, limpiar los datos del imput.
+            } else { // Si no se encuentra, limpiar los datos del input y avisar junto al campo.
                 $this->expedienteEncontrado = null;
                 $this->asunto = null;
                 $this->causante = null;
                 $this->expedienteForm->reset();
+                $this->addError('busquedaExp', "No encontramos el expediente {$this->busquedaExp}. Revisá el número (formato 1234/425-2026).");
             }
         } else {
             // Si la búsqueda está vacía, limpiar los datos
@@ -419,6 +425,7 @@ class Expedientes extends Component
         $this->expedienteForm->causante = null;
         $this->expedienteForm->fecha_ingreso = null;
         $this->expedienteEncontrado = null;
+        $this->resetErrorBag('busquedaExp');
     }
 
     public function editar($id)
@@ -573,6 +580,7 @@ class Expedientes extends Component
         $this->expedienteForm->causante = null;
         $this->expedienteForm->fecha_ingreso = null;
         $this->expedienteEncontrado = null;
+        $this->resetErrorBag('busquedaExp');
     }
 
     public function cancelarModal()
@@ -612,5 +620,6 @@ class Expedientes extends Component
     public function limpiarBusqueda()
     {
         $this->busquedaExp = '';
+        $this->resetErrorBag('busquedaExp');
     }
 }

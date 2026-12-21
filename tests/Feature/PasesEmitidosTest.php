@@ -155,3 +155,56 @@ test('sin exportar_listados puede ver e imprimir pases emitidos, pero el CSV se 
     $this->actingAs($soloVer)->get(route('expedientes.ipv.pases.imprimir', ['desde' => $dia, 'hasta' => $dia]))->assertOk();
     $this->actingAs($soloVer)->get(route('expedientes.ipv.pases.csv', ['desde' => $dia, 'hasta' => $dia]))->assertForbidden();
 });
+
+test('usa el selector de oficinas con buscador ligado a origenId', function () {
+    MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->mesa, now()->format('Y-m-d').' 00:01'], [$this->legal, now()->format('Y-m-d').' 00:02']]);
+
+    Livewire::actingAs($this->user)->test(PasesEmitidos::class)
+        ->assertSeeHtml('role="combobox"')
+        ->assertSeeHtml('aria-autocomplete="list"')
+        ->assertSeeHtml("modelo: 'origenId'")
+        ->assertSeeHtml('this.$wire.set(this.modelo, opcion.id)')
+        ->assertSee('MESA DE ENTRADAS')
+        ->set('origenId', $this->mesa)
+        ->assertSee('1/440-2026')
+        ->set('origenId', $this->legal)
+        ->assertDontSee('1/440-2026');
+});
+
+test('la planilla de pases permite una hoja por oficina destino de forma opcional', function () {
+    MitivFalso::expediente('1/440-2026', 'GARCIA, ANA', [[$this->mesa, '2026-09-10 08:00'], [$this->legal, '2026-09-10 09:00']]);
+    MitivFalso::expediente('2/440-2026', 'LOPEZ, PEDRO', [[$this->mesa, '2026-09-10 08:00'], [$this->conta, '2026-09-10 10:00']]);
+
+    $q = ['origen' => $this->mesa, 'desde' => '2026-09-10', 'hasta' => '2026-09-10'];
+
+    $normal = $this->actingAs($this->user)->get(route('expedientes.ipv.pases.imprimir', $q))
+        ->assertOk()
+        ->assertSee('1/440-2026')
+        ->assertSee('2/440-2026')
+        ->assertDontSee('grupo-destino', false);
+    expect(substr_count($normal->getContent(), 'class="planilla"'))->toBe(1);
+
+    $separada = $this->actingAs($this->user)->get(route('expedientes.ipv.pases.imprimir', $q + ['por_destino' => 1]))
+        ->assertOk()
+        ->assertSee('Destino: CONTADURIA')
+        ->assertSee('Destino: DIRECCION AREA LEGAL')
+        ->assertSee('Recibió (CONTADURIA)')
+        ->assertSee('Recibió (DIRECCION AREA LEGAL)');
+    expect(substr_count($separada->getContent(), 'class="grupo-destino"'))->toBe(2)
+        ->and(substr_count($separada->getContent(), 'class="planilla"'))->toBe(2);
+
+    $htmlModal = Livewire::withoutLazyLoading()->actingAs($this->user)->test(ConsultaIpv::class)
+        ->assertSee('Una hoja por oficina destino')
+        ->assertSeeHtml('name="por_destino"')
+        ->html();
+    expect($htmlModal)->not->toMatch('/name="por_destino"[^>]*checked/');
+
+    Livewire::actingAs($this->user)->test(PasesEmitidos::class)
+        ->set('desde', '2026-09-10')
+        ->set('hasta', '2026-09-10')
+        ->assertSet('porDestino', false)
+        ->assertSee('Una hoja por oficina destino')
+        ->assertDontSee('por_destino=1', false)
+        ->set('porDestino', true)
+        ->assertSee('por_destino=1', false);
+});

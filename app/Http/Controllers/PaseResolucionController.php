@@ -7,10 +7,11 @@ use App\Models\ResolucionPase;
 use App\Services\Resoluciones\CircuitoPases;
 use App\Traits\AuthorizesOficina;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 /**
- * Botones "Recibir" / "Marcar resuelta" de la hoja de la resolución (resoluciones.imprimir), para la oficina
- * a la que se la pasaron: lo mismo que Aceptar / Finalizar de la bandeja, sin volver a ella.
+ * Botones "Recibir" / "Rechazar" / "Marcar resuelta" de la hoja de la resolución (resoluciones.imprimir), para la oficina
+ * a la que se la pasaron: lo mismo que Aceptar / Rechazar / Finalizar de la bandeja, sin volver a ella.
  */
 class PaseResolucionController extends Controller
 {
@@ -18,11 +19,12 @@ class PaseResolucionController extends Controller
 
     private const ACCIONES = [
         'recibir' => 'Recibida: quedó en los pendientes de tu oficina.',
+        'rechazar' => 'Rechazada: vuelve a la oficina que la envió.',
         'resolver' => 'Marcada como resuelta: salió de tus pendientes.',
         'recibir-resolver' => 'Recibida y marcada como resuelta.',
     ];
 
-    public function __invoke(Resolucion $resolucion, string $accion, CircuitoPases $circuito): RedirectResponse
+    public function __invoke(Request $request, Resolucion $resolucion, string $accion, CircuitoPases $circuito): RedirectResponse
     {
         abort_unless(config('sirex.pases_resoluciones') && isset(self::ACCIONES[$accion]), 404);
         $this->autorizarResolucion($resolucion, 'resolucion_ver');
@@ -39,11 +41,16 @@ class PaseResolucionController extends Controller
         try {
             match ($accion) {
                 'recibir' => $circuito->aceptar($pase, null, $usuario),
+                'rechazar' => $circuito->rechazar($pase, (string) $request->input('motivo', ''), $usuario),
                 'resolver' => $circuito->finalizar($pase, $usuario),
                 'recibir-resolver' => $circuito->aceptarYFinalizar($pase, $usuario),
             };
         } catch (\DomainException $e) {
             return $volver->with('pase_error', $e->getMessage());
+        }
+
+        if ($accion === 'rechazar') {
+            return redirect()->route('resoluciones.bandeja')->with('pase_ok', self::ACCIONES[$accion]);
         }
 
         return $volver->with('pase_ok', self::ACCIONES[$accion]);

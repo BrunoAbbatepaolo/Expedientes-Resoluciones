@@ -16,6 +16,7 @@ use App\Traits\AuthorizesOficina;
 use App\Traits\NotificaUi;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -60,6 +61,13 @@ class CrearResolucion extends Component
     // Archivos temporales para PDFs
     public $archivosPDF = [];
 
+    /**
+     * Identifica la lista de vistas previas de esta pestaña en la sesión: con dos pestañas abiertas,
+     * cada una ve solo sus propios adjuntos (antes compartían la lista y se mezclaban por posición).
+     */
+    #[Locked]
+    public string $adjuntosToken = '';
+
     // Documento subido solo para leerlo y autocompletar (no se guarda con la resolución).
     public $documentoAnalizar = null;
 
@@ -85,8 +93,9 @@ class CrearResolucion extends Component
         // Solo letras, números y guiones: evita que un tipo con '.' o '/' apunte a otra vista.
         abort_unless(is_string($tipo) && preg_match('/^[\pL\pN\-]+$/u', $tipo), 404);
 
-        // No heredar PDFs temporales de un borrador anterior en la misma sesión.
-        session()->forget('archivos_pdf_resolucion');
+        // Lista de vistas previas propia de esta pestaña: no hereda la de un borrador anterior ni pisa la de
+        // otra pestaña abierta. Las copias abandonadas las borra resoluciones:limpiar-temporales (2 h sin uso).
+        $this->adjuntosToken = Str::random(24);
 
         $this->tipo = $tipo;
         $this->datos = Tipos::datosVacios();
@@ -111,6 +120,11 @@ class CrearResolucion extends Component
             $cargados = $this->aplicarDatosDetectados($sugerida['datos'] ?? []);
             $this->modo = 'plantilla';
             $this->toast('info', "Completé {$cargados} campos con los datos del documento. Revisalos antes de guardar y volvé a adjuntar el archivo si lo necesitás.", 8000);
+        }
+
+        // Los tipos sin plantilla (como "Otra resolución") abren directo en el editor libre.
+        if ($this->modo === '' && ! Documento::existe($this->tipo)) {
+            $this->usarPersonalizado();
         }
     }
 
@@ -177,6 +191,12 @@ class CrearResolucion extends Component
 
     public function usarPlantilla(): void
     {
+        if (! Documento::existe($this->tipo)) {
+            $this->usarPersonalizado();
+
+            return;
+        }
+
         // Sin resetear: si se llegó desde "Autocompletar", los datos del documento ya están cargados.
         $this->modo = 'plantilla';
     }
@@ -358,7 +378,8 @@ class CrearResolucion extends Component
 
     private function limpiarArchivosTemporales(): void
     {
-        Storage::disk('local')->delete(session()->pull('archivos_pdf_resolucion', []));
+        Storage::disk('local')->delete($this->rutasTemporales());
+        $this->guardarRutasTemporales([]);
         $this->archivosPDF = [];
     }
 
@@ -380,12 +401,11 @@ class CrearResolucion extends Component
     {
         if (isset($this->archivosPDF[$index])) {
             // Eliminar archivo físico si existe
-            $sesionArchivos = session()->get('archivos_pdf_resolucion', []);
+            $sesionArchivos = $this->rutasTemporales();
             if (isset($sesionArchivos[$index])) {
                 Storage::disk('local')->delete($sesionArchivos[$index]);
                 unset($sesionArchivos[$index]);
-                $sesionArchivos = array_values($sesionArchivos);
-                session()->put('archivos_pdf_resolucion', $sesionArchivos);
+                $this->guardarRutasTemporales(array_values($sesionArchivos));
             }
 
             // Mismo reindexado que la sesión: la vista previa usa el índice para
@@ -421,7 +441,7 @@ class CrearResolucion extends Component
     /** Deja el archivo adjunto a la resolución que se está creando (se guarda con ella). */
     private function adjuntar($archivo): void
     {
-        $sesionArchivos = session()->get('archivos_pdf_resolucion', []);
+        $sesionArchivos = $this->rutasTemporales();
 
         // Copia temporal en disco privado para la vista previa. Nombre generado
         // a partir de la extensión ya validada, no del nombre original del
@@ -431,7 +451,25 @@ class CrearResolucion extends Component
 
         $this->archivosPDF[] = $archivo;
 
-        session()->put('archivos_pdf_resolucion', $sesionArchivos);
+        $this->guardarRutasTemporales($sesionArchivos);
+    }
+
+    /** @return list<string> copias de vista previa de esta pestaña */
+    private function rutasTemporales(): array
+    {
+        return array_values((array) (session('archivos_pdf_resolucion', [])[$this->adjuntosToken] ?? []));
+    }
+
+    /** @param  list<string>  $rutas */
+    private function guardarRutasTemporales(array $rutas): void
+    {
+        $listas = (array) session('archivos_pdf_resolucion', []);
+        if ($rutas === []) {
+            unset($listas[$this->adjuntosToken]);
+        } else {
+            $listas[$this->adjuntosToken] = $rutas;
+        }
+        session()->put('archivos_pdf_resolucion', $listas);
     }
 
     /**
@@ -538,12 +576,14 @@ class CrearResolucion extends Component
 
         // Si viene del documento de la plantilla se guarda con el tipo, para imprimirlo con su diseño.
         $conDiseno = Documento::existe($this->tipo) && str_contains($this->plantilla, 'documento-resolucion');
+        $fecha = ($this->datos['fecha_res'] ?? '') ?: now()->toDateString();
+        $this->sincronizarFechaEnPlantilla($fecha);
 
         try {
             $resolucion = $this->persistirResolucion(
                 numeroExp: trim($this->datos['num_exp']),
                 numeroResolucion: $this->datos['num_res'] ?? null,
-                fecha: ($this->datos['fecha_res'] ?? '') ?: now()->toDateString(),
+                fecha: $fecha,
                 codBarrio: $this->datos['manzana'] ?? null,
                 codCasa: $this->datos['lote'] ?? null,
                 barrio: $this->barrioDeDatos(),
@@ -625,6 +665,12 @@ class CrearResolucion extends Component
      */
     protected function cargarPlantillaEditable(): void
     {
+        if (! Documento::existe($this->tipo)) {
+            $this->plantilla = $this->plantillaLibreInicial();
+
+            return;
+        }
+
         try {
             $this->plantilla = Documento::rutasRelativas(Documento::separarEstilos(
                 Documento::html($this->tipo, $this->datos, $this->articulosQuitados, marcadores: true)
@@ -635,6 +681,60 @@ class CrearResolucion extends Component
             // en vez de precargar un mensaje de error que podría guardarse por accidente.
             $this->plantilla = '';
         }
+    }
+
+    public function updatedDatosFechaRes(mixed $valor): void
+    {
+        if ($this->modo === 'personalizado') {
+            $this->sincronizarFechaEnPlantilla((string) $valor);
+        }
+    }
+
+    private function sincronizarFechaEnPlantilla(string $fecha): void
+    {
+        $fecha = trim($fecha);
+        if ($fecha === '' || ! str_contains($this->plantilla, 'dato-fecha_larga')) {
+            return;
+        }
+
+        $formateada = e(formatearFechaLarga($fecha));
+        $actualizada = preg_replace_callback(
+            '/(<span[^>]*class="[^"]*\bdato-fecha_larga\b[^"]*"[^>]*>).*?(<\/span>)/is',
+            fn (array $m) => $m[1].$formateada.$m[2],
+            $this->plantilla
+        );
+
+        if (is_string($actualizada)) {
+            $this->plantilla = $actualizada;
+        }
+    }
+
+    /** Encabezado y estructura base para resoluciones sin plantilla predefinida ("Otra resolución"). */
+    private function plantillaLibreInicial(): string
+    {
+        $fecha = ($this->datos['fecha_res'] ?? '') ?: date('Y-m-d');
+        $numExp = trim((string) ($this->datos['num_exp'] ?? ''));
+        $numRes = trim((string) ($this->datos['num_res'] ?? ''));
+
+        return '<div style="text-align: center;">'
+            .'<img src="/images/Logo-ipv.png" alt="IPV" width="150" style="display: block; margin: 0 auto;" />'
+            .'<p><strong>INSTITUTO PROVINCIAL DE VIVIENDA Y DESARROLLO URBANO</strong><br><strong>DE TUCUMÁN</strong></p>'
+            .'</div>'
+            .'<p style="text-align: right;">San Miguel de Tucumán, <span class="dato-fecha_larga">'.e(formatearFechaLarga($fecha)).'</span></p>'
+            .'<p><u>Expte. N° <span class="dato-num_exp">'.e($numExp).'</span></u></p>'
+            .'<h1 style="text-align: center;"><u>RESOLUCIÓN N° <span class="dato-num_res">'.e($numRes).'</span></u></h1>'
+            .'<p><strong>VISTO:</strong> estas actuaciones mediante las cuales </p>'
+            .'<p><strong>CONSIDERANDO:</strong></p>'
+            .'<p>Que </p>'
+            .'<p>Por ello,</p>'
+            .'<div style="text-align: center;">'
+            .'<p><strong>LA INTERVENCION</strong><br>'
+            .'<strong>DEL INSTITUTO PROVINCIAL DE VIVIENDA Y DESARROLLO URBANO</strong><br>'
+            .'<strong>DE TUCUMAN</strong></p>'
+            .'<p><strong><u>R E S U E L V E</u></strong></p>'
+            .'</div>'
+            .'<p><strong><u>Art. 1º.-</u></strong> </p>'
+            .'<p><strong><u>Art. 2º.-</u></strong> Comuníquese, regístrese y archívese.</p>';
     }
 
     /** Los <style> del prototipo, para mostrar el documento del modo Personalizado con su diseño. */
@@ -701,6 +801,40 @@ class CrearResolucion extends Component
         return $exp
             ? ['estado' => 'ok', 'detalle' => trim(($exp->causante ?? '').' — '.($exp->asunto ?? ''), ' —'), 'causante' => $exp->causante ?: null]
             : ['estado' => 'no', 'detalle' => null, 'causante' => null];
+    }
+
+    /**
+     * Resoluciones visibles ya cargadas para este expediente (aviso no bloqueante en el editor).
+     *
+     * @return list<array{id: int, etiqueta: string, tipoNombre: string, mismoTipo: bool, urlPdf: ?string}>
+     */
+    #[Computed]
+    public function resolucionesDelExpediente(): array
+    {
+        $numero = trim((string) ($this->datos['num_exp'] ?? ''));
+        $usuario = auth()->user();
+        if (mb_strlen($numero) < 3 || ! $usuario) {
+            return [];
+        }
+
+        return Resolucion::query()
+            ->visiblesPara($usuario)
+            ->with('archivos')
+            ->where('numero_exp', $numero)
+            ->when($this->corrigiendoId, fn ($q) => $q->where('id', '!=', $this->corrigiendoId))
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(fn (Resolucion $r): array => [
+                'id' => (int) $r->id,
+                'etiqueta' => $r->numero_resolucion
+                    ? 'la resolución '.$r->numero_resolucion
+                    : (Tipos::esNota($r->tipo) ? 'una nota' : 'una resolución s/n'),
+                'tipoNombre' => $r->tipo ? Tipos::nombre($r->tipo) : 'Sin tipo',
+                'mismoTipo' => $r->tipo === $this->tipo,
+                'urlPdf' => $r->urlPdf(),
+            ])
+            ->all();
     }
 
     /**

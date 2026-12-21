@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Permiso;
+use App\Models\RrhhJefatura;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -131,4 +132,42 @@ test('sin exportar_listados el reporte se ve y se imprime, pero no se baja en CS
     $this->actingAs($this->rrhh)->get(route('rrhh.reportes'))->assertOk()->assertSee('Excel (CSV)');
     $this->actingAs($soloVer)->get(route('rrhh.reportes.ver', ['reporte' => 'adeudadas']))->assertOk();
     $this->actingAs($soloVer)->get(route('rrhh.reportes.ver', ['reporte' => 'adeudadas', 'formato' => 'csv']))->assertForbidden();
+});
+
+test('presentismo mensual permite todas las oficinas en impresión y CSV solo para RRHH', function () {
+    $legal = MitivFalso::oficinaRrhh('AREA LEGAL');
+    $luis = MitivFalso::empleadoRrhh(['apellido' => 'DIAZ', 'nombre' => 'LUIS', 'legajo' => 654, 'card_id' => 654, 'oficina_id' => $legal]);
+    MitivFalso::horarioSemana($luis);
+
+    $impresion = $this->actingAs($this->rrhh)
+        ->get(route('rrhh.reportes.ver', ['reporte' => 'presentismo', 'mes' => '2026-09']))
+        ->assertOk()
+        ->assertSee('Todas las oficinas')
+        ->assertSee('Oficina')
+        ->assertSeeInOrder(['DIAZ, LUIS', 'AREA LEGAL', 'GOMEZ, ANA', 'DPTO. COMPUTOS']);
+
+    $csv = $this->actingAs($this->rrhh)
+        ->get(route('rrhh.reportes.ver', ['reporte' => 'presentismo', 'mes' => '2026-09', 'formato' => 'csv']))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($csv)->toStartWith("\xEF\xBB\xBFLegajo;")
+        ->toContain('Oficina')
+        ->toContain('AREA LEGAL')
+        ->toContain('DIAZ, LUIS')
+        ->toContain('DPTO. COMPUTOS')
+        ->toContain('GOMEZ, ANA');
+
+    $jefe = User::factory()->create();
+    Permiso::create(['user_id' => $jefe->id, 'nombre' => 'rrhh_imprimir']);
+    Permiso::create(['user_id' => $jefe->id, 'nombre' => 'exportar_listados']);
+    RrhhJefatura::create(['user_id' => $jefe->id, 'mitiv_oficina_id' => $legal]);
+
+    $this->actingAs($jefe)->get(route('rrhh.reportes.ver', ['reporte' => 'presentismo', 'mes' => '2026-09']))->assertForbidden();
+    $this->actingAs($jefe)->get(route('rrhh.reportes.ver', ['reporte' => 'presentismo', 'mes' => '2026-09', 'formato' => 'csv']))->assertForbidden();
+
+    $this->actingAs($this->rrhh)->get(route('rrhh.reportes'))
+        ->assertOk()
+        ->assertSee('Todas las oficinas')
+        ->assertSee(route('rrhh.reportes.ver', ['reporte' => 'presentismo', 'mes' => '2026-09']), false);
 });

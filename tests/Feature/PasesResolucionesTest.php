@@ -399,3 +399,64 @@ test('a numerar una personalizada: el número queda en los datos y la dueña ve 
     expect($plantilla->fresh())->numero_falta_en_texto_at->toBeNull()
         ->and($plantilla->fresh()->datos['campos']['num_res'])->toBe('62/2026');
 });
+
+test('editar resolución sin número sugiere el siguiente disponible solo si la oficina numera', function () {
+    $this->despacho->update(['numera_resoluciones' => true]);
+    resolucionCircuito($this->otra, ['numero_resolucion' => '50/2026', 'fecha' => '2026-10-20']);
+    $sinNumDespacho = resolucionCircuito($this->despacho, ['numero_resolucion' => null, 'tipo' => 'Cancelaciones', 'fecha' => '2026-10-20']);
+    $sinNumDestino = resolucionCircuito($this->destino, ['numero_resolucion' => null, 'tipo' => 'Cancelaciones', 'fecha' => '2026-10-20']);
+
+    Livewire::actingAs($this->enDespacho)->test(Resoluciones::class)
+        ->call('cargarResolucion', $sinNumDespacho->id)
+        ->assertSee('Usar el siguiente disponible')
+        ->assertSee('51/2026')
+        ->call('usarNumeroSugerido')
+        ->assertSet('resolucionForm.numero_resolucion', '51/2026')
+        ->call('guardarEdicion')
+        ->assertHasNoErrors();
+
+    expect($sinNumDespacho->fresh()->numero_resolucion)->toBe('51/2026');
+
+    Livewire::actingAs($this->enDestino)->test(Resoluciones::class)
+        ->call('cargarResolucion', $sinNumDestino->id)
+        ->assertDontSee('Usar el siguiente disponible');
+});
+
+test('desde la hoja de la resolución: rechazar exige motivo y devuelve la resolución al origen', function () {
+    $res = resolucionCircuito($this->despacho);
+    $pase = $this->circuito->enviar($res, $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+
+    $this->actingAs($this->enDestino)->get(route('resoluciones.imprimir', $res))
+        ->assertOk()
+        ->assertSee('Rechazar')
+        ->assertSee('name="motivo"', false);
+
+    // Motivo muy corto: avisa sin cambiar el estado.
+    $this->actingAs($this->enDestino)->post(route('resoluciones.pase', [$res, 'rechazar']), ['motivo' => 'abc'])
+        ->assertRedirect(route('resoluciones.imprimir', $res))
+        ->assertSessionHas('pase_error');
+    expect($pase->fresh()->estado)->toBe('enviado');
+
+    // Sin permiso: 403.
+    $sinPermiso = usuarioCircuito($this->destino, []);
+    $this->actingAs($sinPermiso)->post(route('resoluciones.pase', [$res, 'rechazar']), ['motivo' => 'Motivo válido'])
+        ->assertForbidden();
+
+    // Con solo resolucion_ver en destino: rechaza con motivo y vuelve a la bandeja.
+    $soloVer = usuarioCircuito($this->destino, ['resolucion_ver']);
+    $this->actingAs($soloVer)->post(route('resoluciones.pase', [$res, 'rechazar']), ['motivo' => 'Falta firma del interventor'])
+        ->assertRedirect(route('resoluciones.bandeja'))
+        ->assertSessionHas('pase_ok');
+
+    expect($pase->fresh())
+        ->estado->toBe('rechazado')
+        ->observacion_recepcion->toBe('Falta firma del interventor')
+        ->usuario_recibe_id->toBe($soloVer->id);
+
+    // Si ya fue aceptada (pendiente), no ofrece rechazar desde la hoja.
+    $pase2 = $this->circuito->enviar($res->fresh(), $this->destino->id, 'cumplimiento', null, $this->enDespacho);
+    $this->circuito->aceptar($pase2, null, $this->enDestino);
+    $this->actingAs($this->enDestino)->get(route('resoluciones.imprimir', $res))
+        ->assertOk()
+        ->assertDontSee('Confirmar rechazo');
+});

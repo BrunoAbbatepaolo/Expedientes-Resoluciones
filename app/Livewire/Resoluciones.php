@@ -71,6 +71,33 @@ class Resoluciones extends Component
 
         // Pasamos la data al Form Object
         $this->resolucionForm->loadResolucion($resolucion);
+        unset($this->numeroSugeridoEdicion);
+    }
+
+    /** Sugiere el siguiente número del año cuando la oficina numera y la edición no es una nota. */
+    #[Computed]
+    public function numeroSugeridoEdicion(): ?string
+    {
+        if (! isset($this->resolucionForm->resolucion)) {
+            return null;
+        }
+
+        $res = $this->resolucionForm->resolucion;
+        if (Tipos::esNota($res->tipo) || ! Numeracion::puedeNumerar(auth()->user())) {
+            return null;
+        }
+
+        $fecha = $this->resolucionForm->fecha ?: ($res->fecha ? substr((string) $res->fecha, 0, 10) : null);
+
+        return Numeracion::siguiente(Numeracion::anioDe($fecha));
+    }
+
+    public function usarNumeroSugerido(): void
+    {
+        $numero = $this->numeroSugeridoEdicion();
+        if ($numero !== null) {
+            $this->resolucionForm->numero_resolucion = $numero;
+        }
     }
 
     /**

@@ -360,6 +360,13 @@
                     <div>
                         <label class="sirex-etiqueta">Nº de resolución</label>
                         <input wire:model="resolucionForm.numero_resolucion" placeholder="Ingrese el Nº de resolución" class="sirex-campo">
+                        @if ($this->numeroSugeridoEdicion)
+                            <button type="button" wire:click="usarNumeroSugerido"
+                                x-cloak x-show="! String($wire.resolucionForm.numero_resolucion ?? '').trim()"
+                                class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-ipv-blue/25 px-2.5 py-1 text-xs font-medium text-ipv-blue hover:bg-ipv-blue/[0.06] dark:border-white/20 dark:text-ipv-blue-light">
+                                Usar el siguiente disponible (<span class="font-mono font-semibold">{{ $this->numeroSugeridoEdicion }}</span>)
+                            </button>
+                        @endif
                         @error('resolucionForm.numero_resolucion') <p class="sirex-error">{{ $message }}</p> @enderror
                     </div>
 

@@ -56,14 +56,13 @@ class BusquedaGlobal extends Component
         }
 
         if ($user->permiso('resolucion_ver')) {
-            $grupos['Resoluciones'] = Resolucion::query()
+            $grupos['Resoluciones'] = Resolucion::visiblesPara($user)
                 ->where(fn ($w) => $w->where('numero_resolucion', 'like', $esc.'%')->orWhere('numero_exp', 'like', $esc.'%'))
-                ->where(fn ($w) => $w->whereNull('oficina_id')->orWhere('oficina_id', $user->oficinaAsignadaId()))
                 ->latest()->limit(5)->get()
                 ->map(fn ($r) => [
                     'titulo' => 'Resolución '.($r->numero_resolucion ?? 's/n'),
                     'detalle' => 'Expediente '.$r->numero_exp,
-                    'url' => route('resoluciones'),
+                    'url' => route('resoluciones', ['q' => $r->numero_resolucion ?: $r->numero_exp]),
                 ]);
         }
 

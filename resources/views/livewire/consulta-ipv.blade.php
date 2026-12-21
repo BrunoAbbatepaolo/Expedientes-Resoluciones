@@ -32,7 +32,7 @@
                     if (this.desde + ' ' + (this.horaDesde || '00:00') > this.hasta + ' ' + (this.horaHasta || '23:59')) return 'El inicio no puede ser posterior al fin.';
                     return '';
                 } }"
-            x-on:abrir-imprimir-pases.window="abierto = true; $nextTick(() => $refs.origen.focus())"
+            x-on:abrir-imprimir-pases.window="abierto = true; $nextTick(() => document.getElementById('planilla-origen')?.focus())"
             x-show="abierto" x-cloak x-on:keydown.escape.window="abierto = false"
             class="sirex-modal-fondo" x-on:click.self="abierto = false">
             <form method="GET" action="{{ route('expedientes.ipv.pases.imprimir') }}" target="_blank"
@@ -50,12 +50,7 @@
                 <div class="sirex-modal-cuerpo space-y-3">
                     <div>
                         <label class="sirex-etiqueta" for="planilla-origen">Oficina origen</label>
-                        <select id="planilla-origen" name="origen" x-ref="origen" class="sirex-campo">
-                            <option value="">Todas las oficinas</option>
-                            @foreach ($oficinas as $ofi)
-                                <option value="{{ $ofi->id }}" @selected($origenPlanilla === $ofi->id)>{{ $ofi->nombre }}</option>
-                            @endforeach
-                        </select>
+                        <x-selector-oficina id="planilla-origen" name="origen" :oficinas="$oficinas" :valor="$origenPlanilla" etiqueta="Oficina origen" vacio="Todas las oficinas" />
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
@@ -75,6 +70,10 @@
                             <input id="planilla-hora-hasta" type="time" name="hora_hasta" x-model="horaHasta" class="sirex-campo" />
                         </div>
                     </div>
+                    <label class="flex cursor-pointer items-center gap-2 text-sm text-ipv-ink/85 dark:text-ipv-ink-dark/85">
+                        <input type="checkbox" name="por_destino" value="1" class="size-4 rounded border-ipv-blue/30 text-ipv-blue focus:ring-ipv-blue/30 dark:border-white/20 dark:bg-white/[0.06]" />
+                        <span>Una hoja por oficina destino</span>
+                    </label>
                     <p class="sirex-error" x-show="error" x-text="error" role="alert"></p>
                 </div>
                 <div class="sirex-modal-pie">
@@ -114,7 +113,7 @@
             </label>
 
             <div class="flex flex-1 gap-2 sm:flex-none">
-                <button type="button" x-on:click="panel = panel === 'oficina' ? null : 'oficina'; q = ''; if (panel) $nextTick(() => $refs.buscarOficina.focus())"
+                <button type="button" x-on:click="panel = panel === 'oficina' ? null : 'oficina'; if (panel) $nextTick(() => $el.closest('.sirex-glass-card')?.querySelector('#panel-oficina input')?.focus())"
                     :aria-expanded="(panel === 'oficina').toString()" aria-controls="panel-oficina"
                     @class(['sirex-boton flex-1 sm:flex-none', 'sirex-boton-secundario' => ! $oficinaElegida,
                         'border-ipv-blue/40 bg-ipv-blue/10 text-ipv-blue dark:border-ipv-blue-light/40 dark:bg-ipv-blue-light/15 dark:text-ipv-blue-light' => $oficinaElegida])>
@@ -137,25 +136,7 @@
         <div id="panel-oficina" x-show="panel === 'oficina'" x-cloak role="dialog" aria-label="Filtrar por oficina"
             x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
             class="mt-2 rounded-xl border border-ipv-blue/15 bg-white p-2 shadow-xl sm:absolute sm:right-2.5 sm:top-full sm:z-30 sm:w-[24rem] dark:border-white/10 dark:bg-[#141c26]">
-            <input type="search" x-ref="buscarOficina" x-model="q" placeholder="Buscar oficina…" aria-label="Buscar oficina" class="sirex-campo mb-2" />
-            <ul class="max-h-72 overflow-y-auto text-sm" x-data="{ oficinas: @js($oficinas->map(fn ($o) => ['id' => $o->id, 'nombre' => $o->nombre])->values()) }">
-                <li>
-                    <button type="button" x-on:click="$wire.set('oficinaId', null); panel = null"
-                        @class(['flex w-full items-center justify-between rounded-lg px-3 py-2 text-left hover:bg-ipv-blue/[0.08] dark:hover:bg-white/[0.06]', 'font-semibold text-ipv-blue dark:text-ipv-blue-light' => ! $oficinaId])>
-                        Cualquier oficina
-                    </button>
-                </li>
-                <template x-for="o in oficinas.filter((o) => q === '' || o.nombre.toLowerCase().includes(q.toLowerCase())).slice(0, 80)" :key="o.id">
-                    <li>
-                        <button type="button" x-on:click="$wire.set('oficinaId', o.id); panel = null"
-                            class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-ipv-ink/85 hover:bg-ipv-blue/[0.08] dark:text-ipv-ink-dark/85 dark:hover:bg-white/[0.06]"
-                            :class="o.id === {{ (int) $oficinaId }} && 'font-semibold text-ipv-blue dark:text-ipv-blue-light'">
-                            <span x-text="o.nombre"></span>
-                        </button>
-                    </li>
-                </template>
-                <li x-show="q !== '' && ! oficinas.some((o) => o.nombre.toLowerCase().includes(q.toLowerCase()))" class="px-3 py-2 text-ipv-ink/60 dark:text-ipv-ink-dark/60">Ninguna oficina con ese nombre.</li>
-            </ul>
+            <x-selector-oficina :oficinas="$oficinas" :valor="$oficinaId" modelo="oficinaId" etiqueta="Buscar oficina" vacio="Cualquier oficina" :inline="true" x-on:oficina-elegida="panel = null" />
         </div>
 
         {{-- Panel: fecha de inicio del expediente --}}

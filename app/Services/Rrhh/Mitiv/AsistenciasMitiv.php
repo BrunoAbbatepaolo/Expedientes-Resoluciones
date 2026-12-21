@@ -59,8 +59,12 @@ class AsistenciasMitiv implements Asistencias
         return $empleados->map(fn (Empleado $e) => ['empleado' => $e, 'dia' => $dias[$e->id][0]])->values();
     }
 
-    public function grilla(Alcance $alcance, int $anio, int $mes, int $oficinaId): array
+    public function grilla(Alcance $alcance, int $anio, int $mes, ?int $oficinaId = null): array
     {
+        if ($oficinaId === null) {
+            $this->soloRrhh($alcance);
+        }
+
         $empleados = $this->legajos->equipo($alcance, $oficinaId);
         $desde = CarbonImmutable::create($anio, $mes, 1);
         $hasta = $desde->endOfMonth();

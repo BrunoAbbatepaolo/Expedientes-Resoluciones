@@ -71,13 +71,13 @@ test('la vista previa solo sirve archivos de la sesión propia', function () {
     Storage::disk('local')->put('temp/t1.pdf', '%PDF-1.4');
 
     $this->actingAs(usuarioDeOficina($oficina, ['resolucion_editar']))
-        ->withSession(['archivos_pdf_resolucion' => ['temp/t1.pdf']])
-        ->get(route('resoluciones.descargarPdf', 0))
+        ->withSession(['archivos_pdf_resolucion' => ['pestanaA' => ['temp/t1.pdf']]])
+        ->get(route('resoluciones.descargarPdf', ['pestanaA', 0]))
         ->assertOk();
 
     $this->actingAs(usuarioDeOficina($oficina, ['resolucion_editar']))
         ->withSession(['archivos_pdf_resolucion' => []])
-        ->get(route('resoluciones.descargarPdf', 0))
+        ->get(route('resoluciones.descargarPdf', ['pestanaA', 0]))
         ->assertNotFound();
 });
 
@@ -112,18 +112,56 @@ test('lista de resoluciones muestra enlaces a todos los adjuntos', function () {
         ->assertSee('anexo.pdf');
 });
 
-test('abrir CrearResolucion limpia archivos_pdf_resolucion previos de la sesión', function () {
+test('cada pestaña de CrearResolucion tiene su propia lista de vistas previas', function () {
     $oficina = Oficina::factory()->create();
     $editor = usuarioDeOficina($oficina, ['resolucion_editar']);
-    Storage::disk('local')->put('temp/viejo.pdf', '%PDF-1.4');
+    Storage::disk('local')->put('temp/de-otra-pestana.pdf', '%PDF-1.4 A');
+    $this->withSession(['archivos_pdf_resolucion' => ['pestanaA' => ['temp/de-otra-pestana.pdf']]]);
 
-    $this->withSession(['archivos_pdf_resolucion' => ['temp/viejo.pdf']]);
+    $nueva = Livewire::actingAs($editor)->test(CrearResolucion::class, ['tipo' => 'Cancelaciones']);
+    $token = $nueva->get('adjuntosToken');
 
-    Livewire::actingAs($editor)->test(CrearResolucion::class, ['tipo' => 'Cancelaciones']);
+    expect($token)->not->toBe('')->not->toBe('pestanaA');
 
-    expect(session('archivos_pdf_resolucion'))->toBeNull();
+    // La pestaña nueva no ve el PDF de la otra en su posición 0…
+    $this->actingAs($editor)->get(route('resoluciones.descargarPdf', [$token, 0]))->assertNotFound();
+    // …y la otra pestaña lo sigue viendo: abrir una pestaña nueva no le borra nada.
+    Storage::disk('local')->assertExists('temp/de-otra-pestana.pdf');
+    $this->actingAs($editor)->get(route('resoluciones.descargarPdf', ['pestanaA', 0]))->assertOk();
+});
+
+test('la limpieza programada borra los PDFs temporales con más de 2 horas sin uso', function () {
+    Storage::fake('local');
+    $disco = Storage::disk('local');
+    $disco->put('temp/viejo.pdf', '%PDF-1.4');
+    $disco->put('temp/reciente.pdf', '%PDF-1.4');
+    $disco->put('resoluciones/guardada.pdf', '%PDF-1.4');
+    $hace3h = now()->subHours(3)->getTimestamp();
+    touch($disco->path('temp/viejo.pdf'), $hace3h);
+    touch($disco->path('resoluciones/guardada.pdf'), $hace3h);
+
+    $this->artisan('resoluciones:limpiar-temporales')->assertSuccessful();
+
+    $disco->assertMissing('temp/viejo.pdf');
+    $disco->assertExists('temp/reciente.pdf');
+    $disco->assertExists('resoluciones/guardada.pdf');
+});
+
+test('abrir la vista previa renueva el plazo de 2 horas del PDF temporal', function () {
+    Storage::fake('local');
+    $oficina = Oficina::factory()->create();
+    $editor = usuarioDeOficina($oficina, ['resolucion_editar']);
+    $disco = Storage::disk('local');
+    $disco->put('temp/en-uso.pdf', '%PDF-1.4');
+    touch($disco->path('temp/en-uso.pdf'), now()->subHours(3)->getTimestamp());
 
     $this->actingAs($editor)
-        ->get(route('resoluciones.descargarPdf', 0))
-        ->assertNotFound();
+        ->withSession(['archivos_pdf_resolucion' => ['pestanaA' => ['temp/en-uso.pdf']]])
+        ->get(route('resoluciones.descargarPdf', ['pestanaA', 0]))
+        ->assertOk();
+
+    clearstatcache();
+    $this->artisan('resoluciones:limpiar-temporales')->assertSuccessful();
+
+    $disco->assertExists('temp/en-uso.pdf');
 });

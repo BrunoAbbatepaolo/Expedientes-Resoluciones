@@ -964,3 +964,112 @@ test('Transferencias y Resciciones guardan nombre_plan y nombre_emprendimiento e
     $rescision = Resolucion::latest('id')->first();
     expect($rescision->barrio)->toBe('Lomas de Tafi Sector XII');
 });
+
+test('avisa de forma no bloqueante si el expediente ya tiene resoluciones y destaca las del mismo tipo', function () {
+    $user = editorDeResoluciones();
+    $oficinaId = $user->oficinaAsignadaId();
+
+    $misma = Resolucion::factory()->create([
+        'oficina_id' => $oficinaId,
+        'tipo' => 'Cancelaciones',
+        'numero_resolucion' => '100/2026',
+        'numero_exp' => '1234/440-2026',
+    ]);
+    Resolucion::factory()->create([
+        'oficina_id' => $oficinaId,
+        'tipo' => 'AplicarPagos',
+        'numero_resolucion' => null,
+        'numero_exp' => '1234/440-2026',
+    ]);
+    Resolucion::factory()->create([
+        'oficina_id' => Oficina::factory()->create()->id,
+        'tipo' => 'Cancelaciones',
+        'numero_resolucion' => '999/2026',
+        'numero_exp' => '1234/440-2026',
+    ]);
+
+    Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Cancelaciones'])
+        ->call('usarPlantilla')
+        ->set('datos.num_exp', '1234/440-2026')
+        ->assertSee('100/2026')
+        ->assertSee('Mismo tipo')
+        ->assertSee('Aplicar pagos')
+        ->assertSee('Ver PDF')
+        ->assertSeeHtml(route('resoluciones.imprimir', $misma))
+        ->assertDontSee('999/2026')
+        ->set('datos.nombre_titular', 'Garcia Ana')
+        ->set('datos.dni_titular', '20.111.222')
+        ->set('datos.num_dictamen', '50/26')
+        ->call('guardarPlantilla')
+        ->assertHasNoErrors();
+
+    expect(Resolucion::where('oficina_id', $oficinaId)->count())->toBe(3);
+});
+
+test('pasar de Completar los datos a Cambiar el texto conserva los datos cargados', function () {
+    $user = editorDeResoluciones();
+
+    $c = Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Cancelacion8042'])
+        ->call('usarPlantilla')
+        ->set('datos.num_exp', '1234/440-2026')
+        ->set('datos.nombre_titular', 'Brizuela Maria')
+        ->set('datos.manzana', 'K')
+        ->set('modo', '')
+        ->call('usarPersonalizado');
+
+    expect($c->get('plantilla'))
+        ->toContain('1234/440-2026')
+        ->toContain('BRIZUELA MARIA')
+        ->toContain('K');
+});
+
+test('Otra resolución abre directo en el editor libre con encabezado institucional y selector de fecha', function () {
+    $user = editorDeResoluciones();
+
+    $c = Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Otros'])
+        ->assertSet('modo', 'personalizado')
+        ->assertDontSee('¿Cómo la querés completar?')
+        ->assertSeeHtml('wire:model="datos.fecha_res"');
+
+    expect($c->get('plantilla'))
+        ->toContain('INSTITUTO PROVINCIAL DE VIVIENDA Y DESARROLLO URBANO')
+        ->toContain('/images/Logo-ipv.png');
+
+    $c->set('datos.num_exp', '1234/440-2026')
+        ->set('datos.fecha_res', '2026-06-15')
+        ->set('plantilla', $c->get('plantilla').'<p>Se resuelve aprobar el trámite extraordinario.</p>')
+        ->call('guardarPersonalizado')
+        ->assertHasNoErrors();
+
+    $guardada = Resolucion::sole();
+    expect($guardada->fecha)->toBe('2026-06-15')
+        ->and($guardada->tipo)->toBeNull();
+});
+
+test('Otra resolución sincroniza la fecha del documento, centra el logo y usa el bloque de autoridad institucional', function () {
+    $user = editorDeResoluciones();
+
+    $c = Livewire::actingAs($user)->test(CrearResolucion::class, ['tipo' => 'Otros'])
+        ->assertSeeHtml('dato-fecha_larga')
+        ->assertSeeHtml('.doc-personalizado img { display: inline-block; }')
+        ->assertSeeHtml("\$watch('\$wire.datos.fecha_res'");
+
+    expect($c->get('plantilla'))
+        ->toContain('<span class="dato-fecha_larga">')
+        ->toContain('LA INTERVENCION')
+        ->toContain('DEL INSTITUTO PROVINCIAL DE VIVIENDA Y DESARROLLO URBANO')
+        ->toContain('DE TUCUMAN')
+        ->toContain('R E S U E L V E');
+
+    $c->set('datos.num_exp', '1234/440-2026')
+        ->set('datos.fecha_res', '2026-06-15')
+        ->set('plantilla', $c->get('plantilla').'<p>Se resuelve aprobar el trámite extraordinario.</p>')
+        ->call('guardarPersonalizado')
+        ->assertHasNoErrors();
+
+    $guardada = Resolucion::sole();
+    expect($guardada->fecha)->toBe('2026-06-15')
+        ->and($guardada->plantilla)->toContain('15 de junio del 2026')
+        ->and($guardada->plantilla)->toContain('LA INTERVENCION')
+        ->and($guardada->plantilla)->toContain('R E S U E L V E');
+});

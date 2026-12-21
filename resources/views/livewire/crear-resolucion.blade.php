@@ -61,7 +61,18 @@
 
         @elseif ($modo === 'plantilla')
         @include('livewire.partials.autocompletar-resolucion')
-        <div class="min-h-screen bg-black/[0.02] dark:bg-white/[0.02] -mx-6 -my-6 p-6">
+        <div class="min-h-screen bg-black/[0.02] dark:bg-white/[0.02] -mx-6 -my-6 p-6"
+            x-data="{ cambios: false, guardando: false, saliendo: false }"
+            x-on:input="cambios = true"
+            x-on:change="cambios = true"
+            x-on:beforeunload.window="if (cambios && ! guardando && ! saliendo) { $event.preventDefault(); $event.returnValue = ''; }"
+            x-on:livewire:navigate.document="
+                if (! cambios || guardando || saliendo) return;
+                $event.preventDefault();
+                const destino = $event.detail.url;
+                confirmar({ titulo: '¿Salir sin guardar?', texto: 'Se pierde lo que cargaste en la resolución.', boton: 'Salir igual', cancelar: 'Seguir editando', tono: 'peligro' })
+                    .then((ok) => { if (ok) { saliendo = true; Livewire.navigate(destino); } });
+            ">
             <div class="sirex-glass-card sticky top-2 z-30 mb-6 -mx-6 flex flex-wrap items-center justify-between gap-3 rounded-lg px-6 py-3">
                 <div class="flex items-center gap-4">
                     <button type="button" wire:click="$set('modo', '')"
@@ -95,7 +106,7 @@
                 @include('livewire.partials.numero-sugerido')
                 @include('livewire.partials.campo-expediente-barra')
                 {{-- La pestaña del PDF se abre al volver la respuesta; si el navegador la bloquea, se abre en esta. --}}
-                <button type="button" x-data="{ guardando: false }" x-bind:disabled="guardando"
+                <button type="button" x-bind:disabled="guardando"
                     x-on:click="
                         guardando = true;
                         $wire.guardarPlantilla().then((url) => {
@@ -136,9 +147,16 @@
             x-data="{
                 marcadores: 0,
                 guardando: false,
+                saliendo: false,
                 cambios: false,
                 async volver() {
                     if (this.cambios && ! await confirmar({ titulo: '¿Volver sin guardar?', texto: 'Se pierde lo que escribiste en el documento.', boton: 'Volver igual', cancelar: 'Seguir editando', tono: 'peligro' })) return;
+                    if (! @js(\App\Services\Resoluciones\Documento::existe($tipo))) {
+                        this.saliendo = true;
+                        Livewire.navigate(@js(route('resoluciones.elegir')));
+
+                        return;
+                    }
                     $wire.set('modo', '');
                 },
                 contar() { this.marcadores = [...this.$refs.doc.querySelectorAll('.marcador-dato')].filter((e) => /^\s*\[.*\]\s*$/.test(e.textContent)).length; },
@@ -167,7 +185,16 @@
                     }).catch(() => { this.guardando = false; });
                 },
             }"
-            x-on:beforeunload.window="if (cambios && ! guardando) { $event.preventDefault(); $event.returnValue = ''; }"
+            x-on:input="cambios = true"
+            x-on:change="cambios = true"
+            x-on:beforeunload.window="if (cambios && ! guardando && ! saliendo) { $event.preventDefault(); $event.returnValue = ''; }"
+            x-on:livewire:navigate.document="
+                if (! cambios || guardando || saliendo) return;
+                $event.preventDefault();
+                const destino = $event.detail.url;
+                confirmar({ titulo: '¿Salir sin guardar?', texto: 'Se pierde lo que escribiste en el documento.', boton: 'Salir igual', cancelar: 'Seguir editando', tono: 'peligro' })
+                    .then((ok) => { if (ok) { saliendo = true; Livewire.navigate(destino); } });
+            "
             x-init="
                 $nextTick(() => contar());
                 // Lo que se escribe en la barra (expediente y N° de resolución) se completa solo en el documento.
@@ -176,6 +203,14 @@
                     $refs.doc.querySelectorAll(`.dato-${c}`).forEach((e) => { e.textContent = v; e.classList.remove('marcador-dato'); });
                     contar();
                 }));
+                $watch('$wire.datos.fecha_res', (v) => {
+                    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v ?? '').trim());
+                    if (! m) return;
+                    const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+                    const texto = `${parseInt(m[3], 10)} de ${meses[parseInt(m[2], 10) - 1]} del ${m[1]}`;
+                    $refs.doc.querySelectorAll('.dato-fecha_larga').forEach((e) => { e.textContent = texto; e.classList.remove('marcador-dato'); });
+                    contar();
+                });
             ">
             <div class="sirex-glass-card sticky top-2 z-30 mb-4 -mx-6 flex flex-wrap items-center justify-between gap-3 rounded-lg px-6 py-3">
                 <div class="flex flex-wrap items-center gap-3">
@@ -194,6 +229,11 @@
                     <span x-show="! marcadores" x-cloak class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200">✓ Sin datos marcados pendientes</span>
                 </div>
                 <div class="flex flex-wrap items-start gap-3">
+                    <label class="flex items-center gap-2 text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">
+                        Fecha
+                        <input type="date" wire:model="datos.fecha_res"
+                            class="rounded-lg border border-ipv-blue/20 bg-white/80 px-2.5 py-1.5 text-sm text-ipv-ink focus:outline-none focus:ring-2 focus:ring-ipv-blue/40 dark:border-white/15 dark:bg-white/[0.06] dark:text-ipv-ink-dark">
+                    </label>
                     <label class="flex items-center gap-2 text-sm font-medium text-ipv-ink/75 dark:text-ipv-ink-dark/80">
                         N° resolución
                         <input type="text" wire:model="datos.num_res" placeholder="Ej. {{ $this->numeroSugerido }}"
@@ -240,6 +280,7 @@
                     <style>
                         .doc-personalizado .marcador-dato { background: #fef3c7; color: #92400e; border-radius: 3px; padding: 0 2px; box-shadow: inset 0 -1.5px 0 #f59e0b; cursor: pointer; }
                         .doc-personalizado [contenteditable]:focus { outline: none; }
+                        .doc-personalizado img { display: inline-block; }
                         .doc-personalizado .documento-resolucion .sheet { width: 100%; max-width: 1200px; }
                         @media (max-width: 640px) { .doc-personalizado .documento-resolucion { padding: 12px !important; } }
                     </style>

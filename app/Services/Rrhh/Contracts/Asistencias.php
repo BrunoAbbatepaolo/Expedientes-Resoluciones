@@ -26,11 +26,11 @@ interface Asistencias
     public function dia(Alcance $alcance, CarbonImmutable $fecha, ?int $oficinaId = null): Collection;
 
     /**
-     * Grilla empleados × días de una oficina.
+     * Grilla empleados × días de una oficina, o de todo el instituto si $oficinaId es null (solo RRHH).
      *
      * @return array{dias: list<CarbonImmutable>, filas: list<array{empleado: Empleado, dias: list<DiaAsistencia>}>}
      */
-    public function grilla(Alcance $alcance, int $anio, int $mes, int $oficinaId): array;
+    public function grilla(Alcance $alcance, int $anio, int $mes, ?int $oficinaId = null): array;
 
     /**
      * Fichadas crudas (solo RRHH). Filtros: empleado_id o legajo, reloj, desde, hasta (Y-m-d);

@@ -91,3 +91,54 @@ test('el menú muestra Mi RRHH a quien tiene legajo', function () {
         ->assertSee(route('rrhh.mio'))
         ->assertSee(route('rrhh.calendario'));
 });
+
+test('el calendario muestra primero el mes actual en el año en curso y resalta el próximo feriado', function () {
+    $this->travelTo('2026-10-10 10:00');
+    MitivFalso::feriado('2026-01-01', 'Año Nuevo');
+    MitivFalso::feriado('2026-05-25', 'Revolución de Mayo');
+    MitivFalso::feriado('2026-10-12', 'Diversidad Cultural');
+    MitivFalso::feriado('2026-11-23', 'Soberanía Nacional');
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('rrhh.calendario', ['anio' => 2026]))
+        ->assertOk()
+        ->assertSeeInOrder(['octubre', 'noviembre', 'enero', 'mayo'])
+        ->assertSeeHtml('data-proximo="true"');
+
+    MitivFalso::feriado('2027-01-01', 'Año Nuevo 2027');
+    MitivFalso::feriado('2027-10-12', 'Diversidad 2027');
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('rrhh.calendario', ['anio' => 2027]))
+        ->assertOk()
+        ->assertSeeInOrder(['enero', 'octubre']);
+});
+
+test('Mi RRHH muestra cuánto falta para que las llegadas tarde computen una falta usando la regla configurada', function () {
+    $id = MitivFalso::empleadoRrhh(['legajo' => 779, 'card_id' => 779, 'oficina_id' => $this->oficina, 'apellido' => 'PEREZ', 'nombre' => 'JUAN']);
+    MitivFalso::horarioSemana($id, '08:00', '14:00');
+    $user = User::factory()->create(['legajo' => '779']);
+
+    MitivFalso::fichada(779, '2026-10-05 08:15');
+    MitivFalso::fichada(779, '2026-10-05 14:02');
+    MitivFalso::fichada(779, '2026-10-06 08:15');
+    MitivFalso::fichada(779, '2026-10-06 14:02');
+
+    Livewire::actingAs($user)->test(MiRrhh::class)
+        ->assertSee('Llevás 2 de 3 llegadas tarde este mes (cada 3 llegadas tarde computa una falta)');
+
+    config()->set('sirex.rrhh_tardanzas_por_falta', 4);
+    Livewire::actingAs($user)->test(MiRrhh::class)
+        ->assertSee('Llevás 2 de 4 llegadas tarde este mes (cada 4 llegadas tarde computa una falta)');
+
+    config()->set('sirex.rrhh_tardanzas_por_falta', 3);
+    foreach (['2026-10-07', '2026-10-08'] as $dia) {
+        MitivFalso::fichada(779, "$dia 08:15");
+        MitivFalso::fichada(779, "$dia 14:02");
+    }
+
+    Livewire::actingAs($user)->test(MiRrhh::class)
+        ->assertSee('4 llegadas tarde')
+        ->assertSee('= 1 falta (cada 3)')
+        ->assertSee('Llevás 1 de 3 hacia la próxima falta (cada 3 llegadas tarde computa una falta)');
+});

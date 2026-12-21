@@ -18,13 +18,20 @@ class ResolucionArchivoController extends Controller
 
     /**
      * Vista previa de un PDF recién subido (todavía sin resolución guardada).
-     * Solo accede a los archivos de la sesión del propio usuario.
+     * Solo accede a los archivos de la sesión del propio usuario, de la pestaña indicada por $token.
      */
-    public function temporal(int $index): Response
+    public function temporal(string $token, int $index): Response
     {
         $this->autorizarPermiso('resolucion_editar');
 
-        $ruta = session('archivos_pdf_resolucion', [])[$index] ?? null;
+        // Cada pestaña de "Crear resolución" tiene su propia lista (ver CrearResolucion::$adjuntosToken).
+        $ruta = session('archivos_pdf_resolucion', [])[$token][$index] ?? null;
+        $ruta = is_string($ruta) ? $ruta : null;
+
+        // Abrir la vista previa cuenta como uso: la limpieza programada borra los que pasan 2 h sin usarse.
+        if (filled($ruta) && Storage::disk('local')->exists($ruta)) {
+            touch(Storage::disk('local')->path($ruta));
+        }
 
         return $this->servir($ruta, 'vista-previa.pdf');
     }

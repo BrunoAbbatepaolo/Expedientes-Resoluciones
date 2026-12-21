@@ -39,3 +39,13 @@ test('la apariencia ofrece tres temas con vista previa', function () {
         ->assertSee('Oscuro')
         ->assertSee('Sistema');
 });
+
+test('la apariencia ofrece modo de mayor legibilidad y head lo aplica sin parpadeo', function () {
+    $this->get('/settings/appearance')
+        ->assertOk()
+        ->assertSee('Letra más grande y más contraste')
+        ->assertSee('role="switch"', false)
+        ->assertSee('aplicarLegibilidad', false)
+        ->assertSee("localStorage.getItem('legibilidad')", false)
+        ->assertSee('sirex-legible', false);
+});

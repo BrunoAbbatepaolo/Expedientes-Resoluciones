@@ -114,10 +114,28 @@ class CalculoAsistencia
         return empty($hasta) ? null : $fecha->setTimeFromTimeString($hasta);
     }
 
+    public static function tardanzasPorFalta(?int $porFalta = null): int
+    {
+        return max(1, $porFalta ?? (int) config('sirex.rrhh_tardanzas_por_falta'));
+    }
+
     /** Regla del IPV: cada N llegadas tarde en el mes (config sirex.rrhh_tardanzas_por_falta, 3) equivalen a una falta. */
     public static function faltasPorTardanzas(int $tardanzas, ?int $porFalta = null): int
     {
-        return intdiv(max(0, $tardanzas), max(1, $porFalta ?? (int) config('sirex.rrhh_tardanzas_por_falta')));
+        return intdiv(max(0, $tardanzas), self::tardanzasPorFalta($porFalta));
+    }
+
+    /** @return array{enCiclo: int, limite: int, faltas: int} */
+    public static function progresoTardanzas(int $tardanzas, ?int $porFalta = null): array
+    {
+        $tardanzas = max(0, $tardanzas);
+        $limite = self::tardanzasPorFalta($porFalta);
+
+        return [
+            'enCiclo' => $tardanzas % $limite,
+            'limite' => $limite,
+            'faltas' => self::faltasPorTardanzas($tardanzas, $limite),
+        ];
     }
 
     /** @return array{0: CarbonImmutable|null, 1: int} */

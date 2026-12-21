@@ -132,12 +132,17 @@ class MiRrhh extends Component
             ))
             : null;
 
+        $tardes = $dias->where('estado', EstadoDia::Tarde)->count();
+        $progresoTardanzas = CalculoAsistencia::progresoTardanzas($tardes);
+
         return view('livewire.rrhh.mi-rrhh', $datos + [
             'dias' => $dias->all(),
             'faltas' => $dias->where('estado', EstadoDia::Falta)->count(),
-            'tardes' => $tardes = $dias->where('estado', EstadoDia::Tarde)->count(),
-            'faltasPorTardanzas' => CalculoAsistencia::faltasPorTardanzas($tardes),
-            'tardanzasPorFalta' => max(1, (int) config('sirex.rrhh_tardanzas_por_falta')),
+            'tardes' => $tardes,
+            'faltasPorTardanzas' => $progresoTardanzas['faltas'],
+            'tardanzasPorFalta' => $progresoTardanzas['limite'],
+            'tardanzasEnCiclo' => $progresoTardanzas['enCiclo'],
+            'esMesActual' => $mes->isSameMonth($hoy),
             'conPedidos' => $conPedidos,
             'misPedidos' => $conPedidos ? $pedidos->mios($alcance) : collect(),
             'tiposPedibles' => $conPedidos ? $pedidos->tiposPedibles() : collect(),

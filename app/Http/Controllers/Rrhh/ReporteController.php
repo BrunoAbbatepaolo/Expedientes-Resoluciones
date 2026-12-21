@@ -26,7 +26,7 @@ class ReporteController extends Controller
 {
     public const REPORTES = [
         'ficha' => 'Ficha personal',
-        'presentismo' => 'Presentismo mensual por oficina',
+        'presentismo' => 'Presentismo mensual',
         'adeudadas' => 'Vacaciones adeudadas',
         'licencias' => 'Licencias por tipo',
         'inasistencias' => 'Inasistencias por empleado',
@@ -97,30 +97,59 @@ class ReporteController extends Controller
 
     private function presentismo(Request $request, Alcance $alcance, ?int $oficinaId, ?string $oficina): array
     {
-        abort_if($oficinaId === null, 422, 'Elegí una oficina.');
+        abort_if($oficinaId !== null && $oficina === null, 404);
         $mes = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('mes'))
             ? CarbonImmutable::createFromFormat('!Y-m', $request->query('mes'))
             : Hora::hoy()->startOfMonth();
 
         $grilla = $this->asistencias->grilla($alcance, $mes->year, $mes->month, $oficinaId);
+        $filasGrilla = $grilla['filas'];
+        $todas = $oficinaId === null;
+        if ($todas) {
+            usort($filasGrilla, fn (array $a, array $b) => [
+                mb_strtolower($a['empleado']->oficinaRrhh->nombre ?? ''),
+                mb_strtolower($a['empleado']->apellido),
+                mb_strtolower($a['empleado']->nombre),
+            ] <=> [
+                mb_strtolower($b['empleado']->oficinaRrhh->nombre ?? ''),
+                mb_strtolower($b['empleado']->apellido),
+                mb_strtolower($b['empleado']->nombre),
+            ]);
+        }
+
         $contar = fn (array $dias, EstadoDia $e) => count(array_filter($dias, fn ($d) => $d->estado === $e));
 
-        $filas = array_map(fn ($fila) => [
-            $fila['empleado']->legajo,
-            $fila['empleado']->apellido.', '.$fila['empleado']->nombre,
-            $contar($fila['dias'], EstadoDia::Presente),
-            $contar($fila['dias'], EstadoDia::Tarde),
-            $contar($fila['dias'], EstadoDia::Incompleto),
-            $contar($fila['dias'], EstadoDia::Falta),
-            CalculoAsistencia::faltasPorTardanzas($contar($fila['dias'], EstadoDia::Tarde)),
-            $contar($fila['dias'], EstadoDia::Falta) + CalculoAsistencia::faltasPorTardanzas($contar($fila['dias'], EstadoDia::Tarde)),
-            $contar($fila['dias'], EstadoDia::Justificado),
-            $contar($fila['dias'], EstadoDia::Licencia),
-        ], $grilla['filas']);
+        $filas = array_map(function ($fila) use ($contar, $todas) {
+            $tardes = $contar($fila['dias'], EstadoDia::Tarde);
+            $faltas = $contar($fila['dias'], EstadoDia::Falta);
+            $faltasPorTardanzas = CalculoAsistencia::faltasPorTardanzas($tardes);
+            $base = [
+                $fila['empleado']->legajo,
+                $fila['empleado']->apellido.', '.$fila['empleado']->nombre,
+            ];
+            if ($todas) {
+                $base[] = $fila['empleado']->oficinaRrhh->nombre ?? '';
+            }
+
+            return array_merge($base, [
+                $contar($fila['dias'], EstadoDia::Presente),
+                $tardes,
+                $contar($fila['dias'], EstadoDia::Incompleto),
+                $faltas,
+                $faltasPorTardanzas,
+                $faltas + $faltasPorTardanzas,
+                $contar($fila['dias'], EstadoDia::Justificado),
+                $contar($fila['dias'], EstadoDia::Licencia),
+            ]);
+        }, $filasGrilla);
+
+        $columnas = $todas
+            ? ['Legajo', 'Apellido y nombre', 'Oficina', 'Presente', 'Tarde', 'Incompleto', 'Falta', 'Falta por tardanzas', 'Total faltas', 'Justificado', 'Licencia']
+            : ['Legajo', 'Apellido y nombre', 'Presente', 'Tarde', 'Incompleto', 'Falta', 'Falta por tardanzas', 'Total faltas', 'Justificado', 'Licencia'];
 
         return [
-            $oficina.' · '.$mes->translatedFormat('F Y'),
-            ['Legajo', 'Apellido y nombre', 'Presente', 'Tarde', 'Incompleto', 'Falta', 'Falta por tardanzas', 'Total faltas', 'Justificado', 'Licencia'],
+            ($oficina ?? 'Todas las oficinas').' · '.$mes->translatedFormat('F Y'),
+            $columnas,
             $filas,
         ];
     }

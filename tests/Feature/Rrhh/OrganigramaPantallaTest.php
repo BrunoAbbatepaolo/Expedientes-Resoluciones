@@ -95,3 +95,15 @@ test('asignar dependencia y asignar o quitar jefes deja registro en la auditorí
         ->and(Audit::where('auditable_type', RrhhJefatura::class)->where('auditable_id', $jefaturaId)->pluck('event')->all())
         ->toContain('created', 'deleted');
 });
+
+test('el título de la pestaña usa el nombre de la pantalla con sufijo SiRex', function () {
+    $this->actingAs($this->rrhh)
+        ->get(route('rrhh.organigrama'))
+        ->assertOk()
+        ->assertSee('<title>Organigrama · SiRex</title>', false);
+
+    $this->actingAs($this->rrhh)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('<title>Panel · SiRex</title>', false);
+});

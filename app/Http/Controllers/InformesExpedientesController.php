@@ -37,8 +37,9 @@ class InformesExpedientesController extends Controller
         [$horaDesde, $horaHasta] = $this->horas($request, $desde, $hasta);
 
         ['filas' => $filas, 'truncado' => $truncado] = $this->ipv->pasesEmitidos($origen?->id, $desde, $hasta, $horaDesde, $horaHasta);
+        $porDestino = $request->boolean('por_destino');
 
-        return view('expedientes.imprimir-pases', compact('filas', 'truncado', 'origen', 'desde', 'hasta', 'horaDesde', 'horaHasta'));
+        return view('expedientes.imprimir-pases', compact('filas', 'truncado', 'origen', 'desde', 'hasta', 'horaDesde', 'horaHasta', 'porDestino'));
     }
 
     public function pasesCsv(Request $request): Response
