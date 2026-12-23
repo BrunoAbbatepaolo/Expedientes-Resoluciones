@@ -193,3 +193,30 @@ test('quien tiene admin_ver puede otorgarlo, y quien no lo tiene no se lo puede 
     expect(Permiso::where('user_id', $otro->id)->where('nombre', 'admin_ver')->exists())->toBeTrue()
         ->and(Permiso::where('user_id', $otro->id)->where('nombre', 'resolucion_ver')->exists())->toBeTrue();
 });
+
+test('copiar permisos de otro usuario carga el borrador sin guardar y protege admin_ver', function () {
+    $admin = administradorDePermisos();
+    $modelo = User::factory()->create(['apellido' => 'MOD', 'nombre' => 'ANA']);
+    foreach (['expediente_ver', 'expediente_editar', 'expediente_eliminar', 'admin_ver'] as $p) {
+        Permiso::create(['user_id' => $modelo->id, 'nombre' => $p]);
+    }
+    $destino = User::factory()->create(['apellido' => 'DEST', 'nombre' => 'LUIS']);
+
+    $c = Livewire::actingAs($admin)->test(ListaUsuario::class)
+        ->call('seleccionarUsuario', $destino->id)
+        ->set('copiarDeUsuarioId', (string) $modelo->id)
+        ->call('copiarPermisosDe')
+        ->assertDispatched('toast', type: 'info');
+
+    // No guarda hasta apretar Guardar permisos, y no copia admin_ver si quien edita no lo tiene.
+    expect($c->get('permisos')['expediente_ver'])->toBeTrue()
+        ->and($c->get('permisos')['expediente_editar'])->toBeTrue()
+        ->and($c->get('permisos')['expediente_eliminar'])->toBeTrue()
+        ->and($c->get('permisos')['admin_ver'])->toBeFalse()
+        ->and(Permiso::where('user_id', $destino->id)->count())->toBe(0);
+
+    $c->call('guardarPermisos');
+
+    expect(Permiso::where('user_id', $destino->id)->pluck('nombre')->all())
+        ->toEqualCanonicalizing(['expediente_ver', 'expediente_editar', 'expediente_eliminar']);
+});

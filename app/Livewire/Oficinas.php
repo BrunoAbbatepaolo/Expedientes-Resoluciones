@@ -43,9 +43,14 @@ class Oficinas extends Component
         $this->expandida = $this->expandida === $id ? null : $id;
     }
 
+    private function puedeEditarOficinas(): bool
+    {
+        return (bool) (auth()->user()?->permiso('lista_usuario_editar') || auth()->user()?->permiso('oficinas_editar'));
+    }
+
     public function vincular(int $id): void
     {
-        abort_unless((bool) auth()->user()->permiso('lista_usuario_editar'), 403);
+        abort_unless($this->puedeEditarOficinas(), 403);
 
         $this->vinculando = $id;
         $this->buscarIpv = (string) Oficina::whereKey($id)->value('nombre');
@@ -57,7 +62,7 @@ class Oficinas extends Component
      */
     public function alternarNumeradora(int $id): void
     {
-        abort_unless((bool) auth()->user()->permiso('lista_usuario_editar'), 403);
+        abort_unless($this->puedeEditarOficinas(), 403);
 
         $oficina = Oficina::findOrFail($id);
         $marcar = ! $oficina->numera_resoluciones;
@@ -74,7 +79,7 @@ class Oficinas extends Component
 
     public function guardarVinculo(?int $mitivOficinaId, ExpedientesIpv $ipv): void
     {
-        abort_unless((bool) auth()->user()->permiso('lista_usuario_editar'), 403);
+        abort_unless($this->puedeEditarOficinas(), 403);
 
         if ($mitivOficinaId !== null && ! $ipv->oficinas()->contains('id', $mitivOficinaId)) {
             $this->toast('error', 'Esa oficina no existe en el sistema del IPV.');
@@ -116,7 +121,7 @@ class Oficinas extends Component
             'nombresIpv' => $nombresIpv,
             'personal' => $expandidaIpv ? rescue(fn () => $ipv->personal($expandidaIpv), collect()) : collect(),
             'sugerencias' => $this->vinculando ? rescue(fn () => $this->sugerenciasIpv($ipv), collect()) : collect(),
-            'puedeEditar' => (bool) auth()->user()->permiso('lista_usuario_editar'),
+            'puedeEditar' => $this->puedeEditarOficinas(),
             'puedeVerExpedientes' => (bool) auth()->user()->permiso('expediente_ver'),
         ]);
     }

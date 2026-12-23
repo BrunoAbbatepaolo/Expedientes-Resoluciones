@@ -3,6 +3,7 @@
 namespace App\Services\Resoluciones;
 
 use App\Models\Oficina;
+use App\Models\Permiso;
 use App\Models\Resolucion;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -62,7 +63,12 @@ final class Numeracion
         }
 
         if (! self::puedeNumerar($usuario)) {
-            return 'Los números de resolución los asigna '.self::nombresNumeradoras().'.';
+            $numeradoras = Oficina::numeradorasDeResoluciones();
+            $oficinaHabilitada = $numeradoras === [] || in_array((int) $usuario->oficinaIdPara('resolucion_editar'), $numeradoras, true);
+
+            return $oficinaHabilitada
+                ? 'No tenés permiso para asignar números de resolución.'
+                : 'Los números de resolución los asigna '.self::nombresNumeradoras().'.';
         }
 
         return self::repetida($numero, $exceptoId) ? "Ya hay una resolución con el número {$numero}." : null;
@@ -112,12 +118,25 @@ final class Numeracion
         });
     }
 
-    /** ¿La oficina del usuario numera? Si ninguna está marcada como numeradora, numeran todas (como antes). */
+    /** Si algún usuario tiene el permiso resolucion_numerar, solo quienes lo tienen numeran. */
+    public static function hayNumeradoresDesignados(): bool
+    {
+        return Permiso::query()->where('nombre', 'resolucion_numerar')->exists();
+    }
+
+    /** ¿El usuario puede numerar? Requiere estar en una oficina numeradora (si hay marcadas) y, si hay numeradores designados, tener resolucion_numerar. */
     public static function puedeNumerar(?User $usuario): bool
     {
-        $numeradoras = Oficina::numeradorasDeResoluciones();
+        if ($usuario === null) {
+            return false;
+        }
 
-        return $numeradoras === [] || in_array((int) $usuario?->oficinaIdPara('resolucion_editar'), $numeradoras, true);
+        $numeradoras = Oficina::numeradorasDeResoluciones();
+        if ($numeradoras !== [] && ! in_array((int) $usuario->oficinaIdPara('resolucion_editar'), $numeradoras, true)) {
+            return false;
+        }
+
+        return ! self::hayNumeradoresDesignados() || $usuario->permiso('resolucion_numerar');
     }
 
     /**

@@ -109,6 +109,6 @@ class Organigrama extends Component
 
     private function puedeEditar(): bool
     {
-        return (bool) auth()->user()?->permiso('lista_usuario_editar');
+        return (bool) (auth()->user()?->permiso('lista_usuario_editar') || auth()->user()?->permiso('rrhh_organigrama'));
     }
 }

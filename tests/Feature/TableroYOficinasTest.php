@@ -90,6 +90,22 @@ test('vincular oficinas requiere permiso de edición de usuarios', function () {
         ->assertForbidden();
 });
 
+test('oficinas_editar permite vincular oficinas y marcar numeradoras sin lista_usuario_editar', function () {
+    $gestor = User::factory()->create();
+    Permiso::create(['user_id' => $gestor->id, 'nombre' => 'lista_usuario_ver']);
+    Permiso::create(['user_id' => $gestor->id, 'nombre' => 'oficinas_editar']);
+
+    Livewire::actingAs($gestor)
+        ->test(Oficinas::class)
+        ->call('vincular', $this->oficina->id)
+        ->call('guardarVinculo', $this->legalIpv)
+        ->call('alternarNumeradora', $this->oficina->id);
+
+    $this->oficina->refresh();
+    expect($this->oficina->mitiv_oficina_id)->toBe($this->legalIpv)
+        ->and($this->oficina->numera_resoluciones)->toBeTrue();
+});
+
 test('"Expedientes ahí" solo aparece con permiso de ver expedientes y abre la consulta sin pestañas', function () {
     $this->oficina->update(['mitiv_oficina_id' => $this->legalIpv]);
     $link = route('expedientes.ipv', ['oficina' => $this->legalIpv, 'origen' => 'oficinas']);

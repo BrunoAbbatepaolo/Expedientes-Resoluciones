@@ -519,6 +519,27 @@ test('Administración → Firmantes requiere admin_ver', function () {
     Livewire::actingAs(editorDeResoluciones())->test(Firmantes::class)->assertForbidden();
 });
 
+test('resolucion_firmantes permite gestionar firmantes sin acceso a auditoría ni métricas de administración', function () {
+    $usuario = User::factory()->create();
+    Permiso::create(['user_id' => $usuario->id, 'nombre' => 'resolucion_ver']);
+    Permiso::create(['user_id' => $usuario->id, 'nombre' => 'resolucion_firmantes']);
+
+    $this->actingAs($usuario)
+        ->get(route('admin', ['tab' => 'auditoria']))
+        ->assertOk()
+        ->assertSee('Firmantes de resoluciones')
+        ->assertDontSee('Auditoría')
+        ->assertDontSee('Actividad de los últimos 14 días');
+
+    Livewire::actingAs($usuario)->test(Firmantes::class)
+        ->set('nombre', 'Lic. DESPACHO')
+        ->set('cargo', 'DIRECTOR')
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    expect(Firmante::where('nombre', 'Lic. DESPACHO')->exists())->toBeTrue();
+});
+
 test('lista: "Modificar datos" guarda sin fecha de ingreso y el PDF imprimible muestra el número nuevo', function () {
     $user = editorDeResoluciones();
     Permiso::create(['user_id' => $user->id, 'nombre' => 'resolucion_ver']);

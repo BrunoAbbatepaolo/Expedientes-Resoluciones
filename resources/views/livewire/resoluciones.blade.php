@@ -6,6 +6,8 @@
     @if (auth()->user()->permiso('resolucion_ver'))
         @php
             $puedeEditar = (bool) auth()->user()->permiso('resolucion_editar');
+            $puedeEliminar = (bool) auth()->user()->permiso('resolucion_eliminar');
+            $puedeFirmantes = (bool) (auth()->user()->permiso('admin_ver') || auth()->user()->permiso('resolucion_firmantes'));
             $verExpediente = (bool) auth()->user()->permiso('expediente_ver');
             $nombreTipo = fn (?string $t) => $t ? \App\Services\Resoluciones\Tipos::nombre($t) : 'Sin tipo';
             // Color de acento por tipo (institucional: azul, oro y magenta del IPV).
@@ -29,6 +31,12 @@
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+            @if ($puedeFirmantes)
+            <a wire:navigate href="{{ route('admin', ['tab' => 'firmantes']) }}"
+                class="inline-flex items-center gap-2 rounded-xl border border-ipv-blue/20 bg-white/70 px-3.5 py-2.5 text-sm font-semibold text-ipv-blue transition hover:bg-ipv-blue/[0.06] dark:border-white/15 dark:bg-white/[0.05] dark:text-ipv-blue-light">
+                Firmantes
+            </a>
+            @endif
             @if (auth()->user()->permiso('exportar_listados'))
             <a href="{{ route('resoluciones.exportar', array_filter(['q' => $buscar, 'tipo' => $tipo])) }}" title="Descargar la lista (con la búsqueda y el filtro actuales) para Excel"
                 class="inline-flex items-center gap-2 rounded-xl border border-ipv-blue/20 bg-white/70 px-3.5 py-2.5 text-sm font-semibold text-ipv-blue transition hover:bg-ipv-blue/[0.06] dark:border-white/15 dark:bg-white/[0.05] dark:text-ipv-blue-light">
@@ -295,12 +303,16 @@
                                                 {{ $resolucion->numero_resolucion || $esNota || ! $puedeNumerar ? 'Modificar datos' : 'Asignar número' }}
                                             </button>
                                             @endunless
-                                            <div class="my-1 border-t border-ipv-blue/10 dark:border-white/10"></div>
-                                            <button type="button" wire:click="confirmarBorrado({{ $resolucion->id }})" @click="open = false; showBorrar = true"
-                                                class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ipv-magenta transition hover:bg-ipv-magenta/10">
-                                                <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                                Eliminar
-                                            </button>
+                                            @endif
+                                            @if ($puedeEliminar && $esMia)
+                                                @if ($puedeEditar)
+                                                    <div class="my-1 border-t border-ipv-blue/10 dark:border-white/10"></div>
+                                                @endif
+                                                <button type="button" wire:click="confirmarBorrado({{ $resolucion->id }})" @click="open = false; showBorrar = true"
+                                                    class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ipv-magenta transition hover:bg-ipv-magenta/10">
+                                                    <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                                    Eliminar
+                                                </button>
                                             @endif
                                         </div>
                                     </div>

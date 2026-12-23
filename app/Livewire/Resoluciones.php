@@ -125,6 +125,7 @@ class Resoluciones extends Component
      */
     public function confirmarBorrado($id)
     {
+        $this->autorizarPermiso('resolucion_eliminar');
         $this->resolucionIdParaBorrar = $id;
     }
 
@@ -135,7 +136,7 @@ class Resoluciones extends Component
     {
         if ($this->resolucionIdParaBorrar) {
             $resolucion = Resolucion::findOrFail($this->resolucionIdParaBorrar);
-            $this->autorizarResolucion($resolucion, 'resolucion_editar');
+            $this->autorizarResolucion($resolucion, 'resolucion_eliminar');
 
             // Si otra oficina la tiene (en camino o en sus pendientes), borrarla le dejaría un pase sin resolución.
             if ($resolucion->paseActivo()) {
