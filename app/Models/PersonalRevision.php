@@ -30,6 +30,9 @@ class PersonalRevision extends Model
 
     protected $fillable = ['clave', 'campo', 'valor_sco', 'valor_mitiv', 'nota', 'user_id'];
 
+    /** Datos personales: la auditoría la ve quien administra, que puede no tener acceso a Personal. Alcanza con la clave. */
+    protected array $auditoriaExcluye = ['valor_sco', 'valor_mitiv', 'nota'];
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

@@ -119,6 +119,18 @@ test('revisar y deshacer quedan en la auditoría', function () {
         ->and(Audit::where('auditable_type', PersonalRevision::class)->orderBy('id')->pluck('event')->all())->toBe(['created', 'deleted']);
 });
 
+test('la auditoría no guarda los datos personales ni la nota', function () {
+    legajoVinculado($this->mitiv, ['cuil' => '27112223339']);
+    $servicio = app(Diferencias::class);
+    $servicio->revisar('P-984-activo:cuil', $this->usuario, 'nota privada');
+    $servicio->revisar('P-984-activo:cuil', $this->usuario, 'otra nota');
+    $servicio->deshacer('P-984-activo:cuil');
+
+    $auditado = Audit::where('auditable_type', PersonalRevision::class)->get()->toJson();
+    expect($auditado)->toContain('P-984-activo:cuil')
+        ->not->toContain('27112223339')->not->toContain('27112223334')->not->toContain('nota privada')->not->toContain('otra nota');
+});
+
 test('no se puede revisar algo que hoy no es una diferencia', function () {
     legajoVinculado($this->mitiv);
 
