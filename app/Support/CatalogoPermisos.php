@@ -94,6 +94,18 @@ final class CatalogoPermisos
                     ['clave' => 'rrhh_organigrama', 'titulo' => 'Editar organigrama', 'descripcion' => 'Definir dependencias entre oficinas y asignar jefes de equipo en RRHH.', 'requiere' => 'rrhh_ver'],
                 ],
             ],
+            [
+                'clave' => 'personal',
+                'titulo' => 'Personal (haberes)',
+                'icono' => 'M3 6h18v12H3V6Zm9 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 9.5v5M18 9.5v5',
+                'niveles' => [['clave' => 'personal_ver', 'titulo' => 'Ver'], ['clave' => 'personal_editar', 'titulo' => 'Editar']],
+                'extras' => ['personal_administrar'],
+                'permisos' => [
+                    ['clave' => 'personal_ver', 'titulo' => 'Ver Personal (haberes)', 'descripcion' => 'Legajos, familiares y novedades de haberes de todo el personal, con importes.', 'requiere' => null],
+                    ['clave' => 'personal_editar', 'titulo' => 'Editar Personal (haberes)', 'descripcion' => 'Marcar diferencias como revisadas y, cuando se habilite la carga, modificar legajos y novedades.', 'requiere' => 'personal_ver'],
+                    ['clave' => 'personal_administrar', 'titulo' => 'Administrar Personal (haberes)', 'descripcion' => 'Procesos sensibles: baja masiva de novedades y eliminación de fichas.', 'requiere' => 'personal_ver'],
+                ],
+            ],
         ];
     }
 
