@@ -25,6 +25,12 @@ final class ValorSco
         return self::entero($valor) ?: null;
     }
 
+    /** Código donde el 0 es un valor real (la oficina 0 es Intervención): solo vacío es "sin dato". */
+    public static function codigo(?string $valor): ?int
+    {
+        return self::texto($valor) === null ? null : self::entero($valor);
+    }
+
     /** Dos decimales, como texto (sin pasar por la precisión de float al guardar). */
     public static function decimal(?string $valor): ?string
     {

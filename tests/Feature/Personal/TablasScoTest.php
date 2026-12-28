@@ -56,6 +56,16 @@ test('novedades: período inválido se rechaza y lo desconocido se marca', funct
         ->and(convertirSco('personal_novedades', 'noreas', $base, ['empleados' => ['S|984' => true], 'codigos' => []])['datos']['sin_empleado'])->toBeTrue();
 });
 
+test('la oficina 0 (Intervención) existe: se importa y el legajo la conserva', function () {
+    $oficina = convertirSco('personal_oficinas', 'oficina', ['CODOF' => '0', 'CODSUBOF' => '0', 'OFI' => 'INTERVENCION']);
+
+    expect($oficina['motivo'])->toBeNull()
+        ->and($oficina['datos'])->toMatchArray(['codigo' => 0, 'nombre' => 'INTERVENCION'])
+        ->and(convertirSco('personal_oficinas', 'oficina', ['OFI' => 'SIN NUMERO'])['motivo'])->toBe('Sin código')
+        ->and(convertirSco('personal_empleados', 'demp', ['SIT' => 'P', 'NLEG' => '1', 'CODOF' => '0'])['datos']['oficina'])->toBe(0)
+        ->and(convertirSco('personal_empleados', 'demp', ['SIT' => 'P', 'NLEG' => '1'])['datos']['oficina'])->toBeNull();
+});
+
 test('un familiar con código 0 o sin documento se acepta', function () {
     $r = convertirSco('personal_familiares', 'asig', ['SIT' => 'P', 'NLEG' => '984', 'CODIGO' => '0', 'INIESC' => 'X', 'MONAYU' => '170']);
 

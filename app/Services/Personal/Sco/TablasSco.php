@@ -21,7 +21,7 @@ final class TablasSco
         'telefono' => ['TEL', 'texto'],
         'fecha_ingreso' => ['FECING', 'fecha'],
         'resolucion_ingreso' => ['RESNUM', 'texto'],
-        'oficina' => ['CODOF', 'referencia'],
+        'oficina' => ['CODOF', 'codigo'],
         'funcion' => ['FUN', 'texto'],
         'titulo' => ['TIT', 'texto'],
         'extension_horaria' => ['HORA', 'texto'],
@@ -89,12 +89,12 @@ final class TablasSco
                 'monto' => ['MONTO', 'decimal'],
             ], 'codigo')),
             new TablaSco('personal_oficinas', ['oficina'], ['codigo', 'subcodigo'], self::simple([
-                'codigo' => ['CODOF', 'entero'],
+                'codigo' => ['CODOF', 'codigo'],
                 'subcodigo' => ['CODSUBOF', 'entero'],
                 'nombre' => ['OFI', 'texto'],
                 'subnombre' => ['SUBOF', 'texto'],
                 'responsable' => ['EMPLADO', 'texto'],
-            ], 'codigo')),
+            ], 'codigo', tieneCero: true)),
             new TablaSco('personal_categorias', ['imca'], ['categoria'], self::simple([
                 'categoria' => ['CATE', 'entero'],
                 'basico' => ['BASICO', 'decimal'],
@@ -118,12 +118,12 @@ final class TablasSco
     }
 
     /** Tabla de códigos: se rechaza solo si falta el código. */
-    private static function simple(array $mapa, string $codigo): \Closure
+    private static function simple(array $mapa, string $codigo, bool $tieneCero = false): \Closure
     {
-        return function (array $fila) use ($mapa, $codigo): array {
+        return function (array $fila) use ($mapa, $codigo, $tieneCero): array {
             [$datos, $avisos] = self::leer($fila, $mapa + self::auditoria($fila));
 
-            return self::resultado($datos, $avisos, $datos[$codigo] === 0 ? 'Sin código' : null);
+            return self::resultado($datos, $avisos, ($datos[$codigo] === null || ($datos[$codigo] === 0 && ! $tieneCero)) ? 'Sin código' : null);
         };
     }
 
