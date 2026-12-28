@@ -144,7 +144,7 @@ test('si falla al guardar la revisión, el log no lleva datos personales', funct
         ->set('nota', 'nota privada')->call('revisar', 'P-984-activo:ingreso', $huella)->assertDispatched('toast', type: 'error');
 
     Exceptions::assertReportedCount(1);
-    Exceptions::assertReported(fn (Throwable $e) => $e->getPrevious() === null && ! str_contains($e->getMessage(), 'nota privada') && ! str_contains($e->getMessage(), '02/05/2001'));
+    Exceptions::assertReported(fn (RuntimeException $e) => $e->getPrevious() === null && ! str_contains($e->getMessage(), 'nota privada') && ! str_contains($e->getMessage(), '02/05/2001'));
 });
 
 test('busca por nombre o legajo, y filtrar vuelve a la primera página', function () {
