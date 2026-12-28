@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\ModoPersonal;
+use App\Models\PersonalImportacion;
 use App\Services\Personal\Sco\ImportadorSco;
 use App\Services\Personal\Sco\LectorSco;
 use App\Services\Personal\VinculadorMitiv;
@@ -41,6 +42,11 @@ class ImportarPersonal extends Command
         $servidor = trim((string) $this->option('servidor'));
         if ($servidor === '' || mb_strlen($servidor) > 20) {
             return $this->fallar('Indicá --servidor con el servidor de donde salieron los datos, por ejemplo 101.');
+        }
+
+        $ultima = PersonalImportacion::ultima();
+        if ($ultima !== null && $fecha->toDateString() < $ultima->fecha_datos->toDateString()) {
+            return $this->fallar("Ya hay datos del SCO al {$ultima->fecha_datos->format('d/m/Y')}: una exportación más vieja los pisaría.");
         }
 
         $candado = Cache::lock('personal.importar', 3600);
@@ -102,6 +108,11 @@ class ImportarPersonal extends Command
             ['Tabla', 'Altas', 'Cambios', 'Bajas', 'Iguales', 'Rechazadas', 'Avisos'],
             array_map(fn (string $tabla, array $r) => [$tabla, ...array_values($r)], array_keys($resultado), $resultado),
         );
+
+        $vacias = array_keys(array_filter($resultado, fn (array $r) => $r['altas'] + $r['cambios'] + $r['iguales'] === 0));
+        if ($vacias !== []) {
+            $this->warn('Tablas sin ninguna fila: '.implode(', ', $vacias).'. Revisá que la exportación esté completa.');
+        }
 
         $filas = [];
         foreach ($motivos as $tabla => $porMotivo) {

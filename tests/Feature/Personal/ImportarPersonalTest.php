@@ -117,6 +117,14 @@ test('si una tabla pierde muchas filas se detiene sin tocar nada', function (int
     expect(fotoPersonal())->toEqual($antes);
 })->with([0, 94]);
 
+test('activos y pasivos se controlan por separado: un demp cortado no se tapa con los pasivos', function () {
+    $pasivos = array_map(fn (array $f) => ['SIT' => 'O'] + $f, legajosSco(200));
+    importarSco(['demp' => legajosSco(100), 'empbaj' => $pasivos]);
+
+    expect(fn () => importarSco(['demp' => legajosSco(88), 'empbaj' => $pasivos]))->toThrow(ImportacionDetenida::class, 'activo');
+    expect(PersonalEmpleado::where('estado', 'activo')->count())->toBe(100);
+});
+
 test('una baja chica no detiene la importación', function (int $habia, int $quedan) {
     importarSco(['demp' => legajosSco($habia)]);
 
@@ -206,6 +214,23 @@ test('el comando exige fecha y servidor válidos', function (array $opciones) {
     'sin servidor' => [['--fecha-datos' => '2026-12-22']],
     'servidor en blanco' => [['--fecha-datos' => '2026-12-22', '--servidor' => ' ']],
 ]);
+
+test('una exportación más vieja que la última no pisa los datos', function () {
+    PersonalImportacion::create(['servidor' => '101', 'fecha_datos' => '2026-12-22', 'resultado' => [], 'avisos' => []]);
+    $opciones = ['carpeta' => ExportacionScoFalsa::crear(['demp' => legajosSco(2)]), '--servidor' => '101'];
+
+    $this->artisan('personal:importar', $opciones + ['--fecha-datos' => '2026-12-21'])->expectsOutputToContain('22/12/2026')->assertFailed();
+    expect(PersonalEmpleado::count())->toBe(0);
+    $this->artisan('personal:importar', $opciones + ['--fecha-datos' => '2026-12-22'])->assertSuccessful();
+});
+
+test('avisa si una tabla quedó vacía en la primera importación', function () {
+    $carpeta = ExportacionScoFalsa::crear(['demp' => legajosSco(2)]);
+
+    Artisan::call('personal:importar', ['carpeta' => $carpeta, '--fecha-datos' => '2026-12-22', '--servidor' => '101']);
+
+    expect(Artisan::output())->toMatch('/Tablas sin ninguna fila:.*personal_novedades/')->not->toMatch('/sin ninguna fila:.*personal_empleados/');
+});
 
 test('en modo carga no se importa: pisaría lo cargado en SiRex', function () {
     config(['sirex.personal_modo' => 'carga']);

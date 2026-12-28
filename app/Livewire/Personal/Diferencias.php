@@ -8,12 +8,14 @@ use App\Services\Personal\Diferencia;
 use App\Services\Personal\Diferencias as ServicioDiferencias;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use RuntimeException;
 
 /** Legajos que no coinciden entre el SCO y mitiv, para que Personal los revise. No cambia datos de ninguno. */
 #[Title('Diferencias SCO / mitiv')]
@@ -65,21 +67,26 @@ class Diferencias extends Component
         $this->resetValidation();
     }
 
-    public function revisar(string $clave, ServicioDiferencias $diferencias): void
+    public function revisar(string $clave, string $huella, ServicioDiferencias $diferencias): void
     {
         $this->exigir(auth()->user()->permiso('personal_editar'));
         $this->validate(['nota' => 'nullable|string|max:255'], ['nota.max' => 'La nota puede tener hasta 255 caracteres.']);
 
         try {
-            $listo = $this->consultar(function () use ($diferencias, $clave) {
-                $diferencias->revisar($clave, auth()->user(), $this->nota);
+            $listo = $this->consultar(function () use ($diferencias, $clave, $huella) {
+                try {
+                    $diferencias->revisar($clave, auth()->user(), $this->nota, $huella);
+                } catch (QueryException $e) {
+                    // El mensaje original trae los datos personales y la nota: no van al log.
+                    throw new RuntimeException("Falló la base de datos al revisar una diferencia (error {$e->getCode()}).");
+                }
 
                 return true;
             }, false);
             $mensaje = $listo ? 'Marcada como revisada.' : 'No se pudo guardar. Probá de nuevo en unos minutos.';
         } catch (ModelNotFoundException) {
             $listo = false;
-            $mensaje = 'Esa diferencia ya no existe: los datos cambiaron.';
+            $mensaje = 'Los datos cambiaron: revisala de nuevo.';
         }
 
         $this->cerrarNota();

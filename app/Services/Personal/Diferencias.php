@@ -95,11 +95,19 @@ class Diferencias
         return $resumen;
     }
 
-    /** Guarda que alguien miró la diferencia con los valores de hoy. */
-    public function revisar(string $clave, User $user, ?string $nota): void
+    /**
+     * Guarda que alguien miró la diferencia con los valores de hoy.
+     *
+     * @param  string|null  $huella  Diferencia::huella() de lo que vio la persona
+     *
+     * @throws ModelNotFoundException si ya no hay diferencia o los valores no son los que vio
+     */
+    public function revisar(string $clave, User $user, ?string $nota, ?string $huella = null): void
     {
-        $diferencia = $this->todas()->firstWhere('clave', $clave)
-            ?? throw (new ModelNotFoundException)->setModel(PersonalRevision::class, $clave);
+        $diferencia = $this->todas()->firstWhere('clave', $clave);
+        if ($diferencia === null || ($huella !== null && $huella !== $diferencia->huella())) {
+            throw (new ModelNotFoundException)->setModel(PersonalRevision::class, $clave);
+        }
 
         PersonalRevision::updateOrCreate(['clave' => $clave], [
             'campo' => $diferencia->campo,

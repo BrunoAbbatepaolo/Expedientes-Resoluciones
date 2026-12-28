@@ -8,6 +8,7 @@ use App\Models\PersonalRevision;
 use App\Models\User;
 use App\Services\Personal\MenuPersonal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\Support\MitivFalso;
@@ -29,6 +30,12 @@ function legajoConDiferencia(int $legajo, string $nombre): PersonalEmpleado
 
     return PersonalEmpleado::create(['situacion' => 'P', 'legajo' => $legajo, 'estado' => 'activo', 'nombre' => $nombre, 'documento' => "$legajo",
         'fecha_ingreso' => '2001-05-02', 'mitiv_empleado_id' => $id, 'huella' => str_repeat('0', 32)]);
+}
+
+/** Huella de los valores que la pantalla muestra ahora para esa diferencia. */
+function huellaDe(string $clave): string
+{
+    return app(App\Services\Personal\Diferencias::class)->todas()->firstWhere('clave', $clave)->huella();
 }
 
 beforeEach(function () {
@@ -71,7 +78,7 @@ test('muestra de cuándo son los datos', function () {
 
 test('revisar y deshacer exigen personal_editar aunque se llamen directo', function (string $accion) {
     Livewire::actingAs(usuarioCon('personal_ver'))->test(Diferencias::class)
-        ->call($accion, 'P-984-activo:ingreso')->assertForbidden();
+        ->call($accion, 'P-984-activo:ingreso', 'x')->assertForbidden();
     expect(PersonalRevision::count())->toBe(0);
 })->with(['revisar', 'deshacer']);
 
@@ -80,7 +87,7 @@ test('si apagan el módulo o quitan el permiso con la pantalla abierta, no se pu
     $pantalla = Livewire::actingAs($user)->test(Diferencias::class);
     config(['sirex.personal_modo' => 'apagado']);
 
-    $pantalla->call('revisar', 'P-984-activo:ingreso')->assertNotFound();
+    $pantalla->call('revisar', 'P-984-activo:ingreso', huellaDe('P-984-activo:ingreso'))->assertNotFound();
     expect(PersonalRevision::count())->toBe(0);
 });
 
@@ -90,7 +97,7 @@ test('marcar revisado con nota la saca de pendientes y se puede deshacer', funct
         ->assertSee('Marcar revisado')
         ->call('abrirNota', 'P-984-activo:ingreso')
         ->set('nota', 'Vale la del SCO')
-        ->call('revisar', 'P-984-activo:ingreso')
+        ->call('revisar', 'P-984-activo:ingreso', huellaDe('P-984-activo:ingreso'))
         ->assertHasNoErrors()
         ->assertDispatched('toast', type: 'success')
         ->assertDontSee('GOMEZ')->assertSee('DIAZ')
@@ -106,16 +113,38 @@ test('la nota tiene un máximo de 255 caracteres', function () {
     Livewire::actingAs(usuarioCon('personal_ver', 'personal_editar'))->test(Diferencias::class)
         ->call('abrirNota', 'P-984-activo:ingreso')
         ->set('nota', str_repeat('a', 256))
-        ->call('revisar', 'P-984-activo:ingreso')
+        ->call('revisar', 'P-984-activo:ingreso', huellaDe('P-984-activo:ingreso'))
         ->assertHasErrors('nota');
     expect(PersonalRevision::count())->toBe(0);
 });
 
 test('si la diferencia ya no existe al revisarla, avisa', function () {
     $pantalla = Livewire::actingAs(usuarioCon('personal_ver', 'personal_editar'))->test(Diferencias::class);
+    $huella = huellaDe('P-984-activo:ingreso');
     PersonalEmpleado::where('legajo', 984)->update(['fecha_ingreso' => '2004-03-15']);
 
-    $pantalla->call('revisar', 'P-984-activo:ingreso')->assertOk()->assertDispatched('toast', type: 'error');
+    $pantalla->call('revisar', 'P-984-activo:ingreso', $huella)->assertOk()->assertDispatched('toast', type: 'error');
+});
+
+test('no marca como revisado un valor que la persona no vio', function () {
+    $pantalla = Livewire::actingAs(usuarioCon('personal_ver', 'personal_editar'))->test(Diferencias::class);
+    $vista = huellaDe('P-984-activo:ingreso');
+    PersonalEmpleado::where('legajo', 984)->update(['fecha_ingreso' => '1999-09-09']);
+
+    $pantalla->call('revisar', 'P-984-activo:ingreso', $vista)->assertDispatched('toast', type: 'error')->assertSee('09/09/1999');
+    expect(PersonalRevision::count())->toBe(0);
+});
+
+test('si falla al guardar la revisión, el log no lleva datos personales', function () {
+    $huella = huellaDe('P-984-activo:ingreso');
+    Schema::connection('mysql_admin')->table('personal_revisiones', fn ($t) => $t->dropColumn('nota'));
+    Exceptions::fake();
+
+    Livewire::actingAs(usuarioCon('personal_ver', 'personal_editar'))->test(Diferencias::class)
+        ->set('nota', 'nota privada')->call('revisar', 'P-984-activo:ingreso', $huella)->assertDispatched('toast', type: 'error');
+
+    Exceptions::assertReportedCount(1);
+    Exceptions::assertReported(fn (Throwable $e) => $e->getPrevious() === null && ! str_contains($e->getMessage(), 'nota privada') && ! str_contains($e->getMessage(), '02/05/2001'));
 });
 
 test('busca por nombre o legajo, y filtrar vuelve a la primera página', function () {
@@ -141,12 +170,13 @@ test('un campo o estado desconocido en la URL usa los de siempre', function () {
 });
 
 test('si mitiv no responde la pantalla avisa y no se rompe', function () {
+    $huella = huellaDe('P-984-activo:ingreso');
     Schema::connection('pgsql_mitiv')->drop('empleados');
 
     $this->actingAs(usuarioCon('personal_ver'))->get('/personal/diferencias')->assertOk()
         ->assertSee('No se pudieron consultar los datos');
     Livewire::actingAs(usuarioCon('personal_ver', 'personal_editar'))->test(Diferencias::class)
-        ->call('revisar', 'P-984-activo:ingreso')->assertDispatched('toast', type: 'error');
+        ->call('revisar', 'P-984-activo:ingreso', $huella)->assertDispatched('toast', type: 'error');
 });
 
 test('la pantalla consulta mitiv una sola vez', function () {

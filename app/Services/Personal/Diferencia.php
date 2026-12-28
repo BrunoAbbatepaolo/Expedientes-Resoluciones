@@ -20,4 +20,10 @@ final readonly class Diferencia
         /** Solo si se revisó con estos mismos valores. */
         public ?PersonalRevision $revision,
     ) {}
+
+    /** Identifica los dos valores mostrados: al revisar se comprueba que sigan siendo los mismos. */
+    public function huella(): string
+    {
+        return md5(json_encode([$this->valorSco, $this->valorMitiv], JSON_THROW_ON_ERROR));
+    }
 }

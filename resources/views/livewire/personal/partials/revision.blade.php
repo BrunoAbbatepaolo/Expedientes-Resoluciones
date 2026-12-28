@@ -10,7 +10,7 @@
         @endif
     </div>
 @elseif ($puedeEditar && $revisando === $d->clave)
-    <form wire:submit="revisar(@js($d->clave))" class="space-y-2">
+    <form wire:submit="revisar(@js($d->clave), @js($d->huella()))" class="space-y-2">
         <label class="block">
             <span class="text-xs text-ipv-ink/70 dark:text-ipv-ink-dark/70">Nota (opcional)</span>
             <input type="text" wire:model="nota" maxlength="255" id="nota-{{ $lugar }}"
