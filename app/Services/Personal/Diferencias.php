@@ -149,7 +149,7 @@ class Diferencias
 
     private static function soloLetrasYNumeros(?string $texto): string
     {
-        return (string) preg_replace('/[^A-Z0-9]/', '', Str::upper(Str::ascii((string) $texto)));
+        return (string) preg_replace('/[^A-Z0-9]/', '', Str::upper(Str::ascii(str_replace(['º', '°', 'ª'], '', (string) $texto))));
     }
 
     private static function numero(?string $texto): string

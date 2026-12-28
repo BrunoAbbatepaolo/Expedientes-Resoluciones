@@ -32,7 +32,7 @@ Local demo (PHP only in WSL): `scripts/demo-wsl.sh` (see `docs/entorno-demo-wsl.
 - **Custom audit**: `App\Traits\Auditable` (Expediente, Pase, Resolucion, ResolucionPase…) → `audits` table.
 - **SoftDeletes** on Expediente and Resolucion.
 - **Sanitizing**: `mews/purifier` for HTML edited by hand ("Personalizado").
-- **Feature flags**: `config/sirex.php` (`SIREX_PASES_INTERNOS`, `SIREX_PASES_RESOLUCIONES`, RRHH, relojes).
+- **Feature flags**: `config/sirex.php` (`SIREX_PASES_INTERNOS`, `SIREX_PASES_RESOLUCIONES`, RRHH, relojes, `SIREX_PERSONAL_MODO`).
 - **Volt** mounts `resources/views/livewire/` and `resources/views/pages/` (`app/Providers/VoltServiceProvider.php`).
 - **Helpers** (autoloaded in `composer.json`): `formatearFecha()`, `formatearFechaLarga()`, `formatearMoneda()`, `num2letras()` in `app/Helpers/fecha.php`.
 
@@ -41,6 +41,7 @@ Local demo (PHP only in WSL): `scripts/demo-wsl.sh` (see `docs/entorno-demo-wsl.
 - `composer dev` runs 3 processes (serve + queue + vite) — stop with `Ctrl+C`.
 - Tests use **SQLite in-memory** via `phpunit.xml`; each connection is a separate in-memory DB, so no cross-connection joins.
 - mitivdb is read-only: never write there (except the relojes connection, off by default).
+- Personal (haberes): `personal_*` tables (`mysql_admin`) come from the SCO via `php artisan personal:importar` (never in mode `carga`). SCO wins for legajos/novedades/familiares; mitiv wins for attendance and leave. Always look people up by situación + legajo. See `docs/spec-personal-sco.md`.
 - CI: `.github/workflows/lint.yml` and `tests.yml`.
 
 ## Test notes

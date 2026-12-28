@@ -71,6 +71,19 @@ En Asistencia (`/rrhh/asistencia`), dentro de la barra de estado de los relojes.
 - Si el planificador o un doble clic ya están leyendo un reloj, el candado por reloj (`rrhh.reloj.{id}`) evita lecturas duplicadas: ese reloj se informa como «ocupado».
 - Test: `tests/Feature/Rrhh/LectorRelojSirexTest.php` (usa `FabricaRelojesSimulada`; no toca relojes reales).
 
+## Personal (haberes) con datos del SCO
+
+La demo corre con `SIREX_PERSONAL_MODO=consulta` (lo pone `demo-wsl.sh`). Los datos salen de la exportación de `/u/personal` del proyecto Anita (`migrar_todo.py --carpeta personal`), que deja `clean_personal/*.tsv` y `create_tables_personal.sql`.
+
+```bash
+php artisan personal:importar /mnt/c/Users/Bruno/Documents/Claude/Anita/clean_personal --fecha-datos=AAAA-MM-DD --servidor=101 --simular   # y después sin --simular
+```
+
+- Se corre en `~/sirex-run` con las variables de la demo (función `entorno` del script). Tarda unos 12 s y usa unos 250 MB.
+- Se puede repetir: graba solo lo que cambió. Si una tabla viene vacía o pierde más del 5 % de las filas (y más de 5), se detiene sin grabar.
+- Las filas que no entraron, y las que entraron con una fecha vacía, quedan en `personal_rechazos` con el motivo.
+- Después de grabar vincula con mitiv por documento y legajo. Las diferencias se ven en `/personal/diferencias` (permiso `personal_ver`; marcarlas, `personal_editar`).
+
 ## Problemas conocidos / aprendizajes
 
 - **Lentitud**: correr desde `/mnt/c` (~10 s por pedido) y usar `localhost` (+2 s). Ver arriba.

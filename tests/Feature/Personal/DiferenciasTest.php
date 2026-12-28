@@ -30,7 +30,10 @@ function clavesDiferencias(): array
 }
 
 test('si todo coincide no hay diferencias, aunque cambien acentos, espacios o signos', function () {
-    legajoVinculado($this->mitiv, ['nombre' => 'PENA  ANA MARIA', 'cuil' => '27-11222333-4', 'domicilio' => 'San Martín, 123']);
+    legajoVinculado($this->mitiv, ['nombre' => 'PENA  ANA MARIA', 'cuil' => '27-11222333-4', 'domicilio' => 'San Martín, 123 Bº Sur']);
+    DB::connection('pgsql_mitiv')->table('empleados')->update(['domicilio' => 'SAN MARTIN 123 B° SUR']);
+    expect(clavesDiferencias())->toBe([]);
+    DB::connection('pgsql_mitiv')->table('empleados')->update(['domicilio' => 'SAN MARTIN 123 B SUR']);
 
     expect(clavesDiferencias())->toBe([]);
 });
