@@ -5,11 +5,13 @@ namespace App\Console\Commands;
 use App\Enums\ModoPersonal;
 use App\Services\Personal\Sco\ImportadorSco;
 use App\Services\Personal\Sco\LectorSco;
+use App\Services\Personal\VinculadorMitiv;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use RuntimeException;
+use Throwable;
 
 /**
  * Trae a SiRex los datos de Personal exportados del SCO. Se puede repetir: graba solo lo que cambió.
@@ -26,7 +28,7 @@ class ImportarPersonal extends Command
 
     protected $description = 'Importa los datos de Personal (haberes) exportados del SCO';
 
-    public function handle(ImportadorSco $importador): int
+    public function handle(ImportadorSco $importador, VinculadorMitiv $vinculador): int
     {
         if (ModoPersonal::actual() === ModoPersonal::Carga) {
             return $this->fallar('El módulo está en modo carga: importar pisaría lo que Personal cargó en SiRex.');
@@ -64,8 +66,23 @@ class ImportarPersonal extends Command
 
         $this->mostrar($resultado, $importador->motivos());
         $this->info($simular ? 'Simulación: no se grabó nada.' : "Importado. Datos del SCO al {$fecha->format('d/m/Y')} ($servidor).");
+        if (! $simular) {
+            $this->vincular($vinculador);
+        }
 
         return self::SUCCESS;
+    }
+
+    /** Los datos ya están grabados: si mitiv no responde, se avisa y se reintenta en la próxima importación. */
+    private function vincular(VinculadorMitiv $vinculador): void
+    {
+        try {
+            $r = $vinculador->vincular();
+            $this->info("Vinculados con mitiv: {$r['vinculados']}. Sin vínculo: {$r['sin_vinculo']}.");
+        } catch (Throwable $e) {
+            report($e);
+            $this->warn('No se pudo vincular con mitiv: los vínculos quedan como estaban.');
+        }
     }
 
     private function fechaDatos(): ?CarbonImmutable
