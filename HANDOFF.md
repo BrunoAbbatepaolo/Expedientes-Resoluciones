@@ -1,3 +1,22 @@
+# HANDOFF — Personal del SCO, etapa 1 (2026-12-28)
+
+Rama `feature/personal-sco`, commits locales, **sin push**. Spec: `docs/spec-personal-sco.md`. Plan: `docs/plan-personal-sco-etapa1.md`.
+
+**Hecho (tareas 1 a 7):** modo `SIREX_PERSONAL_MODO` y permisos `personal_*`, comando `personal:importar`, vínculo con mitiv y pantalla `/personal/diferencias`. 704 tests pasan.
+
+**Tarea 8, a medias.** Datos: `Anita/clean_personal`, exportados del `.101` (producción), al 22/12/2026. Reemplazan las cantidades esperadas del plan (eran de septiembre).
+- Probado en una copia de las bases de la demo (`~/sirex-demo/prueba-personal`): cantidades iguales a un cálculo independiente; repetir la importación da 0 cambios; 12 s y 240 MB. Después de eso se corrigió la oficina 0: falta volver a importar (se esperan 78 oficinas y 0 rechazadas).
+- Diferencias: 120 ingresos, 5 estados, 8 nombres, 5 CUIL, 7 nacimientos, 373 domicilios, 3 solo en el SCO, 5 solo en mitiv.
+
+**Falta:**
+1. `demo-wsl.sh sync`, respaldar `main.sqlite` y `admin.sqlite` de `~/sirex-demo`, migrar (hay además 5 migraciones de diciembre pendientes en la demo) e importar: `php artisan personal:importar <carpeta> --fecha-datos=2026-12-22 --servidor=101`.
+2. Reiniciar la demo con `demo-wsl.sh up` para que tome el modo `consulta`. Escribe fichadas en mitiv: avisar antes.
+3. Mirar la pantalla a 1366×768 y 390 px, claro y oscuro (no se vio en un navegador).
+4. PHPStan y Pint sobre el último commit; `graphify update .`; documentar el comando en `docs/entorno-demo-wsl.md` y `AGENTS.md`; anotar la decisión de fuentes en el Vault.
+5. Revisión independiente de toda la rama.
+
+---
+
 # HANDOFF — Módulo RRHH (2026-10-07)
 
 ## Dónde quedamos
