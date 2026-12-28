@@ -8,6 +8,7 @@
 @php
     $usuario = auth()->user();
     $menuRrhh = \App\Services\Rrhh\MenuRrhh::para($usuario);
+    $menuPersonal = \App\Services\Personal\MenuPersonal::para($usuario);
     // Multi-oficina: nombres solo si pertenece a más de una (con una sola no hay selector ni consulta extra).
     $misOficinas = count($usuario->oficinasIds()) > 1
         ? \App\Models\Oficina::whereIn('id', $usuario->oficinasIds())->orderBy('nombre')->pluck('nombre', 'id')
@@ -19,6 +20,7 @@
         'expedientes' => '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />',
         'resoluciones' => '<path d="M9 12.75 11.25 15 15 9.75" /><circle cx="12" cy="12" r="9" />',
         'rrhh' => '<circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" />',
+        'personal' => '<rect x="3" y="6" width="18" height="12" rx="1.5" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 9.5v5M17.5 9.5v5" />',
         'oficinas' => '<rect x="4" y="3" width="16" height="18" rx="1" /><path d="M9 8h1M14 8h1M9 12h1M14 12h1M9 16h1M14 16h1" />',
         'usuarios' => '<circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" />',
         'admin' => '<path d="M12 3 4 6v5c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6l-8-3Z" /><path d="m9 12 2 2 4-4" />',
@@ -27,6 +29,7 @@
 
     $expedientesActivo = request()->routeIs('expedientes*');
     $rrhhActivo = request()->routeIs('rrhh.*');
+    $personalActivo = request()->routeIs('personal.*');
     $resolucionesActivo = request()->routeIs('resoluciones*');
 @endphp
 
@@ -249,6 +252,32 @@
                                 @if (($item['contador'] ?? 0) > 0)
                                     <span class="sirex-contador">{{ $item['contador'] }}</span>
                                 @endif
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if ($menuPersonal !== [])
+                <div x-data="{ open: {{ $personalActivo ? 'true' : 'false' }} }">
+                    <button type="button" title="{{ __('Personal (haberes)') }}"
+                        @click="if (expandirSiHaceFalta()) open = true; else open = !open"
+                        :aria-expanded="open.toString()"
+                        class="sirex-nav-item {{ $personalActivo ? 'has-active' : '' }}" :class="{ 'is-open': open }">
+                        <span class="sirex-nav-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $iconos['personal'] !!}</svg></span>
+                        <span class="sirex-nav-texto">{{ __('Personal (haberes)') }}</span>
+                        <svg class="sirex-nav-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 10.94l3.71-3.71a.75.75 0 1 1 1.06 1.06l-4.24 4.25a.75.75 0 0 1-1.06 0L5.25 8.27a.75.75 0 0 1-.02-1.06Z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+
+                    <div x-show="open" x-cloak x-collapse.duration.220ms class="sirex-subnav">
+                        @foreach ($menuPersonal as $item)
+                            @php($activa = request()->routeIs($item['ruta']))
+                            <a href="{{ route($item['ruta']) }}" wire:navigate.hover
+                                @if ($activa) aria-current="page" @endif
+                                class="sirex-subitem">
+                                <span>{{ $item['etiqueta'] }}</span>
                             </a>
                         @endforeach
                     </div>

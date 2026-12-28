@@ -17,6 +17,7 @@ use App\Livewire\ConsultaIpv;
 use App\Livewire\FichaIpv;
 use App\Livewire\IngresosOficina;
 use App\Livewire\PasesEmitidos;
+use App\Livewire\Personal;
 use App\Livewire\Rrhh;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -78,6 +79,9 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             ->whereNumber(['empleado', 'archivo'])
             ->name('archivo');
     });
+
+    // Personal (haberes) con los datos del SCO: SIREX_PERSONAL_MODO. Ver docs/spec-personal-sco.md.
+    Route::livewire('personal/diferencias', Personal\Diferencias::class)->name('personal.diferencias');
 
     Route::livewire('admin', Admin\PanelAdmin::class)->name('admin');
     Volt::route('oficinas', 'oficinas')->middleware('auth')->name('oficinas');
