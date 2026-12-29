@@ -40,15 +40,27 @@ class ListaUsuario extends Component
         'rrhh_sensibles' => false,
         'rrhh_horarios' => false,
         'rrhh_confirmar_pedidos' => false,
+        'rrhh_organigrama' => false,
+        'personal_ver' => false,
+        'personal_editar' => false,
+        'personal_administrar' => false,
         'expediente_ver' => false,
         'expediente_editar' => false,
+        'expediente_eliminar' => false,
         'resolucion_ver' => false,
         'resolucion_editar' => false,
+        'resolucion_eliminar' => false,
+        'resolucion_numerar' => false,
+        'resolucion_firmantes' => false,
         'lista_usuario_ver' => false,
         'lista_usuario_editar' => false,
+        'oficinas_editar' => false,
         'admin_ver' => false,
         'exportar_listados' => false,
     ];
+
+    /** Usuario desde el cual se copian permisos al borrador del modal. */
+    public string $copiarDeUsuarioId = '';
 
     // Permisos que tenía el usuario al abrir la ventana: sirve para mostrar qué se va a cambiar.
     #[Locked]
@@ -189,10 +201,80 @@ class ListaUsuario extends Component
         $nombres = Oficina::query()->whereIn('id', $ids)->pluck('nombre', 'id');
         $this->oficinasSeleccionado = collect($ids)->mapWithKeys(fn ($o) => [(int) $o => $nombres[$o] ?? 'Oficina #'.$o])->all();
         $this->alcancePermisos = '';
+        $this->copiarDeUsuarioId = '';
         $this->cargarPermisosAlcance();
 
         // Se abre recién con los permisos de este usuario cargados (no los del anterior).
         $this->dispatch('open-modal', 'modal-permisos');
+    }
+
+    /** Copia los permisos de otro usuario al borrador del modal (no guarda hasta apretar Guardar). */
+    public function copiarPermisosDe(): void
+    {
+        if (! auth()->user()?->permiso('lista_usuario_editar')) {
+            $this->dispatch('toast', type: 'error', message: 'No tenés permiso para editar usuarios.');
+
+            return;
+        }
+
+        if (! $this->usuarioSeleccionado) {
+            return;
+        }
+
+        $origenId = (int) $this->copiarDeUsuarioId;
+        if ($origenId <= 0 || $origenId === $this->usuarioSeleccionado->id) {
+            $this->dispatch('toast', type: 'error', message: 'Elegí otro usuario para copiar sus permisos.');
+
+            return;
+        }
+
+        $origen = User::on('mysql_admin')->find($origenId);
+        if (! $origen) {
+            $this->dispatch('toast', type: 'error', message: 'Usuario de origen no encontrado.');
+
+            return;
+        }
+
+        $oficina = $this->alcancePermisos === '' ? null : (int) $this->alcancePermisos;
+        $claves = CatalogoPermisos::claves();
+
+        if ($oficina === null) {
+            $copiados = Permiso::query()
+                ->where('user_id', $origenId)
+                ->whereNull('oficina_id')
+                ->whereIn('nombre', $claves)
+                ->pluck('nombre')
+                ->all();
+            $activos = CatalogoPermisos::normalizar($copiados);
+            $adminActual = (bool) ($this->permisos['admin_ver'] ?? false);
+
+            $this->permisos = array_fill_keys(array_keys($this->permisos), false);
+            foreach ($activos as $nombre) {
+                $this->permisos[$nombre] = true;
+            }
+            if (! auth()->user()->permiso('admin_ver')) {
+                $this->permisos['admin_ver'] = $adminActual;
+            }
+        } else {
+            $porOficina = CatalogoPermisos::porOficina();
+            $copiados = Permiso::query()
+                ->where('user_id', $origenId)
+                ->whereIn('nombre', $porOficina)
+                ->where(fn ($q) => $q->whereNull('oficina_id')->orWhere('oficina_id', $oficina))
+                ->pluck('nombre')
+                ->all();
+            $activos = array_values(array_diff(
+                array_intersect(CatalogoPermisos::normalizar($copiados), $porOficina),
+                array_keys($this->heredados)
+            ));
+
+            foreach ($porOficina as $nombre) {
+                $this->permisos[$nombre] = in_array($nombre, $activos, true);
+            }
+        }
+
+        $this->copiarDeUsuarioId = '';
+        $this->dispatch('toast', type: 'info', message: 'Permisos copiados de '.$origen->name.'. Revisá los cambios y tocá Guardar.');
     }
 
     /** Cambió "Aplica a" en la ventana de permisos: se cargan los de ese alcance. */
@@ -736,10 +818,15 @@ class ListaUsuario extends Component
             }
         }
 
+        $usuariosParaCopiar = auth()->user()?->permiso('lista_usuario_editar')
+            ? User::orderBy('apellido')->orderBy('nombre')->get(['id', 'nombre', 'apellido'])
+            : collect();
+
         return view('livewire.lista-usuario', [
             'accesos' => $accesos,
             'legajosActivos' => $legajosActivos,
             'usuarios' => $usuarios,
+            'usuariosParaCopiar' => $usuariosParaCopiar,
             'oficinaPorUsuario' => $oficinaPorUsuario,
             'oficinas' => $this->oficinas,
         ]);

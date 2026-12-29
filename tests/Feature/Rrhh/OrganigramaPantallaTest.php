@@ -33,6 +33,19 @@ test('RRHH ve el organigrama pero no puede editar', function () {
     $this->actingAs(User::factory()->create())->get(route('rrhh.organigrama'))->assertForbidden();
 });
 
+test('rrhh_organigrama permite editar el organigrama sin lista_usuario_editar', function () {
+    Permiso::create(['user_id' => $this->rrhh->id, 'nombre' => 'rrhh_organigrama']);
+
+    Livewire::actingAs($this->rrhh)
+        ->test(Organigrama::class)
+        ->call('editar', $this->dpto)
+        ->set('padreId', $this->area)
+        ->call('guardarPadre')
+        ->assertHasNoErrors();
+
+    expect(app(OrganigramaRrhh::class)->padres()[$this->dpto])->toBe($this->area);
+});
+
 test('el admin asigna dependencia y jefe, y rechaza ciclos', function () {
     $c = Livewire::actingAs($this->admin)
         ->test(Organigrama::class)

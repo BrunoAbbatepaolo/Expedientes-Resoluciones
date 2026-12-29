@@ -1,10 +1,7 @@
 <?php
 
-use App\Models\User;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Volt\Component;
 use Livewire\WithFileUploads;
@@ -12,12 +9,6 @@ use Livewire\WithFileUploads;
 new class extends Component
 {
     use WithFileUploads;
-
-    public string $nombre = '';
-
-    public string $apellido = '';
-
-    public string $email = '';
 
     public $profilePhoto = null;
 
@@ -28,9 +19,6 @@ new class extends Component
      */
     public function mount(): void
     {
-        $this->nombre = Auth::user()->nombre;
-        $this->apellido = Auth::user()->apellido;
-        $this->email = Auth::user()->email;
         $this->currentPhoto = Auth::user()->profile_photo_path;
     }
 
@@ -53,53 +41,31 @@ new class extends Component
     }
 
     /**
-     * Update the profile information for the currently authenticated user.
+     * Actualiza únicamente la foto de perfil. Nombre, apellido, email, legajo y oficina
+     * los administra el sistema y no son editables por el usuario.
      */
     public function updateProfileInformation(): void
     {
         $user = Auth::user();
 
-        $validated = $this->validate([
-            'nombre' => ['required', 'string', 'max:255'],
-            'apellido' => ['required', 'string', 'max:255'],
-            'email' => [
-                'required',
-                'string',
-                'lowercase',
-                'email',
-                'max:255',
-                Rule::unique(User::class)->ignore($user->id),
-            ],
+        $this->validate([
             'profilePhoto' => self::REGLAS_FOTO,
         ]);
 
-        $user->fill([
-            'nombre' => $validated['nombre'],
-            'apellido' => $validated['apellido'],
-            'email' => $validated['email'],
-        ]);
-
         if ($this->profilePhoto) {
-            // Eliminar la foto anterior si existe
             if ($user->profile_photo_path && Storage::disk('public')->exists($user->profile_photo_path)) {
                 Storage::disk('public')->delete($user->profile_photo_path);
             }
 
-            // Guardar la nueva foto
             $path = $this->profilePhoto->store('profile-photos', 'public');
             $user->profile_photo_path = $path;
             $this->currentPhoto = $path;
             $this->profilePhoto = null;
+            $user->save();
+
+            $this->dispatch('profile-updated', name: $user->nombre);
+            $this->dispatch('toast', type: 'success', message: 'Foto de perfil actualizada.');
         }
-
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-
-        $user->save();
-
-        $this->dispatch('profile-updated', name: $user->nombre);
-        $this->dispatch('toast', type: 'success', message: 'Perfil actualizado.');
     }
 
     /**
@@ -120,30 +86,13 @@ new class extends Component
         $this->dispatch('profile-photo-deleted');
         $this->dispatch('toast', type: 'success', message: 'Foto eliminada.');
     }
-
-    /**
-     * Send an email verification notification to the current user.
-     */
-    public function resendVerificationNotification(): void
-    {
-        $user = Auth::user();
-
-        if ($user->hasVerifiedEmail()) {
-            $this->redirectIntended(default: route('dashboard', absolute: false));
-
-            return;
-        }
-
-        $user->sendEmailVerificationNotification();
-
-        Session::flash('status', 'verification-link-sent');
-    }
 }; ?>
 
 <section class="w-full">
     @include('partials.settings-heading')
 
-    <x-settings.layout :heading="__('Perfil')" :subheading="__('Actualizá la información de tu perfil')">
+    <x-settings.layout :heading="__('Perfil')" :subheading="__('Actualizá tu foto de perfil y consultá los datos de tu cuenta')">
+        @php $usuario = auth()->user(); @endphp
         <form wire:submit="updateProfileInformation" class="w-full space-y-6">
             <!-- Foto de perfil: el círculo es el botón para elegir una nueva -->
             <div class="flex flex-wrap items-center gap-5">
@@ -155,7 +104,7 @@ new class extends Component
                             <img src="{{ Storage::disk('public')->url($currentPhoto) }}" alt="{{ __('Foto actual') }}" class="h-full w-full object-cover">
                         @else
                             <div class="flex h-full w-full items-center justify-center bg-ipv-gold text-2xl font-bold text-ipv-gold-ink dark:text-ipv-gold-ink-dark">
-                                {{ strtoupper(mb_substr($nombre, 0, 1).mb_substr($apellido, 0, 1)) }}
+                                {{ $usuario->initials() }}
                             </div>
                         @endif
                     </div>
@@ -188,65 +137,43 @@ new class extends Component
                 </div>
             </div>
 
-            <!-- Datos de la cuenta que no se editan acá -->
-            @if (auth()->user()->legajo || auth()->user()->oficinaAsignada())
-                <dl class="grid gap-2 rounded-xl border border-ipv-blue/10 bg-ipv-blue/[0.03] p-3.5 text-sm dark:border-white/10 dark:bg-white/[0.03] sm:grid-cols-2">
-                    @if (auth()->user()->legajo)
-                        <div><dt class="text-xs text-ipv-ink/50 dark:text-ipv-ink-dark/50">Legajo</dt><dd class="font-medium text-ipv-ink dark:text-ipv-ink-dark">{{ auth()->user()->legajo }}</dd></div>
-                    @endif
-                    @if (auth()->user()->oficinaAsignada())
-                        <div><dt class="text-xs text-ipv-ink/50 dark:text-ipv-ink-dark/50">Oficina</dt><dd class="font-medium text-ipv-ink dark:text-ipv-ink-dark">{{ auth()->user()->oficinaAsignada()->nombre }}</dd></div>
-                    @endif
-                </dl>
-            @endif
-
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="perfil-nombre" class="sirex-etiqueta">{{ __('Nombre') }}</label>
-                    <input id="perfil-nombre" wire:model="nombre" type="text" required autocomplete="given-name" class="sirex-campo">
-                    @error('nombre') <p class="sirex-error">{{ $message }}</p> @enderror
-                </div>
-
-                <div>
-                    <label for="perfil-apellido" class="sirex-etiqueta">{{ __('Apellido') }}</label>
-                    <input id="perfil-apellido" wire:model="apellido" type="text" required autocomplete="family-name" class="sirex-campo">
-                    @error('apellido') <p class="sirex-error">{{ $message }}</p> @enderror
-                </div>
-
-                <div class="sm:col-span-2">
-                    <label for="perfil-email" class="sirex-etiqueta">{{ __('Email') }}</label>
-                    <input id="perfil-email" wire:model="email" type="email" required autocomplete="email" class="sirex-campo">
-                    @error('email') <p class="sirex-error">{{ $message }}</p> @enderror
-
-                    @if (auth()->user() instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! auth()->user()->hasVerifiedEmail())
+            <!-- Datos de la cuenta (solo lectura) -->
+            <div class="space-y-2">
+                <dl class="grid gap-3 rounded-xl border border-ipv-blue/10 bg-ipv-blue/[0.03] p-4 text-sm dark:border-white/10 dark:bg-white/[0.03] sm:grid-cols-2">
+                    <div>
+                        <dt class="text-xs text-ipv-ink/50 dark:text-ipv-ink-dark/50">Nombre y apellido</dt>
+                        <dd class="font-medium text-ipv-ink dark:text-ipv-ink-dark">{{ $usuario->name }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ipv-ink/50 dark:text-ipv-ink-dark/50">Email</dt>
+                        <dd class="break-all font-medium text-ipv-ink dark:text-ipv-ink-dark">{{ $usuario->email }}</dd>
+                    </div>
+                    @if ($usuario->legajo)
                         <div>
-                            <p class="mt-3 text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/75">
-                                {{ __('Tu dirección de email no está verificada.') }}
-
-                                <button type="button" wire:click.prevent="resendVerificationNotification"
-                                    class="cursor-pointer text-sm text-ipv-blue hover:underline dark:text-ipv-blue-light">
-                                    {{ __('Hacé clic acá para reenviar el email de verificación.') }}
-                                </button>
-                            </p>
-
-                            @if (session('status') === 'verification-link-sent')
-                                <p class="mt-2 text-sm font-medium text-ipv-blue dark:text-ipv-blue-light">
-                                    {{ __('Se envió un nuevo enlace de verificación a tu dirección de email.') }}
-                                </p>
-                            @endif
+                            <dt class="text-xs text-ipv-ink/50 dark:text-ipv-ink-dark/50">Legajo</dt>
+                            <dd class="font-medium text-ipv-ink dark:text-ipv-ink-dark">{{ $usuario->legajo }}</dd>
                         </div>
                     @endif
-                </div>
+                    @if ($usuario->oficinaAsignada())
+                        <div>
+                            <dt class="text-xs text-ipv-ink/50 dark:text-ipv-ink-dark/50">Oficina</dt>
+                            <dd class="font-medium text-ipv-ink dark:text-ipv-ink-dark">{{ $usuario->oficinaAsignada()->nombre }}</dd>
+                        </div>
+                    @endif
+                </dl>
+                <p class="sirex-ayuda">Tus datos de cuenta los administra el sistema. Si alguno está mal, pedile a un administrador que lo corrija.</p>
             </div>
 
-            <div class="flex items-center gap-3 border-t border-ipv-blue/10 pt-5 dark:border-white/10">
-                <button type="submit" wire:loading.attr="disabled" wire:target="updateProfileInformation" class="sirex-boton sirex-boton-primario">
-                    {{ __('Guardar') }}
-                </button>
-                <x-action-message class="text-emerald-600 dark:text-emerald-300" on="profile-updated">
-                    {{ __('Guardado.') }}
-                </x-action-message>
-            </div>
+            @if ($profilePhoto)
+                <div class="flex items-center gap-3 border-t border-ipv-blue/10 pt-5 dark:border-white/10">
+                    <button type="submit" wire:loading.attr="disabled" wire:target="updateProfileInformation" class="sirex-boton sirex-boton-primario">
+                        {{ __('Guardar foto') }}
+                    </button>
+                    <x-action-message class="text-emerald-600 dark:text-emerald-300" on="profile-updated">
+                        {{ __('Guardado.') }}
+                    </x-action-message>
+                </div>
+            @endif
         </form>
     </x-settings.layout>
 </section>

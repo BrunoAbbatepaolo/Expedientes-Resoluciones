@@ -7,6 +7,10 @@
         if ($event.detail.name === 'modal-ConfirmarBorrado') showBorrar = false;
     ">
     @if (auth()->user()->permiso('expediente_ver'))
+        @php
+            $puedeEditarExp = (bool) auth()->user()->permiso('expediente_editar');
+            $puedeEliminarExp = (bool) auth()->user()->permiso('expediente_eliminar');
+        @endphp
         <x-expedientes-tabs activo="oficina" />
 
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -123,7 +127,7 @@
                             <th class="hidden px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 lg:table-cell">Asunto</th>
                             <th class="px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50">Hoy está en (IPV)</th>
                             <th class="hidden whitespace-nowrap px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50 md:table-cell">Salida</th>
-                            @if (auth()->user()->permiso('expediente_editar'))
+                            @if ($puedeEditarExp || $puedeEliminarExp)
                                 <th class="whitespace-nowrap px-2 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-ipv-ink/50 dark:text-ipv-ink-dark/50">Acciones</th>
                             @endif
                         </tr>
@@ -167,7 +171,7 @@
                                 <td class="hidden whitespace-nowrap px-2 py-2.5 text-center text-sm text-ipv-ink/70 dark:text-ipv-ink-dark/70 md:table-cell">
                                     {{ $this->obtenerDMY($expediente->fecha_salida) }}
                                 </td>
-                                @if (auth()->user()->permiso('expediente_editar'))
+                                @if ($puedeEditarExp || $puedeEliminarExp)
                                     <td class="whitespace-nowrap px-2 py-2.5 text-center">
                                         <div class="relative inline-block"
                                             x-data="{
@@ -199,6 +203,7 @@
                                                 x-transition:leave-start="opacity-100 scale-100"
                                                 x-transition:leave-end="opacity-0 scale-95"
                                                 class="fixed z-50 w-48 origin-top-right overflow-hidden rounded-lg bg-white shadow-xl ring-1 ring-ipv-blue/15 dark:bg-slate-800 dark:ring-white/10">
+                                                @if ($puedeEditarExp)
                                                 <button wire:click="editar({{ $expediente->id }})" @click="open = false; showEditar = true"
                                                     class="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-left text-sm text-ipv-ink/80 transition-all duration-200 hover:bg-ipv-blue hover:text-white dark:text-ipv-ink-dark/85">
                                                     <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -217,6 +222,8 @@
                                                     Realizar pase
                                                 </button>
                                                 @endif
+                                                @endif
+                                                @if ($puedeEliminarExp)
                                                 <button wire:click="confirmarBorrado({{ $expediente->id }})" @click="open = false; showBorrar = true"
                                                     class="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-left text-sm text-ipv-magenta transition-all duration-200 hover:bg-ipv-magenta hover:text-white">
                                                     <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -224,6 +231,7 @@
                                                     </svg>
                                                     Eliminar expediente
                                                 </button>
+                                                @endif
                                             </div>
                                         </div>
                                     </td>

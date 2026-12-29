@@ -15,41 +15,33 @@ test('profile page is displayed', function () {
     $this->get('/settings/profile')->assertOk();
 });
 
-test('profile information can be updated', function () {
-    $user = User::factory()->create();
+test('los datos de la cuenta se muestran en solo lectura y no se pueden modificar', function () {
+    $user = User::factory()->create([
+        'nombre' => 'Ana',
+        'apellido' => 'Gomez',
+        'email' => 'ana@ipv.gob.ar',
+        'legajo' => '456',
+    ]);
 
-    $this->actingAs($user);
+    $this->actingAs($user)
+        ->get('/settings/profile')
+        ->assertOk()
+        ->assertSee('Ana Gomez')
+        ->assertSee('ana@ipv.gob.ar')
+        ->assertSee('456')
+        ->assertSee('pedile a un administrador que lo corrija')
+        ->assertDontSeeHtml('wire:model="nombre"')
+        ->assertDontSeeHtml('wire:model="apellido"')
+        ->assertDontSeeHtml('wire:model="email"');
 
-    $response = Volt::test('settings.profile')
-        ->set('nombre', 'Test')
-        ->set('apellido', 'User')
-        ->set('email', 'test@example.com')
-        ->call('updateProfileInformation');
-
-    $response->assertHasNoErrors();
+    Volt::test('settings.profile')
+        ->call('updateProfileInformation')
+        ->assertHasNoErrors();
 
     $user->refresh();
-
-    expect($user->nombre)->toEqual('Test');
-    expect($user->apellido)->toEqual('User');
-    expect($user->email)->toEqual('test@example.com');
-    expect($user->email_verified_at)->toBeNull();
-});
-
-test('email verification status is unchanged when email address is unchanged', function () {
-    $user = User::factory()->create();
-
-    $this->actingAs($user);
-
-    $response = Volt::test('settings.profile')
-        ->set('nombre', 'Test')
-        ->set('apellido', 'User')
-        ->set('email', $user->email)
-        ->call('updateProfileInformation');
-
-    $response->assertHasNoErrors();
-
-    expect($user->refresh()->email_verified_at)->not->toBeNull();
+    expect($user->nombre)->toBe('Ana')
+        ->and($user->apellido)->toBe('Gomez')
+        ->and($user->email)->toBe('ana@ipv.gob.ar');
 });
 
 test('el perfil no muestra la opción de eliminar cuenta', function () {
@@ -102,9 +94,6 @@ test('subir foto de perfil la muestra en el menú, borra la anterior al cambiarl
     $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
 
     Volt::test('settings.profile')
-        ->set('nombre', $user->nombre)
-        ->set('apellido', $user->apellido)
-        ->set('email', $user->email)
         ->set('profilePhoto', UploadedFile::fake()->createWithContent('foto1.png', $png))
         ->call('updateProfileInformation')
         ->assertHasNoErrors();
@@ -119,9 +108,6 @@ test('subir foto de perfil la muestra en el menú, borra la anterior al cambiarl
         ->assertSeeHtml('<img src="'.$urlPrimera.'" alt="'.$user->nombre.'"');
 
     Volt::test('settings.profile')
-        ->set('nombre', $user->nombre)
-        ->set('apellido', $user->apellido)
-        ->set('email', $user->email)
         ->set('profilePhoto', UploadedFile::fake()->createWithContent('foto2.png', $png))
         ->call('updateProfileInformation')
         ->assertHasNoErrors();

@@ -47,7 +47,7 @@ test('editar un expediente no permite cambiar su oficina', function () {
 test('eliminar un expediente cierra el modal y avisa con un toast', function () {
     $oficina = Oficina::factory()->create();
     $expediente = Expediente::factory()->create(['oficina_id' => $oficina->id]);
-    $user = usuarioConPermisos($oficina, ['expediente_ver', 'expediente_editar']);
+    $user = usuarioConPermisos($oficina, ['expediente_ver', 'expediente_editar', 'expediente_eliminar']);
 
     Livewire::actingAs($user)
         ->test(Expedientes::class)
@@ -57,6 +57,20 @@ test('eliminar un expediente cierra el modal y avisa con un toast', function () 
         ->assertDispatched('toast', type: 'success');
 
     expect(Expediente::find($expediente->id))->toBeNull();
+});
+
+test('editar expedientes sin expediente_eliminar no permite borrar ni muestra el botón', function () {
+    $oficina = Oficina::factory()->create();
+    $expediente = Expediente::factory()->create(['oficina_id' => $oficina->id]);
+    $user = usuarioConPermisos($oficina, ['expediente_ver', 'expediente_editar']);
+
+    Livewire::actingAs($user)
+        ->test(Expedientes::class)
+        ->assertDontSee('Eliminar expediente')
+        ->call('confirmarBorrado', $expediente->id)
+        ->assertForbidden();
+
+    expect(Expediente::find($expediente->id))->not->toBeNull();
 });
 
 test('los ids de borrado y pase no se pueden setear desde el cliente', function () {

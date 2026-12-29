@@ -64,6 +64,21 @@
                     </button>
                 </template>
             </div>
+            <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                <label for="copiar-permisos-de" class="sr-only">Copiar permisos de otro usuario</label>
+                <select id="copiar-permisos-de" wire:model="copiarDeUsuarioId" class="sirex-campo min-w-0 flex-1 py-1.5 text-xs">
+                    <option value="">Copiar permisos de otro usuario…</option>
+                    @foreach ($usuariosParaCopiar as $cand)
+                        @if ($cand->id !== $usuarioSeleccionado?->id)
+                            <option value="{{ $cand->id }}">{{ $cand->apellido }}, {{ $cand->nombre }}</option>
+                        @endif
+                    @endforeach
+                </select>
+                <button type="button" wire:click="copiarPermisosDe" wire:loading.attr="disabled" wire:target="copiarPermisosDe"
+                    class="sirex-boton sirex-boton-secundario sirex-boton-chico shrink-0">
+                    Copiar
+                </button>
+            </div>
         </div>
 
         {{-- Módulos: una fila cada uno --}}
@@ -107,8 +122,10 @@
                         <div x-show="nivelDe(m) > 0" x-cloak x-collapse.duration.200ms class="w-full">
                             <div class="flex flex-wrap gap-1.5 border-t border-ipv-blue/10 pt-2.5 dark:border-white/10">
                                 <template x-for="e in extrasDe(m)" :key="e.clave">
-                                    <button type="button" role="switch" :aria-checked="activo(e.clave).toString()" @click="alternar(e.clave)" :title="e.descripcion"
-                                        class="sirex-rol" :class="{ 'is-on': activo(e.clave), 'sirex-resalte': resaltadas.includes(e.clave) }">
+                                    <button type="button" role="switch" :aria-checked="activo(e.clave).toString()"
+                                        :disabled="bloqueado(e.clave)" @click="alternar(e.clave)"
+                                        :title="bloqueado(e.clave) ? 'Este permiso se gestiona en Todas sus oficinas.' : e.descripcion"
+                                        class="sirex-rol disabled:cursor-not-allowed disabled:opacity-50" :class="{ 'is-on': activo(e.clave), 'sirex-resalte': resaltadas.includes(e.clave) }">
                                         <svg x-show="activo(e.clave)" x-cloak class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
                                         <svg x-show="! activo(e.clave)" class="size-3 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                                         <span x-text="e.titulo"></span>

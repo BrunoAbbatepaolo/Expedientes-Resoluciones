@@ -25,10 +25,11 @@ final class CatalogoPermisos
                 'titulo' => 'Expedientes',
                 'icono' => 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z',
                 'niveles' => [['clave' => 'expediente_ver', 'titulo' => 'Ver'], ['clave' => 'expediente_editar', 'titulo' => 'Editar']],
-                'extras' => [],
+                'extras' => ['expediente_eliminar'],
                 'permisos' => [
                     ['clave' => 'expediente_ver', 'titulo' => 'Ver expedientes', 'descripcion' => 'Acceso de lectura a expedientes.', 'requiere' => null],
-                    ['clave' => 'expediente_editar', 'titulo' => 'Editar expedientes', 'descripcion' => 'Crear, modificar y eliminar expedientes.', 'requiere' => 'expediente_ver'],
+                    ['clave' => 'expediente_editar', 'titulo' => 'Editar expedientes', 'descripcion' => 'Crear y modificar expedientes de su oficina.', 'requiere' => 'expediente_ver'],
+                    ['clave' => 'expediente_eliminar', 'titulo' => 'Eliminar expedientes', 'descripcion' => 'Borrar expedientes de su oficina.', 'requiere' => 'expediente_ver'],
                 ],
             ],
             [
@@ -36,10 +37,13 @@ final class CatalogoPermisos
                 'titulo' => 'Resoluciones',
                 'icono' => 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
                 'niveles' => [['clave' => 'resolucion_ver', 'titulo' => 'Ver'], ['clave' => 'resolucion_editar', 'titulo' => 'Editar']],
-                'extras' => [],
+                'extras' => ['resolucion_eliminar', 'resolucion_numerar', 'resolucion_firmantes'],
                 'permisos' => [
                     ['clave' => 'resolucion_ver', 'titulo' => 'Ver resoluciones', 'descripcion' => 'Acceso de lectura a resoluciones.', 'requiere' => null],
-                    ['clave' => 'resolucion_editar', 'titulo' => 'Editar resoluciones', 'descripcion' => 'Crear, modificar y eliminar resoluciones.', 'requiere' => 'resolucion_ver'],
+                    ['clave' => 'resolucion_editar', 'titulo' => 'Editar resoluciones', 'descripcion' => 'Crear, modificar y enviar resoluciones.', 'requiere' => 'resolucion_ver'],
+                    ['clave' => 'resolucion_eliminar', 'titulo' => 'Eliminar resoluciones', 'descripcion' => 'Borrar resoluciones de su oficina (si no están en otra oficina).', 'requiere' => 'resolucion_ver'],
+                    ['clave' => 'resolucion_numerar', 'titulo' => 'Numerar resoluciones', 'descripcion' => 'Asignar número definitivo de resolución dentro de las oficinas numeradoras.', 'requiere' => 'resolucion_ver'],
+                    ['clave' => 'resolucion_firmantes', 'titulo' => 'Gestionar firmantes', 'descripcion' => 'Agregar, editar, ordenar y desactivar firmantes sin acceso al panel de administración.', 'requiere' => 'resolucion_ver'],
                 ],
             ],
             [
@@ -47,10 +51,11 @@ final class CatalogoPermisos
                 'titulo' => 'Usuarios y oficinas',
                 'icono' => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87',
                 'niveles' => [['clave' => 'lista_usuario_ver', 'titulo' => 'Ver'], ['clave' => 'lista_usuario_editar', 'titulo' => 'Editar']],
-                'extras' => [],
+                'extras' => ['oficinas_editar'],
                 'permisos' => [
                     ['clave' => 'lista_usuario_ver', 'titulo' => 'Ver lista de usuarios', 'descripcion' => 'Acceso de lectura a usuarios.', 'requiere' => null],
                     ['clave' => 'lista_usuario_editar', 'titulo' => 'Editar lista de usuarios', 'descripcion' => 'Crear usuarios, asignar oficinas y permisos.', 'requiere' => 'lista_usuario_ver'],
+                    ['clave' => 'oficinas_editar', 'titulo' => 'Gestionar oficinas', 'descripcion' => 'Vincular oficinas con el IPV y marcar qué oficinas numeran resoluciones.', 'requiere' => 'lista_usuario_ver'],
                 ],
             ],
             [
@@ -78,7 +83,7 @@ final class CatalogoPermisos
                 'titulo' => 'Recursos Humanos',
                 'icono' => 'M17 20h5v-2a3 3 0 0 0-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 0 1 5.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 0 1 9.288 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
                 'niveles' => [['clave' => 'rrhh_ver', 'titulo' => 'Ver'], ['clave' => 'rrhh_editar', 'titulo' => 'Editar']],
-                'extras' => ['rrhh_imprimir', 'rrhh_sensibles', 'rrhh_horarios', 'rrhh_confirmar_pedidos'],
+                'extras' => ['rrhh_imprimir', 'rrhh_sensibles', 'rrhh_horarios', 'rrhh_confirmar_pedidos', 'rrhh_organigrama'],
                 'permisos' => [
                     ['clave' => 'rrhh_ver', 'titulo' => 'Ver personal', 'descripcion' => 'Legajos (datos personales), asistencia y licencias de todo el personal.', 'requiere' => null],
                     ['clave' => 'rrhh_editar', 'titulo' => 'Editar', 'descripcion' => 'Resolver las justificaciones de faltas y cargar los días de vacaciones otorgados por resolución a contratados.', 'requiere' => 'rrhh_ver'],
@@ -86,6 +91,19 @@ final class CatalogoPermisos
                     ['clave' => 'rrhh_sensibles', 'titulo' => 'Datos sensibles', 'descripcion' => 'Salud, discapacidad, datos judiciales y cuenta bancaria. Solo jefatura de RRHH.', 'requiere' => 'rrhh_ver'],
                     ['clave' => 'rrhh_horarios', 'titulo' => 'Horarios especiales', 'descripcion' => 'Cargar y finalizar horarios especiales (ej. 8 a 13). Solo jefatura de RRHH.', 'requiere' => 'rrhh_ver'],
                     ['clave' => 'rrhh_confirmar_pedidos', 'titulo' => 'Confirmar pedidos de licencia', 'descripcion' => 'Confirmar o rechazar los pedidos que aprobó el jefe y elegir qué licencias se pueden pedir.', 'requiere' => 'rrhh_ver'],
+                    ['clave' => 'rrhh_organigrama', 'titulo' => 'Editar organigrama', 'descripcion' => 'Definir dependencias entre oficinas y asignar jefes de equipo en RRHH.', 'requiere' => 'rrhh_ver'],
+                ],
+            ],
+            [
+                'clave' => 'personal',
+                'titulo' => 'Personal (haberes)',
+                'icono' => 'M3 6h18v12H3V6Zm9 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 9.5v5M18 9.5v5',
+                'niveles' => [['clave' => 'personal_ver', 'titulo' => 'Ver'], ['clave' => 'personal_editar', 'titulo' => 'Editar']],
+                'extras' => ['personal_administrar'],
+                'permisos' => [
+                    ['clave' => 'personal_ver', 'titulo' => 'Ver Personal (haberes)', 'descripcion' => 'Legajos, familiares y novedades de haberes de todo el personal, con importes.', 'requiere' => null],
+                    ['clave' => 'personal_editar', 'titulo' => 'Editar Personal (haberes)', 'descripcion' => 'Marcar diferencias como revisadas y, cuando se habilite la carga, modificar legajos y novedades.', 'requiere' => 'personal_ver'],
+                    ['clave' => 'personal_administrar', 'titulo' => 'Administrar Personal (haberes)', 'descripcion' => 'Procesos sensibles: baja masiva de novedades y eliminación de fichas.', 'requiere' => 'personal_ver'],
                 ],
             ],
         ];
@@ -114,6 +132,16 @@ final class CatalogoPermisos
                 'descripcion' => 'Ve expedientes y crea o edita resoluciones.',
                 'permisos' => ['expediente_ver', 'resolucion_ver', 'resolucion_editar'],
             ],
+            'referente' => [
+                'nombre' => 'Referente de oficina',
+                'descripcion' => 'Gestión completa de expedientes y resoluciones de su oficina, incluido eliminar y exportar.',
+                'permisos' => ['expediente_ver', 'expediente_editar', 'expediente_eliminar', 'resolucion_ver', 'resolucion_editar', 'resolucion_eliminar', 'exportar_listados'],
+            ],
+            'numerador' => [
+                'nombre' => 'Numerador de resoluciones',
+                'descripcion' => 'Edita y asigna números definitivos de resolución y gestiona firmantes.',
+                'permisos' => ['expediente_ver', 'resolucion_ver', 'resolucion_editar', 'resolucion_numerar', 'resolucion_firmantes'],
+            ],
             'admin_usuarios' => [
                 'nombre' => 'Administrador de usuarios',
                 'descripcion' => 'Gestiona usuarios, oficinas y permisos; ve expedientes y resoluciones.',
@@ -126,8 +154,8 @@ final class CatalogoPermisos
             ],
             'rrhh_jefatura' => [
                 'nombre' => 'Jefatura de RRHH',
-                'descripcion' => 'Todo RRHH: editar (justificaciones, vacaciones de contratados), reportes, datos sensibles, horarios especiales y confirmación de pedidos.',
-                'permisos' => ['rrhh_ver', 'rrhh_editar', 'rrhh_imprimir', 'rrhh_sensibles', 'rrhh_horarios', 'rrhh_confirmar_pedidos'],
+                'descripcion' => 'Todo RRHH: editar (justificaciones, vacaciones de contratados), reportes, datos sensibles, horarios especiales, confirmación de pedidos y organigrama.',
+                'permisos' => ['rrhh_ver', 'rrhh_editar', 'rrhh_imprimir', 'rrhh_sensibles', 'rrhh_horarios', 'rrhh_confirmar_pedidos', 'rrhh_organigrama'],
             ],
         ];
     }
@@ -218,7 +246,11 @@ final class CatalogoPermisos
      */
     public static function porOficina(): array
     {
-        return ['expediente_ver', 'expediente_editar', 'resolucion_ver', 'resolucion_editar', 'exportar_listados'];
+        return [
+            'expediente_ver', 'expediente_editar', 'expediente_eliminar',
+            'resolucion_ver', 'resolucion_editar', 'resolucion_eliminar', 'resolucion_numerar',
+            'exportar_listados',
+        ];
     }
 
     public static function paraPantalla(): array

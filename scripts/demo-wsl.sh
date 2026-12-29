@@ -23,6 +23,7 @@ entorno() {
   export LEGUI_DB_CONNECTION=sqlite LEGUI_DB_DATABASE=$DEMO/legui.sqlite
   export SESSION_DRIVER=file CACHE_STORE=file
   export SIREX_RELOJES_ESCRIBIR_MITIV=false SIREX_RELOJES_ACTIVO=true
+  export SIREX_PERSONAL_MODO=consulta   # Personal (haberes) con los datos importados del SCO
   # Doble escritura al sistema viejo (fichadas + latido): solo si existe $DEMO/escribir_mitiv.
   # Requiere MITIV_WRITE_PG_* en $RUN/.env y el lector viejo APAGADO (si corren los dos, duplica fichadas).
   [ -e "$DEMO/escribir_mitiv" ] && export SIREX_RELOJES_ESCRIBIR_MITIV=true

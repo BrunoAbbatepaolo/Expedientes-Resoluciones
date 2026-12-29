@@ -101,7 +101,7 @@ class Firmantes extends Component
 
     private function autorizar(): void
     {
-        abort_unless((bool) auth()->user()?->permiso('admin_ver'), 403);
+        abort_unless((bool) (auth()->user()?->permiso('admin_ver') || auth()->user()?->permiso('resolucion_firmantes')), 403);
     }
 
     public function render(): View

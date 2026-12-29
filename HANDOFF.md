@@ -1,3 +1,46 @@
+# HANDOFF — Personal del SCO, etapa 2 (2026-12-29)
+
+Rama `feature/personal-sco`, commits locales, **sin push**. Plan y resultado: `docs/plan-personal-sco-etapa2.md`.
+
+**Hecho:** consulta de solo lectura en `/personal`: Legajos y ficha, Novedades, Tablas y 16 reportes (hoja A4 y CSV), más el enlace desde la ficha de RRHH. 792 tests pasan; Pint y PHPStan limpios. Totales iguales a los de la exportación del SCO.
+
+**Demo:** migrada (`personal_accesos`) y con el código nuevo. Respaldo previo: `~/sirex-demo/backups/antes-etapa2-20261229-142827`. Queda una copia de prueba con datos reales para borrar: `~/sirex-demo/prueba-etapa2`.
+
+**Reglas a mantener:**
+- Reportes nuevos: una entrada en `Reportes/Catalogo.php`; las columnas salen de `Reportes/Columnas.php`.
+- Abrir una ficha o pedir un reporte (novedades o familiares) por legajo queda en `personal_accesos`. La pantalla Novedades y los listados generales no se registran.
+
+**Próximos pasos:** que Personal compare las pantallas con el SCO; probar las migraciones en MySQL (solo se probaron en SQLite); etapa 3 (carga), no empezada.
+
+**Anotado, sin hacer:** los otros CSV de SiRex usan `fputcsv` sin `escape: ''`: un texto con `\"` puede desarmar la fila.
+
+---
+
+# HANDOFF — Personal del SCO, etapa 1 (2026-12-28)
+
+Rama `feature/personal-sco`, commits locales, **sin push**. Spec: `docs/spec-personal-sco.md`. Plan: `docs/plan-personal-sco-etapa1.md`.
+
+**Hecho (tareas 1 a 7):** modo `SIREX_PERSONAL_MODO` y permisos `personal_*`, comando `personal:importar`, vínculo con mitiv y pantalla `/personal/diferencias`. 732 tests pasan.
+
+**Tarea 8, terminada.** Datos: `Anita/clean_personal`, exportados del `.101` (producción), al 22/12/2026. Reemplazan las cantidades esperadas del plan (eran de septiembre).
+- Probado en una copia de las bases de la demo (`~/sirex-demo/prueba-personal`): cantidades iguales a un cálculo independiente, repetir no cambia nada, 12 s y 250 MB. Pantalla revisada en escritorio y celular, claro y oscuro.
+- Revisión independiente hecha y sus correcciones aplicadas.
+
+**Demo actualizada el 29/12/2026:** migrada, importada y reiniciada. Respaldo previo en `~/sirex-demo/backups/antes-personal-20261229-112226`. La copia de prueba se borró.
+
+**Vale el SCO (29/12/2026, decisión de Bruno).** Para los vinculados, SiRex muestra del SCO: nombre, CUIL, domicilio, nacimiento, ingreso, servicios públicos reconocidos, activo/pasivo y categorías. Si el SCO no tiene el dato, o con Personal apagado, queda mitiv. En mitiv no se escribe.
+- `EmpleadoBuilder` aplica `DatosSco` a todo `Empleado` leído, solo sobre las columnas leídas (no agrega datos que el usuario no puede ver). `soloMitiv()` da los datos crudos (lo usa Diferencias). `activos()` y `pasivos()` siguen el estado del SCO. Las categorías van aparte: `CategoriasSco`.
+- **Ingreso y servicios reconocidos van juntos.** Con el ingreso solo, 8 personas perdían vacaciones por error. Juntos, en el período 2025: 5 suben, 2 bajan y el resto queda igual.
+- El caso que baja a 0 días ingresó en 2026 según el SCO y tiene años reconocidos: la fórmula no da días si el ingreso es posterior al período. A confirmar con Personal.
+- Los servicios privados reconocidos del SCO no se suman (mitiv tampoco los tiene).
+- El filtro de categoría usa el número en la URL, ya no el id de mitiv.
+
+**Mejoras menores anotadas, sin hacer:**
+- Si mitiv no responde al importar, quien pasó de activo a pasivo queda sin vínculo hasta la próxima importación, y la pantalla no lo avisa.
+- Un número ilegible en un campo numérico se lee a medias o queda vacío sin aviso (hoy no hay ningún caso).
+
+---
+
 # HANDOFF — Módulo RRHH (2026-10-07)
 
 ## Dónde quedamos

@@ -546,13 +546,14 @@ class Expedientes extends Component
 
     public function confirmarBorrado($expedienteId)
     {
+        $this->autorizarPermiso('expediente_eliminar');
         $this->expedienteId = $expedienteId;
     }
 
     public function eliminarExpediente()
     {
         $expediente = Expediente::findOrFail($this->expedienteId);
-        $this->autorizarExpediente($expediente, 'expediente_editar');
+        $this->autorizarExpediente($expediente, 'expediente_eliminar');
 
         $expediente->delete();
         $this->cerrarModal('modal-ConfirmarBorrado');

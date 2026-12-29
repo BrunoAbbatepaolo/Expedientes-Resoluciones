@@ -213,6 +213,8 @@ test('la bandeja se apaga con la bandera y el badge del menú cuenta las entrant
 });
 
 test('no se puede eliminar una resolución mientras otra oficina la tiene', function () {
+    Permiso::create(['user_id' => $this->enDespacho->id, 'nombre' => 'resolucion_eliminar']);
+    $this->enDespacho->olvidarPermisos();
     $res = resolucionCircuito($this->despacho);
     $pase = $this->circuito->enviar($res, $this->destino->id, 'cumplimiento', null, $this->enDespacho);
 
@@ -222,6 +224,32 @@ test('no se puede eliminar una resolución mientras otra oficina la tiene', func
     $this->circuito->cancelar($pase, $this->enDespacho);
     Livewire::actingAs($this->enDespacho)->test(Resoluciones::class)->call('confirmarBorrado', $res->id)->call('borrar');
     expect(Resolucion::withTrashed()->find($res->id)->trashed())->toBeTrue();
+});
+
+test('editar resoluciones sin resolucion_eliminar no permite borrar', function () {
+    $res = resolucionCircuito($this->despacho);
+
+    Livewire::actingAs($this->enDespacho)->test(Resoluciones::class)
+        ->call('confirmarBorrado', $res->id)
+        ->assertForbidden();
+
+    expect($res->fresh()->trashed())->toBeFalse();
+});
+
+test('al asignar resolucion_numerar solo quienes lo tienen pueden asignar números en la oficina numeradora', function () {
+    $this->despacho->update(['numera_resoluciones' => true]);
+    $otroEnDespacho = User::factory()->create();
+    Permiso::setOficinaAsignada($otroEnDespacho->id, $this->despacho->id);
+    foreach (['resolucion_ver', 'resolucion_editar'] as $p) {
+        Permiso::create(['user_id' => $otroEnDespacho->id, 'nombre' => $p]);
+    }
+    Permiso::create(['user_id' => $this->enDespacho->id, 'nombre' => 'resolucion_numerar']);
+    $this->enDespacho->olvidarPermisos();
+
+    expect(Numeracion::puedeNumerar($this->enDespacho))->toBeTrue()
+        ->and(Numeracion::puedeNumerar($otroEnDespacho))->toBeFalse()
+        ->and(Numeracion::error('700/2026', $this->enDespacho))->toBeNull()
+        ->and(Numeracion::error('700/2026', $otroEnDespacho))->toContain('No tenés permiso para asignar números');
 });
 
 test('desde la hoja de la resolución: el destino la recibe y después la marca resuelta', function () {

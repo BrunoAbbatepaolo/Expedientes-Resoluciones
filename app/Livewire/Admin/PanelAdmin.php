@@ -44,7 +44,7 @@ class PanelAdmin extends Component
 
     public function mount(): void
     {
-        abort_unless((bool) auth()->user()->permiso('admin_ver'), 403);
+        abort_unless($this->esAdmin() || $this->puedeFirmantes(), 403);
         $this->normalizarPestania();
     }
 
@@ -75,8 +75,24 @@ class PanelAdmin extends Component
         $this->abierto = $this->abierto === $id ? null : $id;
     }
 
+    private function esAdmin(): bool
+    {
+        return (bool) auth()->user()?->permiso('admin_ver');
+    }
+
+    private function puedeFirmantes(): bool
+    {
+        return (bool) auth()->user()?->permiso('resolucion_firmantes');
+    }
+
     private function normalizarPestania(): void
     {
+        if (! $this->esAdmin()) {
+            $this->tab = 'firmantes';
+
+            return;
+        }
+
         if (! array_key_exists($this->tab, self::PESTANIAS)) {
             $this->tab = 'resumen';
         }
@@ -85,7 +101,9 @@ class PanelAdmin extends Component
     public function render(): View
     {
         // Cada request revalida el permiso: si se lo quitan con la pantalla abierta, deja de ver datos.
-        abort_unless((bool) auth()->user()->permiso('admin_ver'), 403);
+        $esAdmin = $this->esAdmin();
+        abort_unless($esAdmin || $this->puedeFirmantes(), 403);
+        $this->normalizarPestania();
 
         $datos = match ($this->tab) {
             'auditoria' => $this->datosAuditoria(false),
@@ -95,7 +113,10 @@ class PanelAdmin extends Component
             default => $this->resumen(),
         };
 
-        return view('livewire.admin.panel-admin', $datos);
+        return view('livewire.admin.panel-admin', $datos + [
+            'esAdmin' => $esAdmin,
+            'pestanias' => $esAdmin ? self::PESTANIAS : ['firmantes' => self::PESTANIAS['firmantes']],
+        ]);
     }
 
     /** @return array<string, mixed> */
