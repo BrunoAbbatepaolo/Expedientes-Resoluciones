@@ -29,7 +29,7 @@ Medido el 2026-12-28 con la exportación de septiembre y mitiv en vivo.
 | Inasistencias, licencias, fichadas, horarios | mitiv | Al día. En el SCO casi no hay desde 2020 |
 | Horas extras, inasistencias viejas | SCO, histórico | Último dato 2008 y 2020 |
 
-**Diferencias de legajo** (sobre 455): 119 fechas de ingreso, 24 nombres, 7 nacimientos, 5 CUIL y 393 domicilios (parte puede ser formato). Se muestran las dos versiones. **La categoría del SCO es la que se muestra en RRHH** (decisión del 2026-12-29). **La fecha de ingreso del SCO no cambia las vacaciones de SiRex** hasta que Personal revise ese caso.
+**Diferencias de legajo** (sobre 455): 119 fechas de ingreso, 24 nombres, 7 nacimientos, 5 CUIL y 393 domicilios (parte puede ser formato). **Vale el SCO** (decisión del 2026-12-29): SiRex muestra su dato y Diferencias queda como lista de lo que está mal en mitiv. La antigüedad y las vacaciones usan juntos el ingreso y los servicios públicos reconocidos del SCO; mezclarlos con los de mitiv da mal.
 
 ## 3. Formas de construirlo
 

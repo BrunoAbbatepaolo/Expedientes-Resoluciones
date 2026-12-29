@@ -2,7 +2,7 @@
 
 Rama `feature/personal-sco`, commits locales, **sin push**. Spec: `docs/spec-personal-sco.md`. Plan: `docs/plan-personal-sco-etapa1.md`.
 
-**Hecho (tareas 1 a 7):** modo `SIREX_PERSONAL_MODO` y permisos `personal_*`, comando `personal:importar`, vínculo con mitiv y pantalla `/personal/diferencias`. 717 tests pasan.
+**Hecho (tareas 1 a 7):** modo `SIREX_PERSONAL_MODO` y permisos `personal_*`, comando `personal:importar`, vínculo con mitiv y pantalla `/personal/diferencias`. 732 tests pasan.
 
 **Tarea 8, terminada.** Datos: `Anita/clean_personal`, exportados del `.101` (producción), al 22/12/2026. Reemplazan las cantidades esperadas del plan (eran de septiembre).
 - Probado en una copia de las bases de la demo (`~/sirex-demo/prueba-personal`): cantidades iguales a un cálculo independiente, repetir no cambia nada, 12 s y 250 MB. Pantalla revisada en escritorio y celular, claro y oscuro.
@@ -10,7 +10,12 @@ Rama `feature/personal-sco`, commits locales, **sin push**. Spec: `docs/spec-per
 
 **Demo actualizada el 29/12/2026:** migrada, importada y reiniciada. Respaldo previo en `~/sirex-demo/backups/antes-personal-20261229-112226`. La copia de prueba se borró.
 
-**Categoría (29/12/2026):** RRHH (lista, ficha, mi legajo, reporte y filtro) muestra la titular y la interina del SCO para los vinculados (`CategoriasSco`, aplicado en `LegajosMitiv`); los demás, y todo con Personal apagado, siguen con mitiv. Diferencias compara las dos. En mitiv no se escribe. El filtro usa el número de categoría en la URL, ya no el id de mitiv. La fecha de ingreso sigue siendo la de mitiv hasta que Personal revise las diferencias (afecta vacaciones).
+**Vale el SCO (29/12/2026, decisión de Bruno).** Para los vinculados, SiRex muestra del SCO: nombre, CUIL, domicilio, nacimiento, ingreso, servicios públicos reconocidos, activo/pasivo y categorías. Si el SCO no tiene el dato, o con Personal apagado, queda mitiv. En mitiv no se escribe.
+- `EmpleadoBuilder` aplica `DatosSco` a todo `Empleado` leído, solo sobre las columnas leídas (no agrega datos que el usuario no puede ver). `soloMitiv()` da los datos crudos (lo usa Diferencias). `activos()` y `pasivos()` siguen el estado del SCO. Las categorías van aparte: `CategoriasSco`.
+- **Ingreso y servicios reconocidos van juntos.** Con el ingreso solo, 8 personas perdían vacaciones por error. Juntos, en el período 2025: 5 suben, 2 bajan y el resto queda igual.
+- El caso que baja a 0 días ingresó en 2026 según el SCO y tiene años reconocidos: la fórmula no da días si el ingreso es posterior al período. A confirmar con Personal.
+- Los servicios privados reconocidos del SCO no se suman (mitiv tampoco los tiene).
+- El filtro de categoría usa el número en la URL, ya no el id de mitiv.
 
 **Mejoras menores anotadas, sin hacer:**
 - Si mitiv no responde al importar, quien pasó de activo a pasivo queda sin vínculo hasta la próxima importación, y la pantalla no lo avisa.
