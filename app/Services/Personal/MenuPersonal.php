@@ -16,6 +16,10 @@ class MenuPersonal
         }
 
         return [
+            ['ruta' => 'personal.legajos', 'etiqueta' => 'Legajos'],
+            ['ruta' => 'personal.novedades', 'etiqueta' => 'Novedades'],
+            ['ruta' => 'personal.tablas', 'etiqueta' => 'Tablas'],
+            ['ruta' => 'personal.reportes', 'etiqueta' => 'Reportes'],
             ['ruta' => 'personal.diferencias', 'etiqueta' => 'Diferencias SCO / mitiv'],
         ];
     }
