@@ -5,15 +5,18 @@ namespace App\Http\Controllers\Personal;
 use App\Enums\ModoPersonal;
 use App\Http\Controllers\Controller;
 use App\Models\PersonalAcceso;
+use App\Models\PersonalFamiliar;
 use App\Models\PersonalNovedad;
 use App\Services\Personal\Reportes\Catalogo;
 use App\Services\Personal\Reportes\Columnas;
 use App\Services\Personal\Reportes\Filtros;
 use App\Services\Personal\Reportes\Motor;
+use App\Services\Personal\Reportes\Reporte;
 use App\Services\Rrhh\Hora;
 use App\Support\Csv;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
+use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Un reporte de Personal (haberes): hoja A4 para imprimir o, con ?formato=csv, planilla para Excel. */
@@ -38,7 +41,7 @@ class ReporteController extends Controller
             abort(422, $e->getMessage());
         }
 
-        $this->registrarAcceso($request, $filtros);
+        $this->registrarAcceso($request, $definicion, $filtros);
 
         if ($csv) {
             return $this->csv($reporte, $resultado);
@@ -51,14 +54,20 @@ class ReporteController extends Controller
         ]);
     }
 
-    /** El historial de un legajo es como abrir su ficha: queda registrado. El mismo número en otra situación es otra persona. */
-    private function registrarAcceso(Request $request, array $filtros): void
+    /** Pedir un legajo es como abrir su ficha: queda registrado. El mismo número en otra situación es otra persona. */
+    private function registrarAcceso(Request $request, Reporte $reporte, array $filtros): void
     {
         if (! isset($filtros['legajo'])) {
             return;
         }
 
-        $situaciones = PersonalNovedad::where('legajo', (int) $filtros['legajo'])
+        // La misma tabla que lee el reporte: hay legajos con familiares y sin novedades.
+        $modelo = match ($reporte->fuente) {
+            'novedades' => PersonalNovedad::class,
+            'familiares' => PersonalFamiliar::class,
+            default => throw new LogicException("Falta registrar el acceso por legajo en «{$reporte->fuente}»."),
+        };
+        $situaciones = $modelo::query()->where('legajo', (int) $filtros['legajo'])
             ->when(isset($filtros['situacion']), fn ($q) => $q->where('situacion', $filtros['situacion']))
             ->distinct()->pluck('situacion');
         foreach ($situaciones as $situacion) {

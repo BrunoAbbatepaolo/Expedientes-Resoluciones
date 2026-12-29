@@ -2,13 +2,13 @@
 
 Rama `feature/personal-sco`, commits locales, **sin push**. Plan y resultado: `docs/plan-personal-sco-etapa2.md`.
 
-**Hecho:** consulta de solo lectura en `/personal`: Legajos y ficha, Novedades, Tablas y 16 reportes (hoja A4 y CSV), más el enlace desde la ficha de RRHH. 791 tests pasan; Pint y PHPStan limpios. Totales iguales a los de la exportación del SCO.
+**Hecho:** consulta de solo lectura en `/personal`: Legajos y ficha, Novedades, Tablas y 16 reportes (hoja A4 y CSV), más el enlace desde la ficha de RRHH. 792 tests pasan; Pint y PHPStan limpios. Totales iguales a los de la exportación del SCO.
 
 **Demo:** migrada (`personal_accesos`) y con el código nuevo. Respaldo previo: `~/sirex-demo/backups/antes-etapa2-20261229-142827`. Queda una copia de prueba con datos reales para borrar: `~/sirex-demo/prueba-etapa2`.
 
 **Reglas a mantener:**
 - Reportes nuevos: una entrada en `Reportes/Catalogo.php`; las columnas salen de `Reportes/Columnas.php`.
-- Abrir una ficha o pedir el reporte de novedades de un legajo queda en `personal_accesos`. La pantalla Novedades y los listados generales no se registran.
+- Abrir una ficha o pedir un reporte (novedades o familiares) por legajo queda en `personal_accesos`. La pantalla Novedades y los listados generales no se registran.
 
 **Próximos pasos:** que Personal compare las pantallas con el SCO; probar las migraciones en MySQL (solo se probaron en SQLite); etapa 3 (carga), no empezada.
 

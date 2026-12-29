@@ -81,3 +81,10 @@ test('el historial de un legajo queda registrado como la ficha; un listado gener
         ['user_id' => $usuario->id, 'situacion' => 'T', 'legajo' => 985],
     ]);
 });
+
+test('ver los familiares de un legajo también queda registrado, aunque no tenga novedades', function () {
+    PersonalFalso::familiar(['legajo' => 985]);
+    $this->actingAs(PersonalFalso::usuario('personal_ver'))->get('/personal/reportes/familiares?legajo=985')->assertOk();
+
+    expect(PersonalAcceso::get(['situacion', 'legajo'])->toArray())->toBe([['situacion' => 'P', 'legajo' => 985]]);
+});

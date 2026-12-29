@@ -64,5 +64,5 @@ Tests: `tests/Feature/Personal/ReportesPantallaTest.php`.
 
 - Los tests se escribieron antes que las pantallas, pero no se corrieron en rojo uno por uno. A cambio se probaron cuatro errores a propósito (nombre del pasivo, sin permiso, CSV sin permiso, ficha sin situación) y los tests los detectan.
 - Totales iguales al cálculo independiente sobre los TSV: 300.645 novedades en 12.967 pares de mes y código, y antigüedad y escalafón de los 451 activos.
-- Agregado tras la revisión: el reporte de novedades filtrado por legajo también registra el acceso.
+- Agregado tras la revisión: los reportes de novedades y familiares filtrados por legajo también registran el acceso.
 - Sin hacer: 183 novedades tienen "ALTA" en observaciones, que parece texto de la pantalla del SCO. Se muestran como están.
