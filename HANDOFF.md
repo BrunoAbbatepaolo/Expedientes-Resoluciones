@@ -1,3 +1,21 @@
+# HANDOFF — Personal del SCO, etapa 2 (2026-12-29)
+
+Rama `feature/personal-sco`, commits locales, **sin push**. Plan y resultado: `docs/plan-personal-sco-etapa2.md`.
+
+**Hecho:** consulta de solo lectura en `/personal`: Legajos y ficha, Novedades, Tablas y 16 reportes (hoja A4 y CSV), más el enlace desde la ficha de RRHH. 791 tests pasan; Pint y PHPStan limpios. Totales iguales a los de la exportación del SCO.
+
+**Demo:** migrada (`personal_accesos`) y con el código nuevo. Respaldo previo: `~/sirex-demo/backups/antes-etapa2-20261229-142827`. Queda una copia de prueba con datos reales para borrar: `~/sirex-demo/prueba-etapa2`.
+
+**Reglas a mantener:**
+- Reportes nuevos: una entrada en `Reportes/Catalogo.php`; las columnas salen de `Reportes/Columnas.php`.
+- Abrir una ficha o pedir el reporte de novedades de un legajo queda en `personal_accesos`. La pantalla Novedades y los listados generales no se registran.
+
+**Próximos pasos:** que Personal compare las pantallas con el SCO; probar las migraciones en MySQL (solo se probaron en SQLite); etapa 3 (carga), no empezada.
+
+**Anotado, sin hacer:** los otros CSV de SiRex usan `fputcsv` sin `escape: ''`: un texto con `\"` puede desarmar la fila.
+
+---
+
 # HANDOFF — Personal del SCO, etapa 1 (2026-12-28)
 
 Rama `feature/personal-sco`, commits locales, **sin push**. Spec: `docs/spec-personal-sco.md`. Plan: `docs/plan-personal-sco-etapa1.md`.

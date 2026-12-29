@@ -33,29 +33,36 @@
 ### 1. Cálculos y motor de reportes
 `app/Services/Personal/{Situaciones,Antiguedad,Escalafon}.php`, `app/Services/Personal/Reportes/{Reporte,Catalogo,Filtros,Columnas,Contexto,Motor}.php`.
 Tests: `tests/Unit/Personal/CalculosTest.php`, `tests/Feature/Personal/MotorReportesTest.php`.
-- [ ] Tests en rojo · [ ] código · [ ] en verde · [ ] commit
+- [x] Tests · [x] código · [x] en verde · [x] commit
 
 ### 2. Legajos y ficha
 `app/Livewire/Personal/{Legajos,FichaLegajo}.php`, `Concerns/SoloPersonal.php`, `app/Services/Personal/CamposFicha.php`, modelo y migración `personal_accesos`, enlace desde la ficha de RRHH.
 Tests: `tests/Feature/Personal/LegajosTest.php`.
-- [ ] Tests en rojo · [ ] código · [ ] en verde · [ ] commit
+- [x] Tests · [x] código · [x] en verde · [x] commit
 
 ### 3. Novedades
 `app/Livewire/Personal/Novedades.php`. Filtros por mes, tipo, situación, código y persona; total de retenciones y de asignaciones.
 Tests: `tests/Feature/Personal/NovedadesTest.php`.
-- [ ] Tests en rojo · [ ] código · [ ] en verde · [ ] commit
+- [x] Tests · [x] código · [x] en verde · [x] commit
 
 ### 4. Tablas
 `app/Livewire/Personal/Tablas.php`: oficinas, códigos, categorías y tipos de inasistencia.
 Tests: `tests/Feature/Personal/TablasPantallaTest.php`.
-- [ ] Tests en rojo · [ ] código · [ ] en verde · [ ] commit
+- [x] Tests · [x] código · [x] en verde · [x] commit
 
 ### 5. Reportes
 `app/Livewire/Personal/Reportes.php` (elegir y filtrar), `app/Http/Controllers/Personal/ReporteController.php` (hoja A4 y CSV).
 Tests: `tests/Feature/Personal/ReportesPantallaTest.php`.
-- [ ] Tests en rojo · [ ] código · [ ] en verde · [ ] commit
+- [x] Tests · [x] código · [x] en verde · [x] commit
 
 ### 6. Comprobar con datos reales y cerrar
-- [ ] Totales por mes y código contra los TSV, con un cálculo independiente.
-- [ ] Migrar la demo (con respaldo), revisar en navegador: escritorio, celular, claro y oscuro.
-- [ ] Todos los tests, Pint y PHPStan. `HANDOFF.md`, spec y Vault.
+- [x] Totales por mes y código contra los TSV, con un cálculo independiente.
+- [x] Migrar la demo (con respaldo), revisar en navegador: escritorio, celular, claro y oscuro.
+- [x] Todos los tests, Pint y PHPStan. `HANDOFF.md`, spec y Vault.
+
+## Resultado (2026-12-29)
+
+- Los tests se escribieron antes que las pantallas, pero no se corrieron en rojo uno por uno. A cambio se probaron cuatro errores a propósito (nombre del pasivo, sin permiso, CSV sin permiso, ficha sin situación) y los tests los detectan.
+- Totales iguales al cálculo independiente sobre los TSV: 300.645 novedades en 12.967 pares de mes y código, y antigüedad y escalafón de los 451 activos.
+- Agregado tras la revisión: el reporte de novedades filtrado por legajo también registra el acceso.
+- Sin hacer: 183 novedades tienen "ALTA" en observaciones, que parece texto de la pantalla del SCO. Se muestran como están.

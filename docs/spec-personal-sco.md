@@ -109,7 +109,7 @@ La ficha de RRHH suma un enlace al legajo de Personal cuando hay vínculo y perm
 ## 8. Etapas
 
 1. **Datos:** tablas, importador y Diferencias.
-2. **Consulta:** Legajos, Novedades, Tablas y Reportes de solo lectura. Personal los compara con el SCO.
+2. **Consulta** (hecha, 29/12/2026)**:** Legajos, Novedades, Tablas y Reportes de solo lectura. Personal los compara con el SCO.
 3. **Carga:** todas las funciones de escritura y el archivo mensual, apagadas en producción.
 4. **Corte:** un cierre mensual completo en paralelo con cantidades e importes iguales por código; última importación; modo `carga`; el SCO queda solo para consulta.
 
