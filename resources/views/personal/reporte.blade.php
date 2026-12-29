@@ -18,7 +18,7 @@
             </tbody>
         </table>
         @if ($grupo['titulo'] !== null)
-            @foreach ($grupo['sumas'] as $columna => $suma)
+            @foreach (array_filter($grupo['sumas']) as $columna => $suma)
                 <p class="nota">Total {{ mb_strtolower($columnas[$columna]) }}: <strong>{{ Columnas::mostrar($suma) }}</strong></p>
             @endforeach
         @endif
@@ -26,7 +26,7 @@
         <p>Sin datos para estos filtros.</p>
     @endforelse
 
-    @foreach ($sumas as $columna => $suma)
+    @foreach (array_filter($sumas) as $columna => $suma)
         <p class="destacado">Total general de {{ mb_strtolower($columnas[$columna]) }}: <strong>{{ Columnas::mostrar($suma) }}</strong></p>
     @endforeach
 

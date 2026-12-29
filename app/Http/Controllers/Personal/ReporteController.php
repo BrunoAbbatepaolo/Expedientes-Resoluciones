@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Personal;
 
 use App\Enums\ModoPersonal;
 use App\Http\Controllers\Controller;
+use App\Models\PersonalAcceso;
+use App\Models\PersonalNovedad;
 use App\Services\Personal\Reportes\Catalogo;
 use App\Services\Personal\Reportes\Columnas;
 use App\Services\Personal\Reportes\Filtros;
@@ -36,6 +38,8 @@ class ReporteController extends Controller
             abort(422, $e->getMessage());
         }
 
+        $this->registrarAcceso($request, $filtros);
+
         if ($csv) {
             return $this->csv($reporte, $resultado);
         }
@@ -45,6 +49,21 @@ class ReporteController extends Controller
             'subtitulo' => $this->descripcion($filtros),
             'conFecha' => in_array('referencia', $definicion->filtros, true),
         ]);
+    }
+
+    /** El historial de un legajo es como abrir su ficha: queda registrado. El mismo número en otra situación es otra persona. */
+    private function registrarAcceso(Request $request, array $filtros): void
+    {
+        if (! isset($filtros['legajo'])) {
+            return;
+        }
+
+        $situaciones = PersonalNovedad::where('legajo', (int) $filtros['legajo'])
+            ->when(isset($filtros['situacion']), fn ($q) => $q->where('situacion', $filtros['situacion']))
+            ->distinct()->pluck('situacion');
+        foreach ($situaciones as $situacion) {
+            PersonalAcceso::create(['user_id' => $request->user()->id, 'situacion' => $situacion, 'legajo' => (int) $filtros['legajo']]);
+        }
     }
 
     private function texto(Request $request, string $campo): ?string
@@ -76,12 +95,12 @@ class ReporteController extends Controller
             $agrupado = isset($resultado['grupos'][0]['titulo']);
             $salida = fopen('php://output', 'w');
             fwrite($salida, "\xEF\xBB\xBF");
-            fputcsv($salida, [...($agrupado ? ['Grupo'] : []), ...array_values($resultado['columnas'])], ';');
+            fputcsv($salida, [...($agrupado ? ['Grupo'] : []), ...array_values($resultado['columnas'])], ';', escape: '');
             foreach ($resultado['grupos'] as $grupo) {
                 foreach ($grupo['filas'] as $fila) {
                     // El importe va como número (puede ser negativo); el texto, protegido.
                     $celdas = array_map(fn ($v) => is_float($v) ? number_format($v, 2, ',', '') : Csv::celda($v), $fila);
-                    fputcsv($salida, [...($agrupado ? [Csv::celda($grupo['titulo'])] : []), ...$celdas], ';');
+                    fputcsv($salida, [...($agrupado ? [Csv::celda($grupo['titulo'])] : []), ...$celdas], ';', escape: '');
                 }
             }
             fclose($salida);

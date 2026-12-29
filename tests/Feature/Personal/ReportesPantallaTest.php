@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Personal\Reportes;
+use App\Models\PersonalAcceso;
 use App\Models\PersonalImportacion;
 use Livewire\Livewire;
 use Tests\Support\PersonalFalso;
@@ -56,4 +57,27 @@ test('novedades arranca en el último mes con datos y sin año ni legajo no deja
     Livewire::actingAs(PersonalFalso::usuario('personal_ver', 'exportar_listados'))->test(Reportes::class)->call('elegir', 'novedades')
         ->assertSet('filtros.anio', '2026')->assertSet('filtros.mes', '11')->assertSee('Excel (CSV)')
         ->set('filtros.anio', '')->assertSee('Indicá el año o el legajo')->assertViewHas('url', null);
+});
+
+test('una barra antes de una comilla no rompe las celdas del CSV', function () {
+    PersonalFalso::empleado(['legajo' => 986, 'nombre' => 'RUIZ\\";=1+1', 'sexo' => 'M']);
+    $csv = $this->actingAs(PersonalFalso::usuario('personal_ver', 'exportar_listados'))
+        ->get('/personal/reportes/personal-general?sexo=M&orden=legajo&columnas=legajo,nombre&formato=csv')->assertOk()->streamedContent();
+
+    expect($csv)->toContain('986;"RUIZ\\"";=1+1"'."\n");
+});
+
+test('el historial de un legajo queda registrado como la ficha; un listado general, no', function () {
+    PersonalFalso::novedad(['legajo' => 985]);
+    PersonalFalso::novedad(['legajo' => 985, 'situacion' => 'T']);
+    PersonalFalso::novedad();
+    $usuario = PersonalFalso::usuario('personal_ver');
+    $this->actingAs($usuario)->get('/personal/reportes/novedades?anio=2026')->assertOk();
+    expect(PersonalAcceso::count())->toBe(0);
+
+    $this->get('/personal/reportes/novedades?legajo=985')->assertOk();
+    expect(PersonalAcceso::orderBy('situacion')->get(['user_id', 'situacion', 'legajo'])->toArray())->toBe([
+        ['user_id' => $usuario->id, 'situacion' => 'P', 'legajo' => 985],
+        ['user_id' => $usuario->id, 'situacion' => 'T', 'legajo' => 985],
+    ]);
 });
