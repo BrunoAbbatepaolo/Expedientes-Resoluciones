@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $domicilio
  * @property Carbon|null $fecha_nacimiento
  * @property Carbon|null $fecha_ingreso
+ * @property int|null $categoria
+ * @property int|null $categoria_interina
  * @property int|null $mitiv_empleado_id
  */
 class PersonalEmpleado extends Model

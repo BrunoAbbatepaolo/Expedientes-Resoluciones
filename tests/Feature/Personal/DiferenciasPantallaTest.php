@@ -179,11 +179,11 @@ test('si mitiv no responde la pantalla avisa y no se rompe', function () {
         ->call('revisar', 'P-984-activo:ingreso', $huella)->assertDispatched('toast', type: 'error');
 });
 
-test('la pantalla consulta mitiv una sola vez', function () {
+test('la pantalla consulta mitiv una vez por tabla', function () {
     $this->actingAs(usuarioCon('personal_ver'));
     DB::connection('pgsql_mitiv')->enableQueryLog();
 
     $this->get('/personal/diferencias')->assertOk();
 
-    expect(DB::connection('pgsql_mitiv')->getQueryLog())->toHaveCount(1);
+    expect(DB::connection('pgsql_mitiv')->getQueryLog())->toHaveCount(2);
 });

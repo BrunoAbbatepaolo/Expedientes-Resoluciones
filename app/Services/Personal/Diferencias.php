@@ -3,6 +3,7 @@
 namespace App\Services\Personal;
 
 use App\Enums\NivelDatoRrhh;
+use App\Models\Mitiv\Categoria;
 use App\Models\Mitiv\Empleado;
 use App\Models\PersonalEmpleado;
 use App\Models\PersonalRevision;
@@ -18,6 +19,8 @@ class Diferencias
     public const CAMPOS = [
         'ingreso' => 'Fecha de ingreso',
         'estado' => 'Activo / pasivo',
+        'categoria' => 'Categoría titular',
+        'categoria_interina' => 'Categoría interina',
         'nombre' => 'Apellido y nombre',
         'cuil' => 'CUIL',
         'nacimiento' => 'Fecha de nacimiento',
@@ -30,7 +33,8 @@ class Diferencias
     public function todas(): Collection
     {
         $revisiones = PersonalRevision::with('user')->get()->keyBy('clave');
-        $legajos = PersonalEmpleado::query()->get(['id', 'situacion', 'legajo', 'estado', 'nombre', 'documento', 'cuil', 'domicilio', 'fecha_nacimiento', 'fecha_ingreso', 'mitiv_empleado_id']);
+        $legajos = PersonalEmpleado::query()->get(['id', 'situacion', 'legajo', 'estado', 'nombre', 'documento', 'cuil', 'domicilio', 'fecha_nacimiento', 'fecha_ingreso', 'categoria', 'categoria_interina', 'mitiv_empleado_id']);
+        $categorias = Categoria::pluck('nombre', 'id');
         $empleados = Empleado::query()->conNivel(NivelDatoRrhh::Personal)->get()->keyBy('id');
         $activosEnSco = $legajos->where('estado', 'activo')->whereNotNull('mitiv_empleado_id')->pluck('mitiv_empleado_id')->flip();
         $diferencias = [];
@@ -60,7 +64,7 @@ class Diferencias
                 $agregar('estado', $quien, $l->situacion, $l->legajo, $l->nombre, $activo ? 'Activo' : 'Pasivo', $activo ? 'Pasivo' : 'Activo', $e->id);
             }
 
-            foreach ($activo ? $this->campos($l, $e) : [] as $campo => [$sco, $mitiv]) {
+            foreach ($activo ? $this->campos($l, $e, $categorias) : [] as $campo => [$sco, $mitiv]) {
                 $agregar($campo, $quien, $l->situacion, $l->legajo, $l->nombre, $sco, $mitiv, $e->id);
             }
         }
@@ -126,9 +130,10 @@ class Diferencias
     /**
      * Datos personales distintos. Si el SCO no tiene el dato no hay nada que revisar.
      *
+     * @param  Collection<int, string>  $categorias  id de mitiv => número
      * @return array<string, array{?string, ?string}> campo => [SCO, mitiv]
      */
-    private function campos(PersonalEmpleado $l, Empleado $e): array
+    private function campos(PersonalEmpleado $l, Empleado $e, Collection $categorias): array
     {
         $comparar = [
             'ingreso' => [$l->fecha_ingreso?->format('d/m/Y'), $e->fecha_ingreso?->format('d/m/Y'), null],
@@ -137,6 +142,12 @@ class Diferencias
             'nacimiento' => [$l->fecha_nacimiento?->format('d/m/Y'), $e->fecha_nacimiento?->format('d/m/Y'), null],
             'domicilio' => [$l->domicilio, $e->domicilio, self::soloLetrasYNumeros(...)],
         ];
+        if ($l->categoria) {
+            // En mitiv la categoría 0 es "no tiene". Que falte la interina de un lado también es una diferencia.
+            $enMitiv = fn (?int $id): ?string => ((string) $categorias->get($id)) ?: null;
+            $comparar['categoria'] = [(string) $l->categoria, $enMitiv($e->categoria_titular_id), null];
+            $comparar['categoria_interina'] = [(string) $l->categoria_interina ?: 'Sin interina', $enMitiv($e->categoria_interina_id) ?? 'Sin interina', null];
+        }
 
         $distintos = [];
         foreach ($comparar as $campo => [$sco, $mitiv, $normalizar]) {

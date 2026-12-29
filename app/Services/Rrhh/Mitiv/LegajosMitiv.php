@@ -12,6 +12,7 @@ use App\Models\Mitiv\FojaServicio;
 use App\Models\Mitiv\Parentesco;
 use App\Models\Mitiv\SituacionLaboral;
 use App\Models\RrhhAcceso;
+use App\Services\Personal\CategoriasSco;
 use App\Services\Rrhh\Alcance;
 use App\Services\Rrhh\Contracts\Legajos;
 use Carbon\CarbonImmutable;
@@ -27,13 +28,18 @@ class LegajosMitiv implements Legajos
 
     private const RELACIONES = ['oficinaRrhh:id,nombre', 'situacionLaboral:id,nombre', 'categoriaTitular:id,nombre', 'categoriaInterina:id,nombre'];
 
+    public function __construct(private readonly CategoriasSco $categoriasSco) {}
+
     public function propio(Alcance $alcance): ?Empleado
     {
         if ($alcance->empleadoId === null) {
             return null;
         }
 
-        return Empleado::conNivel(NivelDatoRrhh::Sensible)->with(self::RELACIONES)->find($alcance->empleadoId);
+        $empleado = Empleado::conNivel(NivelDatoRrhh::Sensible)->with(self::RELACIONES)->find($alcance->empleadoId);
+        $this->ponerCategoriasSco($empleado === null ? [] : [$empleado]);
+
+        return $empleado;
     }
 
     public function buscar(Alcance $alcance, array $filtros, int $porPagina = 20): LengthAwarePaginator
@@ -57,13 +63,20 @@ class LegajosMitiv implements Legajos
             $this->filtrarTexto($query, $texto, $alcance->rrhh);
         }
 
-        foreach (['oficina_id' => 'oficina_id', 'situacion_laboral_id' => 'situacion_laboral_id', 'categoria_id' => 'categoria_titular_id'] as $filtro => $columna) {
+        foreach (['oficina_id' => 'oficina_id', 'situacion_laboral_id' => 'situacion_laboral_id'] as $filtro => $columna) {
             if (! empty($filtros[$filtro])) {
                 $query->where('empleados.'.$columna, (int) $filtros[$filtro]);
             }
         }
 
-        return $query->orderBy('empleados.apellido')->orderBy('empleados.nombre')->paginate($porPagina);
+        if (isset($filtros['categoria_id'])) {
+            $this->filtrarCategoria($query, (int) $filtros['categoria_id']);
+        }
+
+        $pagina = $query->orderBy('empleados.apellido')->orderBy('empleados.nombre')->paginate($porPagina);
+        $this->ponerCategoriasSco($pagina->items());
+
+        return $pagina;
     }
 
     public function ficha(Alcance $alcance, int $empleadoId, bool $registrarAcceso = true): array
@@ -73,6 +86,7 @@ class LegajosMitiv implements Legajos
         $personal = $nivel->incluye(NivelDatoRrhh::Personal);
 
         $empleado = Empleado::conNivel($nivel)->with(self::RELACIONES)->findOrFail($empleadoId);
+        $this->ponerCategoriasSco([$empleado]);
 
         $familia = collect();
         if ($personal) {
@@ -220,7 +234,44 @@ class LegajosMitiv implements Legajos
 
     public function categorias(): Collection
     {
-        return Cache::remember('rrhh.categorias', now()->addHour(), fn () => Categoria::orderBy('nombre')->pluck('nombre', 'id'));
+        // Por número y no por id de mitiv: el SCO tiene categorías que mitiv no.
+        $enMitiv = Cache::remember('rrhh.categorias.numeros', now()->addHour(), fn () => Categoria::pluck('nombre'));
+
+        return $enMitiv->concat($this->categoriasSco->enUso())
+            ->mapWithKeys(fn (string|int $numero) => [(int) $numero => (string) $numero])
+            ->sortKeys();
+    }
+
+    /**
+     * Cambia las categorías leídas de mitiv por las del SCO, que son las que valen.
+     *
+     * @param  array<int, Empleado>  $empleados
+     */
+    private function ponerCategoriasSco(array $empleados): void
+    {
+        if ($empleados === []) {
+            return;
+        }
+
+        $categoria = fn (?int $numero) => $numero ? (new Categoria)->forceFill(['nombre' => (string) $numero]) : null;
+        $sco = $this->categoriasSco->porEmpleado(array_map(fn (Empleado $e) => $e->id, $empleados));
+        foreach ($empleados as $empleado) {
+            if ($propias = $sco->get($empleado->id)) {
+                $empleado->setRelation('categoriaTitular', $categoria($propias->categoria));
+                $empleado->setRelation('categoriaInterina', $categoria($propias->categoria_interina));
+            }
+        }
+    }
+
+    /** Por la categoría que se muestra: la del SCO, o la de mitiv para quien no la tiene en el SCO. */
+    private function filtrarCategoria(Builder $query, int $numero): void
+    {
+        $sco = $this->categoriasSco->porEmpleado();
+        $enMitiv = Categoria::where('nombre', (string) $numero)->pluck('id');
+
+        $query->where(fn ($q) => $q
+            ->whereIn('empleados.id', $sco->where('categoria', $numero)->keys())
+            ->orWhere(fn ($q) => $q->whereIn('empleados.categoria_titular_id', $enMitiv)->whereNotIn('empleados.id', $sco->keys())));
     }
 
     /** @return Builder<Empleado> */

@@ -64,6 +64,26 @@ test('si el SCO no tiene el dato no hay diferencia; si falta en mitiv, sí', fun
     expect(clavesDiferencias())->toBe(['P-984-activo:nacimiento']);
 });
 
+test('compara las categorías titular e interina', function () {
+    DB::connection('pgsql_mitiv')->table('categorias')->insert([['id' => 1, 'nombre' => '0'], ['id' => 4, 'nombre' => '18'], ['id' => 6, 'nombre' => '20']]);
+    $enMitiv = fn (?int $titular, ?int $interina) => DB::connection('pgsql_mitiv')->table('empleados')->update(['categoria_titular_id' => $titular, 'categoria_interina_id' => $interina]);
+    $valores = fn () => app(Diferencias::class)->todas()->mapWithKeys(fn ($d) => [$d->campo => [$d->valorSco, $d->valorMitiv]])->all();
+    $legajo = legajoVinculado($this->mitiv, ['categoria' => 20]);
+
+    $enMitiv(6, 1);
+    expect($valores())->toBe([]);
+
+    $enMitiv(4, 6);
+    expect($valores())->toBe(['categoria' => ['20', '18'], 'categoria_interina' => ['Sin interina', '20']]);
+
+    $legajo->update(['categoria_interina' => 23]);
+    $enMitiv(1, null);
+    expect($valores())->toBe(['categoria' => ['20', null], 'categoria_interina' => ['23', 'Sin interina']]);
+
+    $legajo->update(['categoria' => null]);
+    expect($valores())->toBe([]);
+});
+
 test('estado: activo en el SCO y no en mitiv, o al revés', function () {
     legajoVinculado($this->mitiv);
     DB::connection('pgsql_mitiv')->table('empleados')->update(['espasivo' => true]);
@@ -140,7 +160,7 @@ test('no se puede revisar algo que hoy no es una diferencia', function () {
     app(Diferencias::class)->revisar('P-984-activo:ingreso', $this->usuario, null);
 })->throws(ModelNotFoundException::class);
 
-test('el resumen trae todos los campos y consulta mitiv una sola vez', function () {
+test('el resumen trae todos los campos y consulta mitiv una vez por tabla', function () {
     legajoVinculado($this->mitiv, ['domicilio' => 'OTRO']);
     $servicio = app(Diferencias::class);
     DB::connection('pgsql_mitiv')->enableQueryLog();
@@ -150,5 +170,5 @@ test('el resumen trae todos los campos y consulta mitiv una sola vez', function 
     expect(array_keys($resumen))->toBe(array_keys(Diferencias::CAMPOS))
         ->and($resumen['domicilio'])->toBe(['pendientes' => 1, 'revisadas' => 0])
         ->and($resumen['cuil'])->toBe(['pendientes' => 0, 'revisadas' => 0])
-        ->and(DB::connection('pgsql_mitiv')->getQueryLog())->toHaveCount(1);
+        ->and(DB::connection('pgsql_mitiv')->getQueryLog())->toHaveCount(2);
 });

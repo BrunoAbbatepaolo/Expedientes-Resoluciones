@@ -17,7 +17,7 @@ interface Legajos
 
     /**
      * Listado con datos básicos. Filtros: texto, oficina_id, situacion_laboral_id,
-     * categoria_id, estado (activos | pasivos | todos; por defecto activos).
+     * categoria_id (número de categoría, ver categorias()), estado (activos | pasivos | todos; por defecto activos).
      *
      * @param  array<string, mixed>  $filtros
      */
@@ -58,6 +58,6 @@ interface Legajos
     /** @return Collection<int, string> id => nombre */
     public function situaciones(): Collection;
 
-    /** @return Collection<int, string> id => nombre */
+    /** @return Collection<int, string> número => nombre */
     public function categorias(): Collection;
 }
