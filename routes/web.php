@@ -7,6 +7,7 @@ use App\Http\Controllers\ImprimirResolucionController;
 use App\Http\Controllers\InformesExpedientesController;
 use App\Http\Controllers\IngresosOficinaCsvController;
 use App\Http\Controllers\PaseResolucionController;
+use App\Http\Controllers\Personal\ReporteController as ReportePersonalController;
 use App\Http\Controllers\ResolucionArchivoController;
 use App\Http\Controllers\Rrhh\AdjuntoPedidoController;
 use App\Http\Controllers\Rrhh\ArchivoEmpleadoController;
@@ -81,7 +82,15 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     });
 
     // Personal (haberes) con los datos del SCO: SIREX_PERSONAL_MODO. Ver docs/spec-personal-sco.md.
-    Route::livewire('personal/diferencias', Personal\Diferencias::class)->name('personal.diferencias');
+    Route::prefix('personal')->name('personal.')->group(function () {
+        Route::livewire('legajos', Personal\Legajos::class)->name('legajos');
+        Route::livewire('legajos/{empleado}', Personal\FichaLegajo::class)->whereNumber('empleado')->name('legajos.ficha');
+        Route::livewire('novedades', Personal\Novedades::class)->name('novedades');
+        Route::livewire('tablas', Personal\Tablas::class)->name('tablas');
+        Route::livewire('reportes', Personal\Reportes::class)->name('reportes');
+        Route::get('reportes/{reporte}', ReportePersonalController::class)->name('reportes.ver');
+        Route::livewire('diferencias', Personal\Diferencias::class)->name('diferencias');
+    });
 
     Route::livewire('admin', Admin\PanelAdmin::class)->name('admin');
     Volt::route('oficinas', 'oficinas')->middleware('auth')->name('oficinas');

@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Personal;
 
-use App\Enums\ModoPersonal;
+use App\Livewire\Personal\Concerns\SoloPersonal;
 use App\Livewire\Rrhh\Concerns\ConAlcance;
 use App\Services\Personal\Diferencia;
 use App\Services\Personal\Diferencias as ServicioDiferencias;
@@ -22,6 +22,7 @@ use RuntimeException;
 class Diferencias extends Component
 {
     use ConAlcance;
+    use SoloPersonal;
     use WithPagination;
 
     private const POR_PAGINA = 25;
@@ -39,13 +40,6 @@ class Diferencias extends Component
     public ?string $revisando = null;
 
     public string $nota = '';
-
-    /** En cada pedido, no solo al entrar: pueden apagar el módulo o quitar el permiso con la pantalla abierta. */
-    public function boot(): void
-    {
-        abort_unless(ModoPersonal::actual()->visible(), 404);
-        $this->exigir((bool) auth()->user()?->permiso('personal_ver'));
-    }
 
     public function updated(string $propiedad): void
     {

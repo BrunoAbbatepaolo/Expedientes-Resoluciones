@@ -273,7 +273,7 @@
 
                     <div x-show="open" x-cloak x-collapse.duration.220ms class="sirex-subnav">
                         @foreach ($menuPersonal as $item)
-                            @php($activa = request()->routeIs($item['ruta']))
+                            @php($activa = request()->routeIs($item['ruta'], $item['ruta'].'.*'))
                             <a href="{{ route($item['ruta']) }}" wire:navigate.hover
                                 @if ($activa) aria-current="page" @endif
                                 class="sirex-subitem">

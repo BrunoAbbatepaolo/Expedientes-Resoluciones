@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Rrhh;
 
+use App\Enums\ModoPersonal;
 use App\Enums\NivelDatoRrhh;
 use App\Livewire\Rrhh\Concerns\ConAlcance;
 use App\Livewire\Rrhh\Concerns\NavegaMeses;
+use App\Models\PersonalEmpleado;
 use App\Services\Rrhh\Alcance;
 use App\Services\Rrhh\CalculoVacaciones;
 use App\Services\Rrhh\Contracts\Asistencias;
@@ -153,6 +155,14 @@ class FichaEmpleado extends Component
         ];
     }
 
+    /** Id del legajo en Personal (haberes), si está vinculado y el usuario puede verlo. Con activo y pasivo, el activo. */
+    private function legajoPersonal(): ?int
+    {
+        return ModoPersonal::actual()->visible() && auth()->user()->permiso('personal_ver')
+            ? PersonalEmpleado::where('mitiv_empleado_id', $this->empleado)->orderBy('estado')->value('id')
+            : null;
+    }
+
     public function mount(int $empleado, Legajos $legajos): void
     {
         $this->empleado = $empleado;
@@ -201,6 +211,7 @@ class FichaEmpleado extends Component
             'mesActual' => $mes,
             'puedeVolver' => $alcance->rrhh || $alcance->esJefe(),
             'error' => $this->errorFuente,
+            'legajoPersonal' => $this->legajoPersonal(),
         ] + $extra);
     }
 }

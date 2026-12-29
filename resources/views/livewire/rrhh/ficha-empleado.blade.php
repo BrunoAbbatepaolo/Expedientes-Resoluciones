@@ -14,6 +14,9 @@
                     Legajo {{ $e->legajo }} · {{ $e->oficinaRrhh?->nombre ?? 'Sin oficina' }}
                     @if ($e->espasivo) · <span class="font-medium text-ipv-magenta">Pasivo</span> @endif
                 </p>
+                @if ($legajoPersonal)
+                    <a href="{{ route('personal.legajos.ficha', $legajoPersonal) }}" wire:navigate class="text-sm text-ipv-blue hover:underline dark:text-sky-300">Ver legajo de Personal (haberes)</a>
+                @endif
             </div>
             <span class="w-fit rounded-full bg-black/[0.04] px-3 py-1 text-xs text-ipv-ink/60 dark:bg-white/5 dark:text-ipv-ink-dark/60"
                 title="Qué datos podés ver de esta persona">
