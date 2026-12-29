@@ -22,7 +22,7 @@ Medido el 2026-12-28 con la exportación de septiembre y mitiv en vivo.
 
 | Dato | Manda | Por qué |
 |---|---|---|
-| Legajo, bajas | SCO | Es donde carga Personal. 458 activos en los dos; 455 coinciden por DNI y legajo |
+| Legajo, bajas, categoría | SCO | Es donde carga Personal. 458 activos en los dos; 455 coinciden por DNI y legajo |
 | Retenciones y asignaciones | SCO | 301.530 filas en la exportación; las de mitiv se cortan en 2019 |
 | Familiares | SCO | 935 contra 26 |
 | Tablas (oficinas, códigos, categorías) | SCO | Solo para este módulo; no reemplazan al catálogo de RRHH |

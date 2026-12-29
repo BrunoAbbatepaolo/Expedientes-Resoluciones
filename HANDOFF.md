@@ -4,11 +4,16 @@ Rama `feature/personal-sco`, commits locales, **sin push**. Spec: `docs/spec-per
 
 **Hecho (tareas 1 a 7):** modo `SIREX_PERSONAL_MODO` y permisos `personal_*`, comando `personal:importar`, vínculo con mitiv y pantalla `/personal/diferencias`. 709 tests pasan.
 
-**Tarea 8, casi terminada.** Datos: `Anita/clean_personal`, exportados del `.101` (producción), al 22/12/2026. Reemplazan las cantidades esperadas del plan (eran de septiembre).
+**Tarea 8, terminada.** Datos: `Anita/clean_personal`, exportados del `.101` (producción), al 22/12/2026. Reemplazan las cantidades esperadas del plan (eran de septiembre).
 - Probado en una copia de las bases de la demo (`~/sirex-demo/prueba-personal`): cantidades iguales a un cálculo independiente, repetir no cambia nada, 12 s y 250 MB. Pantalla revisada en escritorio y celular, claro y oscuro.
 - Revisión independiente hecha y sus correcciones aplicadas.
 
-**Falta (espera el OK de Bruno):** en la demo real, respaldar `main.sqlite` y `admin.sqlite` de `~/sirex-demo`, `demo-wsl.sh sync`, migrar (hay además 5 migraciones de diciembre pendientes), importar (`docs/entorno-demo-wsl.md`) y reiniciar con `demo-wsl.sh up`. Escribe fichadas en mitiv: el reinicio las corta unos segundos.
+**Demo actualizada el 29/12/2026:** migrada, importada y reiniciada. Respaldo previo en `~/sirex-demo/backups/antes-personal-20261229-112226`. La copia de prueba se borró.
+
+**Falta: categoría.** Bruno confirmó que en los datos de Personal manda el SCO (ejemplo suyo: 20 en Anita y 18 en mitiv, queda 20). Hoy `personal_empleados` guarda la del SCO, pero:
+- Las pantallas de RRHH (lista, ficha y filtro) siguen mostrando la de mitiv.
+- Diferencias no compara la categoría. Medido sobre 448 activos vinculados: 127 con otra categoría titular (casi todas, más alta en el SCO), 1 falta en mitiv y 1 en el SCO.
+- Falta que Bruno defina si RRHH pasa a mostrar la del SCO.
 
 **Mejoras menores anotadas, sin hacer:**
 - Si mitiv no responde al importar, quien pasó de activo a pasivo queda sin vínculo hasta la próxima importación, y la pantalla no lo avisa.
