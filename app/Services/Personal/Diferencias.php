@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Services\Personal\Sco\ValorSco;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 /** Legajos que no coinciden entre el SCO y mitiv, y cuáles ya miró alguien de Personal. No cambia ningún dato. */
 class Diferencias
@@ -35,7 +34,7 @@ class Diferencias
         $revisiones = PersonalRevision::with('user')->get()->keyBy('clave');
         $legajos = PersonalEmpleado::query()->get(['id', 'situacion', 'legajo', 'estado', 'nombre', 'documento', 'cuil', 'domicilio', 'fecha_nacimiento', 'fecha_ingreso', 'categoria', 'categoria_interina', 'mitiv_empleado_id']);
         $categorias = Categoria::pluck('nombre', 'id');
-        $empleados = Empleado::query()->conNivel(NivelDatoRrhh::Personal)->get()->keyBy('id');
+        $empleados = Empleado::query()->soloMitiv()->conNivel(NivelDatoRrhh::Personal)->get()->keyBy('id');
         $activosEnSco = $legajos->where('estado', 'activo')->whereNotNull('mitiv_empleado_id')->pluck('mitiv_empleado_id')->flip();
         $diferencias = [];
 
@@ -137,10 +136,10 @@ class Diferencias
     {
         $comparar = [
             'ingreso' => [$l->fecha_ingreso?->format('d/m/Y'), $e->fecha_ingreso?->format('d/m/Y'), null],
-            'nombre' => [$l->nombre, $e->getNombreCompletoAttribute(), self::soloLetrasYNumeros(...)],
-            'cuil' => [$l->cuil, $e->cuil, self::numero(...)],
+            'nombre' => [$l->nombre, $e->getNombreCompletoAttribute(), DatosSco::soloLetrasYNumeros(...)],
+            'cuil' => [$l->cuil, $e->cuil, DatosSco::numero(...)],
             'nacimiento' => [$l->fecha_nacimiento?->format('d/m/Y'), $e->fecha_nacimiento?->format('d/m/Y'), null],
-            'domicilio' => [$l->domicilio, $e->domicilio, self::soloLetrasYNumeros(...)],
+            'domicilio' => [$l->domicilio, $e->domicilio, DatosSco::soloLetrasYNumeros(...)],
         ];
         if ($l->categoria) {
             // En mitiv la categoría 0 es "no tiene". Que falte la interina de un lado también es una diferencia.
@@ -164,15 +163,5 @@ class Diferencias
     private static function activoEnMitiv(Empleado $e): bool
     {
         return $e->habilitado && ! $e->espasivo;
-    }
-
-    private static function soloLetrasYNumeros(?string $texto): string
-    {
-        return (string) preg_replace('/[^A-Z0-9]/', '', Str::upper(Str::ascii(str_replace(['º', '°', 'ª'], '', (string) $texto))));
-    }
-
-    private static function numero(?string $texto): string
-    {
-        return ltrim((string) ValorSco::digitos($texto), '0');
     }
 }

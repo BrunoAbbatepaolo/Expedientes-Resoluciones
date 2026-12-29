@@ -13,6 +13,7 @@ use App\Models\Mitiv\Parentesco;
 use App\Models\Mitiv\SituacionLaboral;
 use App\Models\RrhhAcceso;
 use App\Services\Personal\CategoriasSco;
+use App\Services\Personal\DatosSco;
 use App\Services\Rrhh\Alcance;
 use App\Services\Rrhh\Contracts\Legajos;
 use Carbon\CarbonImmutable;
@@ -28,7 +29,7 @@ class LegajosMitiv implements Legajos
 
     private const RELACIONES = ['oficinaRrhh:id,nombre', 'situacionLaboral:id,nombre', 'categoriaTitular:id,nombre', 'categoriaInterina:id,nombre'];
 
-    public function __construct(private readonly CategoriasSco $categoriasSco) {}
+    public function __construct(private readonly CategoriasSco $categoriasSco, private readonly DatosSco $datosSco) {}
 
     public function propio(Alcance $alcance): ?Empleado
     {
@@ -53,7 +54,7 @@ class LegajosMitiv implements Legajos
             ->with(['oficinaRrhh:id,nombre', 'situacionLaboral:id,nombre', 'categoriaTitular:id,nombre']);
 
         match ($filtros['estado'] ?? 'activos') {
-            'pasivos' => $query->where('empleados.espasivo', true),
+            'pasivos' => $query->pasivos(),
             'todos' => null,
             default => $query->activos(),
         };
@@ -165,10 +166,9 @@ class LegajosMitiv implements Legajos
 
         return Empleado::query()->conNivel(NivelDatoRrhh::Basico)->addSelect('empleados.fecha_nacimiento')
             ->activos()
-            ->whereNotNull('empleados.fecha_nacimiento')
-            ->whereMonth('empleados.fecha_nacimiento', $mes)
             ->with('oficinaRrhh:id,nombre')
             ->get()
+            ->filter(fn (Empleado $e) => $e->fecha_nacimiento?->month === $mes) // no en la consulta: la fecha que vale es la del SCO
             ->map(fn (Empleado $e) => self::fila([
                 // Solo día y mes: la fecha de nacimiento completa es un dato personal que este informe no muestra.
                 'dia' => $e->fecha_nacimiento->day,
@@ -195,12 +195,12 @@ class LegajosMitiv implements Legajos
 
         return Empleado::query()->conNivel(NivelDatoRrhh::Basico)->addSelect($columnas)
             ->activos()
-            ->whereNotNull('empleados.fecha_ingreso')
-            ->where('empleados.fecha_ingreso', '<=', $al->toDateString())
             ->when($situacionId, fn ($q) => $q->where('empleados.situacion_laboral_id', $situacionId))
             ->with('situacionLaboral:id,nombre')
-            ->orderBy('empleados.fecha_ingreso')->orderBy('empleados.apellido')
             ->get()
+            // No en la consulta: la fecha que vale es la del SCO.
+            ->filter(fn (Empleado $e) => $e->fecha_ingreso !== null && $e->fecha_ingreso->toDateString() <= $al->toDateString())
+            ->sortBy([['fecha_ingreso', 'asc'], ['apellido', 'asc']])
             ->map(function (Empleado $e) use ($al, $ambitos) {
                 $dif = $e->fecha_ingreso->diff($al);
                 $meses = $dif->y * 12 + $dif->m;
@@ -298,9 +298,14 @@ class LegajosMitiv implements Legajos
         }
 
         $like = $this->like();
-        foreach (preg_split('/[\s,]+/', $texto, -1, PREG_SPLIT_NO_EMPTY) as $palabra) {
-            $patron = '%'.self::escaparLike($palabra).'%';
-            $query->where(fn ($q) => $q->where('empleados.apellido', $like, $patron)->orWhere('empleados.nombre', $like, $patron));
-        }
+        $patrones = array_map(fn (string $palabra) => '%'.self::escaparLike($palabra).'%', preg_split('/[\s,]+/', $texto, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $enSco = $this->datosSco->idsPorNombre($patrones);
+        $query->where(fn ($q) => $q
+            ->where(function ($q) use ($patrones, $like) {
+                foreach ($patrones as $patron) {
+                    $q->where(fn ($q) => $q->where('empleados.apellido', $like, $patron)->orWhere('empleados.nombre', $like, $patron));
+                }
+            })
+            ->when($enSco->isNotEmpty(), fn ($q) => $q->orWhereIn('empleados.id', $enSco)));
     }
 }

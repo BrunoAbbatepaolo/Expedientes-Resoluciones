@@ -26,7 +26,7 @@ beforeEach(function () {
 
 function categoriaSco(int $mitivId, ?int $categoria, ?int $interina = null, string $estado = 'activo'): PersonalEmpleado
 {
-    return PersonalEmpleado::create(['situacion' => 'P', 'legajo' => $mitivId, 'estado' => $estado, 'nombre' => 'X', 'categoria' => $categoria,
+    return PersonalEmpleado::create(['situacion' => 'P', 'legajo' => $mitivId, 'estado' => $estado, 'categoria' => $categoria,
         'categoria_interina' => $interina, 'mitiv_empleado_id' => $mitivId, 'huella' => str_repeat('0', 32)]);
 }
 

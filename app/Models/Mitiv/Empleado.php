@@ -3,6 +3,7 @@
 namespace App\Models\Mitiv;
 
 use App\Enums\NivelDatoRrhh;
+use App\Services\Personal\DatosSco;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -107,11 +108,32 @@ class Empleado extends MitivModel
         ];
     }
 
-    /** Activos = habilitados y no pasivos (jubilados, bajas). */
+    /** @param  \Illuminate\Database\Query\Builder  $query */
+    public function newEloquentBuilder($query): EmpleadoBuilder
+    {
+        return new EmpleadoBuilder($query);
+    }
+
+    /** Activos en el SCO; quien no está vinculado, según mitiv: habilitado y no pasivo (jubilados, bajas). */
     public function scopeActivos(Builder $query): Builder
     {
-        return $query->where('empleados.habilitado', true)
-            ->where(fn ($q) => $q->where('empleados.espasivo', false)->orWhereNull('empleados.espasivo'));
+        $sco = app(DatosSco::class)->estados();
+
+        return $query->where(fn ($q) => $q
+            ->where(fn ($q) => $q->where('empleados.habilitado', true)
+                ->where(fn ($q) => $q->where('empleados.espasivo', false)->orWhereNull('empleados.espasivo'))
+                ->whereNotIn('empleados.id', $sco['pasivos']))
+            ->orWhereIn('empleados.id', $sco['activos']));
+    }
+
+    /** Pasivos en el SCO; quien no está vinculado, según mitiv. */
+    public function scopePasivos(Builder $query): Builder
+    {
+        $sco = app(DatosSco::class)->estados();
+
+        return $query->where(fn ($q) => $q
+            ->where(fn ($q) => $q->where('empleados.espasivo', true)->whereNotIn('empleados.id', $sco['activos']))
+            ->orWhereIn('empleados.id', $sco['pasivos']));
     }
 
     /**

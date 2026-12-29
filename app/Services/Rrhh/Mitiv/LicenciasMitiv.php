@@ -8,6 +8,7 @@ use App\Models\Mitiv\Empleado;
 use App\Models\Mitiv\Inasistencia;
 use App\Models\Mitiv\TipoAusencia;
 use App\Models\RrhhVacacionOtorgada;
+use App\Services\Personal\DatosSco;
 use App\Services\Rrhh\Alcance;
 use App\Services\Rrhh\CalculoVacaciones;
 use App\Services\Rrhh\Contracts\Calendario;
@@ -23,7 +24,7 @@ class LicenciasMitiv implements Licencias
 {
     use ConsultaMitiv;
 
-    public function __construct(private Calendario $calendario) {}
+    public function __construct(private Calendario $calendario, private DatosSco $datosSco) {}
 
     public function deEmpleado(Alcance $alcance, int $empleadoId, ?int $anio = null): Collection
     {
@@ -89,7 +90,8 @@ class LicenciasMitiv implements Licencias
                 ->when(! empty($filtros['oficina_id']), fn ($q) => $q->where('oficina_id', (int) $filtros['oficina_id']))
                 ->when($texto !== '', fn ($q) => ctype_digit($texto)
                     ? $q->where('legajo', (int) $texto)
-                    : $q->where('apellido', $this->like(), '%'.self::escaparLike($texto).'%'))
+                    : $q->where(fn ($q) => $q->where('apellido', $this->like(), '%'.self::escaparLike($texto).'%')
+                        ->orWhereIn('id', $this->datosSco->idsPorNombre([self::escaparLike($texto).'%']))))
                 ->pluck('id');
             $query->whereIn('empleado_id', $empleados->all() ?: [0]);
         }

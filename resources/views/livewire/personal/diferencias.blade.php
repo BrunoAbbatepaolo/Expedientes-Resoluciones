@@ -27,7 +27,7 @@
             <x-rrhh.select etiqueta="Estado" wire:model.live="estado" :opciones="['pendientes' => 'Pendientes', 'revisadas' => 'Revisadas']" />
         </div>
 
-        <p class="text-xs text-ipv-ink/60 dark:text-ipv-ink-dark/60">Marcar como revisado no cambia ningún dato en el SCO ni en mitiv.</p>
+        <p class="text-xs text-ipv-ink/60 dark:text-ipv-ink-dark/60">SiRex muestra el dato del SCO. Marcar como revisado no cambia ningún dato en el SCO ni en mitiv.</p>
 
         <div class="sirex-glass-card overflow-hidden rounded-[14px]">
             {{-- Tabla en escritorio, tarjetas en celular --}}

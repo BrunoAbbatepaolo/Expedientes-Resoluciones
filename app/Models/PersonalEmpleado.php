@@ -18,6 +18,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $domicilio
  * @property Carbon|null $fecha_nacimiento
  * @property Carbon|null $fecha_ingreso
+ * @property int $publicos_anios servicios públicos reconocidos
+ * @property int $publicos_meses
+ * @property int $publicos_dias
  * @property int|null $categoria
  * @property int|null $categoria_interina
  * @property int|null $mitiv_empleado_id
