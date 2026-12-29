@@ -2,7 +2,7 @@
 
 Rama `feature/personal-sco`, commits locales, **sin push**. Spec: `docs/spec-personal-sco.md`. Plan: `docs/plan-personal-sco-etapa1.md`.
 
-**Hecho (tareas 1 a 7):** modo `SIREX_PERSONAL_MODO` y permisos `personal_*`, comando `personal:importar`, vínculo con mitiv y pantalla `/personal/diferencias`. 709 tests pasan.
+**Hecho (tareas 1 a 7):** modo `SIREX_PERSONAL_MODO` y permisos `personal_*`, comando `personal:importar`, vínculo con mitiv y pantalla `/personal/diferencias`. 717 tests pasan.
 
 **Tarea 8, terminada.** Datos: `Anita/clean_personal`, exportados del `.101` (producción), al 22/12/2026. Reemplazan las cantidades esperadas del plan (eran de septiembre).
 - Probado en una copia de las bases de la demo (`~/sirex-demo/prueba-personal`): cantidades iguales a un cálculo independiente, repetir no cambia nada, 12 s y 250 MB. Pantalla revisada en escritorio y celular, claro y oscuro.
@@ -10,10 +10,7 @@ Rama `feature/personal-sco`, commits locales, **sin push**. Spec: `docs/spec-per
 
 **Demo actualizada el 29/12/2026:** migrada, importada y reiniciada. Respaldo previo en `~/sirex-demo/backups/antes-personal-20261229-112226`. La copia de prueba se borró.
 
-**Falta: categoría.** Bruno confirmó que en los datos de Personal manda el SCO (ejemplo suyo: 20 en Anita y 18 en mitiv, queda 20). Hoy `personal_empleados` guarda la del SCO, pero:
-- Las pantallas de RRHH (lista, ficha y filtro) siguen mostrando la de mitiv.
-- Diferencias no compara la categoría. Medido sobre 448 activos vinculados: 127 con otra categoría titular (casi todas, más alta en el SCO), 1 falta en mitiv y 1 en el SCO.
-- Falta que Bruno defina si RRHH pasa a mostrar la del SCO.
+**Categoría (29/12/2026):** RRHH (lista, ficha, mi legajo, reporte y filtro) muestra la titular y la interina del SCO para los vinculados (`CategoriasSco`, aplicado en `LegajosMitiv`); los demás, y todo con Personal apagado, siguen con mitiv. Diferencias compara las dos. En mitiv no se escribe. El filtro usa el número de categoría en la URL, ya no el id de mitiv. La fecha de ingreso sigue siendo la de mitiv hasta que Personal revise las diferencias (afecta vacaciones).
 
 **Mejoras menores anotadas, sin hacer:**
 - Si mitiv no responde al importar, quien pasó de activo a pasivo queda sin vínculo hasta la próxima importación, y la pantalla no lo avisa.
